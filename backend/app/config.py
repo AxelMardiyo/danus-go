@@ -1,0 +1,58 @@
+"""Konfigurasi backend DanusGo (dibaca dari environment / .env)."""
+
+from __future__ import annotations
+
+import os
+from dataclasses import dataclass
+
+from dotenv import load_dotenv
+
+load_dotenv()
+
+
+def _env_bool(name: str, default: bool) -> bool:
+    raw = os.getenv(name)
+    if raw is None:
+        return default
+    return raw.strip().lower() in {"1", "true", "yes", "y", "on"}
+
+
+def _env_int(name: str, default: int) -> int:
+    raw = os.getenv(name)
+    if raw is None or not raw.strip():
+        return default
+    try:
+        return int(raw)
+    except ValueError:
+        return default
+
+
+@dataclass(frozen=True)
+class Settings:
+    database_url: str
+    jwt_secret: str
+    jwt_algorithm: str
+    jwt_expire_minutes: int
+    api_prefix: str
+    db_pool_min: int
+    db_pool_max: int
+    scheduler_enabled: bool
+    scheduler_interval: int
+    app_name: str
+
+
+settings = Settings(
+    database_url=os.getenv(
+        "DATABASE_URL",
+        "postgresql://danusgo:danusgo_dev@localhost:5432/danusgo",
+    ),
+    jwt_secret=os.getenv("JWT_SECRET", "ganti-di-env"),
+    jwt_algorithm=os.getenv("JWT_ALGORITHM", "HS256"),
+    jwt_expire_minutes=_env_int("JWT_EXPIRE_MINUTES", 720),
+    api_prefix=os.getenv("API_PREFIX", "/api/v1"),
+    db_pool_min=_env_int("DB_POOL_MIN", 1),
+    db_pool_max=_env_int("DB_POOL_MAX", 10),
+    scheduler_enabled=_env_bool("SCHEDULER_ENABLED", True),
+    scheduler_interval=_env_int("SCHEDULER_INTERVAL", 60),
+    app_name=os.getenv("APP_NAME", "DanusGo API"),
+)

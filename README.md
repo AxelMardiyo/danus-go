@@ -33,7 +33,11 @@ lalu menerapkannya dan mengukur ulang (Bab 5 dan 7).
 cp .env.example .env
 make up          # pertama kali: init menjalankan 01, 02, 06 otomatis
 make psql        # cek: \dt  dan  \dt dw.*
+make api         # build + nyalakan backend API di http://localhost:8000
 ```
+
+Dokumentasi backend: `backend/README.md` dan `backend/docs/API.md`. Smoke test alur
+lengkap: `make smoke`.
 
 Login Admin dev: `admin@danusgo.local` (atau NIM `ADMIN001`) / `admin12345`. Ganti sebelum dipakai di luar laptop sendiri.
 
