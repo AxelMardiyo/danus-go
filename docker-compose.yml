@@ -66,17 +66,31 @@ services:
       db:
         condition: service_healthy
 
-  # Peran #9 dan #10: aktifkan setelah Dockerfile masing-masing ada.
-  # backend:
-  #   build: ./backend
-  #   depends_on:
-  #     db: { condition: service_healthy }
-  #   environment:
-  #     DATABASE_URL: postgresql://${DB_USER:-danusgo}:${DB_PASSWORD:-danusgo_dev}@db:5432/${DB_NAME:-danusgo}
-  #     JWT_SECRET: ${JWT_SECRET:-ganti-di-env}
-  #     TZ: Asia/Jakarta
-  #   ports: ["8000:8000"]
-  #
+  # Peran #10: API /api/v1 (FastAPI + psycopg3, SQL mentah).
+  backend:
+    build: ./backend
+    container_name: danusgo-backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://${DB_USER:-danusgo}:${DB_PASSWORD:-danusgo_dev}@db:5432/${DB_NAME:-danusgo}
+      JWT_SECRET: ${JWT_SECRET:-ganti-di-env}
+      JWT_EXPIRE_MINUTES: ${JWT_EXPIRE_MINUTES:-720}
+      TZ: Asia/Jakarta
+      SCHEDULER_ENABLED: ${SCHEDULER_ENABLED:-true}
+      SCHEDULER_INTERVAL: ${SCHEDULER_INTERVAL:-60}
+    ports:
+      - "${API_PORT:-8000}:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/health').status==200 else 1)"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 20s
+
+  # Peran #9: frontend belum dibuat.
   # frontend:
   #   build: ./frontend
   #   depends_on: [backend]
