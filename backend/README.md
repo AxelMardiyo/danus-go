@@ -6,6 +6,7 @@ Backend FastAPI + PostgreSQL 16 untuk proyek DanusGo. Semua akses database memak
 - Sumber kebenaran perilaku: `PRD.md` (terutama Bagian 6, 8, 9).
 - Skema database: `db/01_schema.sql`, data warehouse: `db/06_dw_schema.sql`.
 - Dokumentasi per endpoint: [`docs/API.md`](docs/API.md).
+- Panduan setup, menjalankan, dan menguji untuk anggota tim: [`docs/PANDUAN.md`](docs/PANDUAN.md).
 - Dokumen OpenAPI interaktif: `http://localhost:8000/docs`.
 
 ## Stack

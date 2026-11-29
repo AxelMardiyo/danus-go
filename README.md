@@ -36,8 +36,9 @@ make psql        # cek: \dt  dan  \dt dw.*
 make api         # build + nyalakan backend API di http://localhost:8000
 ```
 
-Dokumentasi backend: `backend/README.md` dan `backend/docs/API.md`. Smoke test alur
-lengkap: `make smoke`.
+Dokumentasi backend: `backend/README.md` dan `backend/docs/API.md`. Panduan lengkap
+setup, menjalankan, dan menguji untuk anggota tim: `backend/docs/PANDUAN.md`.
+Smoke test alur lengkap: `make smoke`.
 
 Login Admin dev: `admin@danusgo.local` (atau NIM `ADMIN001`) / `admin12345`. Ganti sebelum dipakai di luar laptop sendiri.
 
