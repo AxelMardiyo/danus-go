@@ -12,10 +12,12 @@ router = APIRouter(prefix="/admin/olap", tags=["Admin - OLAP"])
 
 # group_by -> (ekspresi GROUP BY, kolom SELECT)
 DIMENSIONS: dict[str, tuple[list[str], list[str]]] = {
+    "universitas": (["ds.universitas"], ["ds.universitas AS universitas"]),
     "fakultas": (["ds.wilayah_fakultas"], ["ds.wilayah_fakultas AS fakultas"]),
     "organisasi": (["do2.organisasi"], ["do2.organisasi AS organisasi"]),
     "kategori": (["dp.kategori"], ["dp.kategori AS kategori"]),
     "produk": (["dp.produk"], ["dp.produk AS produk"]),
+    "hari": (["dw.tanggal"], ["dw.tanggal AS tanggal"]),
     "bulan": (["dw.tahun", "dw.bulan"], ["dw.tahun", "dw.bulan"]),
     "kuartal": (["dw.tahun", "dw.kuartal"], ["dw.tahun", "dw.kuartal"]),
     "tahun": (["dw.tahun"], ["dw.tahun"]),
@@ -72,12 +74,16 @@ def _nama_fakultas(id_fakultas: int | None) -> str | None:
 def olap(
     group_by: str = Query(default="fakultas"),
     rollup: bool = Query(default=False),
+    cube: bool = Query(default=False),
     kategori: str | None = Query(default=None),
     jam_dari: int | None = Query(default=None, ge=0, le=23),
     jam_sampai: int | None = Query(default=None, ge=0, le=23),
     id_fakultas: int | None = Query(default=None),
     _admin: dict = Depends(require_admin),
 ):
+    if rollup and cube:
+        raise validation_error("rollup dan cube tidak bisa dipakai bersamaan")
+
     dimensi = [d.strip() for d in group_by.split(",") if d.strip()]
     if not dimensi:
         raise validation_error("group_by wajib diisi")
@@ -91,14 +97,20 @@ def olap(
     select_cols: list[str] = []
     for d in dimensi:
         g, s = DIMENSIONS[d]
-        group_cols.extend(g)
-        select_cols.extend(s)
+        for col in g:
+            if col not in group_cols:
+                group_cols.append(col)
+        for col in s:
+            if col not in select_cols:
+                select_cols.append(col)
 
     filter_sql, params = _filter_sql(
         kategori, jam_dari, jam_sampai, _nama_fakultas(id_fakultas)
     )
 
-    if rollup:
+    if cube:
+        grouping = f"GROUP BY CUBE ({', '.join(group_cols)})"
+    elif rollup:
         grouping = f"GROUP BY ROLLUP ({', '.join(group_cols)})"
     else:
         grouping = f"GROUP BY {', '.join(group_cols)}"
@@ -142,6 +154,7 @@ def olap(
     return {
         "group_by": dimensi,
         "rollup": rollup,
+        "cube": cube,
         "filter": {
             "kategori": kategori,
             "jam_dari": jam_dari,

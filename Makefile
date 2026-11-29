@@ -7,7 +7,7 @@ DB_NAME ?= danusgo
 DC      = docker compose
 PSQL    = $(DC) exec -T db psql -U $(DB_USER) -d $(DB_NAME) -v ON_ERROR_STOP=1
 
-.PHONY: help up down reset psql logs indexes indexes-drop tools crash wal ps api api-logs smoke
+.PHONY: help up down reset psql logs indexes indexes-drop tools crash wal ps api api-logs smoke concurrency
 
 help:
 	@echo "make up            nyalakan database (init otomatis bila volume kosong)"
@@ -22,6 +22,7 @@ help:
 	@echo "make api           build + nyalakan backend di http://localhost:8000"
 	@echo "make api-logs      ikuti log backend"
 	@echo "make smoke         jalankan smoke test alur API lengkap"
+	@echo "make concurrency   uji K1: 200 pesanan serentak, kuota 50"
 
 up:
 	$(DC) up -d db
@@ -52,6 +53,9 @@ api-logs:
 
 smoke:
 	$(DC) exec -T backend python scripts/smoke_test.py
+
+concurrency:
+	$(DC) exec -T backend python scripts/concurrency_test.py
 
 indexes:
 	$(PSQL) < db/04_indexes.sql

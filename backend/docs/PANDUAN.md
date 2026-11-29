@@ -326,7 +326,7 @@ make smoke
 Hasil sukses:
 
 ```
-== Selesai: 66 OK, 0 gagal ==
+== Selesai: 71 OK, 0 gagal ==
 ```
 
 Yang diuji (66 pemeriksaan):
@@ -342,7 +342,7 @@ Yang diuji (66 pemeriksaan):
 - batal `PENDING` dan kuota kembali, batal non-PENDING ditolak
 - PRE_ORDER dalam jendela diterima, di luar jendela ditolak
 - kas + ekspor CSV + rekomendasi kuota
-- ETL, OLAP ROLLUP, heatmap, benchmark
+- ETL, OLAP ROLLUP/CUBE, tren harian, drill-down universitas → produk, heatmap, benchmark
 - matriks otorisasi 401/403 dan header `X-Organisasi-Id`
 
 Catatan:
@@ -438,6 +438,47 @@ SELECT id_sesi, status_sesi, jam_mulai, jam_selesai
 ```
 
 Keluar dari psql: `\q`.
+
+---
+
+### 8.5 Uji konkurensi K1 (200 pesanan serentak)
+
+Membuktikan BR-01 di bawah beban: kuota 50, 200 request bersamaan, harus tepat 50
+yang berhasil dan tidak ada kuota negatif.
+
+```bash
+docker compose exec -T backend python scripts/concurrency_test.py
+```
+
+Atau dari host:
+
+```bash
+cd backend
+python scripts/concurrency_test.py
+# Windows: py scripts/concurrency_test.py
+```
+
+Atur jumlah request dan kuota:
+
+```bash
+CONCURRENCY=200 QUOTA=50 python scripts/concurrency_test.py
+```
+
+Keluaran yang diharapkan:
+
+```
+== Uji konkurensi K1: 200 request serentak, kuota 50 ==
+   sukses (201)      : 50
+   STOK_HABIS (409)  : 150
+   respons lain      : 0
+   kode unik         : 50 dari 50
+   kuota_sisa akhir  : 0 (SOLD_OUT)
+
+[OK] Tidak ada overselling, kuota tepat habis, kode unik.
+```
+
+Skrip membuat data uji baru (organisasi, spot, buyer, produk, sesi) setiap run,
+jadi aman diulang. Exit code `1` bila ada overselling atau kode duplikat.
 
 ---
 
@@ -546,7 +587,8 @@ membabi buta.
 - [ ] `curl http://localhost:8000/health` → `{"status":"ok"}`
 - [ ] `http://localhost:8000/docs` terbuka
 - [ ] Login admin berhasil
-- [ ] `docker compose exec -T backend python scripts/smoke_test.py` → `66 OK, 0 gagal`
+- [ ] `docker compose exec -T backend python scripts/smoke_test.py` → `71 OK, 0 gagal`
+- [ ] `docker compose exec -T backend python scripts/concurrency_test.py` → 50 sukses, 150 `STOK_HABIS`
 - [ ] Bisa membaca hasil di `docker compose logs backend`
 
 Kalau semua tercentang, backend siap dipakai untuk demo dan pengembangan frontend.

@@ -193,6 +193,14 @@ def main() -> int:
     check("role berubah jadi SELLER", status == 200 and me3["role"] == "SELLER", str(me3))
     check("organisasi seller muncul di /me", any(o["id_organisasi"] == org["id_organisasi"] for o in me3["organisasi"]))
 
+    status, riwayat_pengajuan, _ = call("GET", "/pengajuan-seller", token=buyer_token)
+    check(
+        "seller tetap bisa memantau pengajuan sendiri",
+        status == 200
+        and any(p["id_pengajuan"] == pengajuan["id_pengajuan"] for p in riwayat_pengajuan),
+        str(riwayat_pengajuan)[:300],
+    )
+
     # --- Seller: produk ------------------------------------------------
     status, p1, _ = call(
         "POST",
@@ -522,6 +530,46 @@ def main() -> int:
 
     status, cube_like, _ = call("GET", "/admin/olap?group_by=fakultas,kuartal,kategori", token=admin)
     check("OLAP drill-down multidimensi", status == 200)
+
+    status, drill, _ = call(
+        "GET", "/admin/olap?group_by=universitas,fakultas,organisasi,produk", token=admin
+    )
+    check(
+        "OLAP drill-down universitas -> produk",
+        status == 200 and any(r.get("universitas") for r in drill.get("data", [])),
+        str(drill)[:300],
+    )
+
+    status, harian, _ = call("GET", "/admin/olap?group_by=hari", token=admin)
+    check("OLAP tren harian", status == 200 and len(harian.get("data", [])) >= 1)
+
+    status, olap_cube, _ = call(
+        "GET", "/admin/olap?group_by=fakultas,kuartal,kategori&cube=true", token=admin
+    )
+    grand_total = (
+        any(
+            row.get("fakultas") is None
+            and row.get("kuartal") is None
+            and row.get("kategori") is None
+            for row in olap_cube.get("data", [])
+        )
+        if status == 200
+        else False
+    )
+    check(
+        "OLAP CUBE semua kombinasi",
+        status == 200 and olap_cube.get("cube") is True and grand_total,
+        str(olap_cube)[:300],
+    )
+
+    status, both, _ = call(
+        "GET", "/admin/olap?group_by=fakultas&rollup=true&cube=true", token=admin
+    )
+    check(
+        "rollup + cube bersamaan ditolak",
+        status == 400 and error_code(both) == "VALIDASI_GAGAL",
+        str(both),
+    )
 
     status, heat, _ = call("GET", "/admin/olap/heatmap", token=admin)
     check("OLAP heatmap", status == 200 and isinstance(heat["data"], list))

@@ -5,7 +5,7 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends, status
 
 from ..db import fetch_all, fetch_one, transaction
-from ..deps import require_buyer
+from ..deps import require_buyer, require_buyer_or_seller
 from ..errors import not_found
 from ..schemas import PengajuanCreate
 
@@ -35,7 +35,8 @@ def ajukan_seller(body: PengajuanCreate, user: dict = Depends(require_buyer)):
 
 
 @router.get("")
-def daftar_pengajuan(user: dict = Depends(require_buyer)):
+def daftar_pengajuan(user: dict = Depends(require_buyer_or_seller)):
+    """Buyer memantau pengajuan; SELLER tetap bisa melihat riwayat setelah disetujui (FR-B07)."""
     return fetch_all(
         """
         SELECT ps.id_pengajuan, ps.id_organisasi, o.nama_organisasi,

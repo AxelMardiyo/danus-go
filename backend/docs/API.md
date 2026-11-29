@@ -267,7 +267,9 @@ Error: `409 PENGAJUAN_GANDA` bila sudah ada pengajuan PENDING untuk organisasi i
 
 ### GET `/pengajuan-seller`
 
-Hanya BUYER. Daftar pengajuan milik sendiri beserta `catatan_admin`.
+BUYER dan SELLER, hanya data milik sendiri beserta `catatan_admin`. Setelah pengajuan
+disetujui, role berubah menjadi SELLER; akses GET tetap dibuka agar status `APPROVED`
+dan catatan admin masih bisa dipantau (FR-B07).
 
 ---
 
@@ -536,18 +538,22 @@ Query:
 
 | Parameter | Nilai |
 | --- | --- |
-| `group_by` | daftar dipisah koma: `fakultas`, `organisasi`, `kategori`, `produk`, `bulan`, `kuartal`, `tahun` |
-| `rollup` | `true`/`false` |
+| `group_by` | daftar dipisah koma: `universitas`, `fakultas`, `organisasi`, `kategori`, `produk`, `hari`, `bulan`, `kuartal`, `tahun` |
+| `rollup` | `true`/`false` → `GROUP BY ROLLUP (...)` |
+| `cube` | `true`/`false` → `GROUP BY CUBE (...)`; tidak boleh bersamaan dengan `rollup` |
 | `kategori` | filter kategori |
 | `jam_dari`, `jam_sampai` | filter jam (0–23) |
 | `id_fakultas` | filter wilayah fakultas |
 
-Contoh: `/admin/olap?group_by=fakultas,organisasi,kategori&rollup=true`
+Contoh ROLLUP: `/admin/olap?group_by=fakultas,organisasi,kategori&rollup=true`
+
+Contoh CUBE (wajib Bab 13): `/admin/olap?group_by=fakultas,kuartal,kategori&cube=true`
 
 ```json
 {
   "group_by": ["fakultas", "organisasi", "kategori"],
   "rollup": true,
+  "cube": false,
   "filter": { "kategori": null, "jam_dari": null, "jam_sampai": null, "id_fakultas": null },
   "ringkasan": {
     "kuantitas": 120, "total_omzet": 1800000.0, "total_modal": 1100000.0,
@@ -561,9 +567,13 @@ Contoh: `/admin/olap?group_by=fakultas,organisasi,kategori&rollup=true`
 }
 ```
 
-`rollup=true` memakai `GROUP BY ROLLUP (...)`; tanpa rollup memakai `GROUP BY`.
-Untuk CUBE tiga dimensi, panggil dengan `group_by` tiga kolom dan `rollup=false`
-lalu bandingkan hasil; kueri CUBE tersedia di `db/06_dw_schema.sql` sebagai contoh akademik.
+`rollup=true` memakai `GROUP BY ROLLUP (...)`, `cube=true` memakai `GROUP BY CUBE (...)`,
+tanpa keduanya memakai `GROUP BY`. `rollup` dan `cube` tidak boleh bersamaan
+(`400 VALIDASI_GAGAL`).
+
+CUBE menghasilkan 2^n grouping set. Baris dengan sebagian kolom `null` adalah subtotal
+kombinasi tersebut; baris yang semua kolomnya `null` adalah grand total. Ini memenuhi
+kewajiban Bab 13: `GROUP BY CUBE (wilayah_fakultas, kuartal, kategori)`.
 
 ### GET `/admin/olap/heatmap`
 

@@ -178,14 +178,28 @@ BASE_URL=http://localhost:8000 py backend/scripts/smoke_test.py
 Yang diuji: login admin, CRUD master, registrasi buyer, pengajuan ganda, approve seller,
 produk/varian/pickup, sesi bentrok, buka sesi, radar, pesanan multi-item, overselling,
 item duplikat, transisi status lengkap, kode salah, batal + kuota kembali, PRE_ORDER
-dalam/di luar jendela, kas + CSV, rekomendasi kuota, ETL, OLAP ROLLUP, heatmap,
+dalam/di luar jendela, kas + CSV, rekomendasi kuota, ETL, OLAP ROLLUP/CUBE, heatmap,
 benchmark, dan matriks otorisasi.
+
+Uji konkurensi K1 (200 pesanan serentak ke kuota 50):
+
+```bash
+make concurrency
+# atau:
+python backend/scripts/concurrency_test.py
+CONCURRENCY=200 QUOTA=50 python backend/scripts/concurrency_test.py
+```
+
+Harapan: tepat 50 pesanan berhasil, 150 `STOK_HABIS`, `kuota_sisa = 0`,
+`status_stok = SOLD_OUT`, dan 50 kode pengambilan unik.
 
 ## Catatan implementasi
 
 - `db/03_queries.sql` tetap menjadi artefak akademik (fungsi `sp_buat_pesanan` satu item).
   Backend memakai logika transaksi yang sama tetapi mendukung **multi-item** dalam satu
   pesanan, sehingga konsistensi tetap dijaga di database/transaksi (PRD Bagian 0 butir 5).
+- OLAP mendukung `GROUP BY`, `ROLLUP`, dan `CUBE` (parameter `cube=true`). CUBE wajib
+  Bab 13; parameter ini melengkapi kontrak endpoint 9.2 yang hanya menyebut `rollup`.
 - Kode pengambilan memakai alfabet tanpa karakter ambigu (`I`, `O`, `0`, `1`).
 - `limit` dipaginasi maksimal 50 sesuai PRD 9.1; nilai lebih besar dipotong ke 50.
 - `GET /health` adalah endpoint operasional (healthcheck container), di luar kontrak API PRD.
