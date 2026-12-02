@@ -1,3 +1,7 @@
+import Select from "../../components/ui/Select";
+import Checkbox from "../../components/ui/Checkbox";
+import Button from "../../components/ui/Button";
+import Card from "../../components/ui/Card";
 import { Fragment, useCallback, useEffect, useState } from "react";
 import { useAuth } from "../../contexts/AuthContext";
 import { getOlapData, getHeatmapData, getFakultasData } from "../../services/olapService";
@@ -167,17 +171,17 @@ function AdminOlapPage() {
     {
       label: "Omzet",
       value: summary?.total_omzet ?? 0,
-      color: "bg-blue-500",
+      color: "bg-brand",
     },
     {
       label: "Modal",
       value: summary?.total_modal ?? 0,
-      color: "bg-amber-500",
+      color: "bg-mustard",
     },
     {
       label: "Laba Bersih",
       value: summary?.laba ?? 0,
-      color: "bg-green-500",
+      color: "bg-terracotta",
     },
   ];
 
@@ -213,30 +217,25 @@ function AdminOlapPage() {
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Dashboard OLAP</h1>
-          <p className="mt-2 text-sm text-gray-500">Analisis data Campus Danusan & Food Tracking Hub.</p>
+          <h1 className="text-2xl font-bold text-text-primary">Dashboard OLAP</h1>
+          <p className="mt-2 text-sm text-text-muted">Analisis data Campus Danusan & Food Tracking Hub.</p>
         </div>
-
-        <button onClick={fetchOlap} disabled={loading} className="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50">
+        <Button variant="outline" onClick={fetchOlap} disabled={loading}>
           {loading ? "Memuat..." : "Muat Ulang"}
-        </button>
+        </Button>
       </div>
 
       {/* Filter OLAP */}
-      <div className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+      <Card padding="md">
         <div className="mb-5">
-          <h2 className="font-semibold text-gray-900">Filter Analisis OLAP</h2>
-          <p className="mt-1 text-sm text-gray-500">Atur dimensi dan metode agregasi data.</p>
+          <h2 className="font-semibold text-text-primary">Filter Analisis OLAP</h2>
+          <p className="mt-1 text-sm text-text-muted">Atur dimensi dan metode agregasi data.</p>
         </div>
-
         <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
           <div>
-            <label htmlFor="group_by" className="mb-2 block text-sm font-medium text-gray-700">
-              Kelompokkan Berdasarkan
-            </label>
-
-            <select
+            <Select
               id="group_by"
+              label="Kelompokkan Berdasarkan"
               value={filters.group_by}
               onChange={(event) =>
                 setFilters((current) => ({
@@ -244,22 +243,18 @@ function AdminOlapPage() {
                   group_by: event.target.value as DimensionKey,
                 }))
               }
-              className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm text-gray-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
             >
               {dimensions.map((dimension) => (
                 <option key={dimension.value} value={dimension.value}>
                   {dimension.label}
                 </option>
               ))}
-            </select>
+            </Select>
 
             <div>
-              <label htmlFor="filter_fakultas" className="mb-2 block text-sm font-medium text-gray-700">
-                Filter Fakultas
-              </label>
-
-              <select
+              <Select
                 id="filter_fakultas"
+                label="Filter Fakultas"
                 value={filters.id_fakultas ?? ""}
                 onChange={(event) =>
                   setFilters((current) => ({
@@ -267,7 +262,6 @@ function AdminOlapPage() {
                     id_fakultas: event.target.value === "" ? undefined : Number(event.target.value),
                   }))
                 }
-                className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm text-gray-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
               >
                 <option value="">Semua Fakultas</option>
 
@@ -276,53 +270,47 @@ function AdminOlapPage() {
                     {item.nama_fakultas}
                   </option>
                 ))}
-              </select>
+              </Select>
             </div>
           </div>
 
           <div>
-            <p className="mb-2 block text-sm font-medium text-gray-700">Metode Agregasi</p>
+            <p className="mb-2 block text-sm font-medium text-text-secondary">Metode Agregasi</p>
 
-            <div className="flex flex-wrap gap-5 rounded-lg border border-gray-200 px-3 py-3">
-              <label className="flex cursor-pointer items-center gap-2 text-sm text-gray-700">
-                <input
-                  type="checkbox"
-                  checked={filters.rollup}
-                  onChange={(event) =>
-                    setFilters((current) => ({
-                      ...current,
-                      rollup: event.target.checked,
-                    }))
-                  }
-                  className="h-4 w-4 rounded border-gray-300 accent-blue-600"
-                />
-                ROLLUP
-              </label>
+            <div className="flex flex-wrap gap-5 rounded-lg border border-border px-3 py-3">
+              <Checkbox
+                label="ROLLUP"
+                checked={filters.rollup}
+                onChange={(event) =>
+                  setFilters((current) => ({
+                    ...current,
+                    rollup: event.target.checked,
+                    cube: event.target.checked ? false : current.cube,
+                  }))
+                }
+              />
 
-              <label className="flex cursor-pointer items-center gap-2 text-sm text-gray-700">
-                <input
-                  type="checkbox"
-                  checked={filters.cube}
-                  onChange={(event) =>
-                    setFilters((current) => ({
-                      ...current,
-                      cube: event.target.checked,
-                    }))
-                  }
-                  className="h-4 w-4 rounded border-gray-300 accent-blue-600"
-                />
-                CUBE
-              </label>
+              <Checkbox
+                label="CUBE"
+                checked={filters.cube}
+                onChange={(event) =>
+                  setFilters((current) => ({
+                    ...current,
+                    cube: event.target.checked,
+                    rollup: event.target.checked ? false : current.rollup,
+                  }))
+                }
+              />
             </div>
           </div>
         </div>
-
         <div className="mt-5 flex flex-wrap items-center gap-3">
-          <button onClick={() => setAppliedFilters({ ...filters })} disabled={loading} className="rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50">
+          <Button variant="primary" onClick={() => setAppliedFilters({ ...filters })} disabled={loading}>
             Terapkan Filter
-          </button>
+          </Button>
 
-          <button
+          <Button
+            variant="outline"
             onClick={() => {
               const defaults: OlapParams = {
                 group_by: "fakultas",
@@ -335,42 +323,41 @@ function AdminOlapPage() {
               setAppliedFilters(defaults);
             }}
             disabled={loading}
-            className="rounded-lg border border-gray-300 px-5 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50"
           >
             Reset
-          </button>
+          </Button>
         </div>
-      </div>
+      </Card>
 
       {/* Error */}
       {error && (
         <div className="rounded-lg border border-red-200 bg-red-50 p-4">
           <p className="text-sm text-red-700">{error}</p>
-          <button onClick={fetchOlap} className="mt-2 text-sm font-semibold text-red-700 underline">
+          <Button variant="outline" size="sm" onClick={fetchOlap}>
             Coba lagi
-          </button>
+          </Button>{" "}
         </div>
       )}
 
       {/* Summary Cards */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
         {cards.map((card) => (
-          <div key={card.label} className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
-            <p className="text-sm text-gray-500">{card.label}</p>
-            <p className="mt-3 text-xl font-bold text-gray-900">{loading ? "Memuat..." : card.value}</p>
-          </div>
+          <Card key={card.label} padding="lg">
+            <p className="text-sm text-text-muted">{card.label}</p>
+            <p className="mt-3 text-xl font-bold text-text-primary">{loading ? "Memuat..." : card.value}</p>
+          </Card>
         ))}
       </div>
 
       {/* Grafik */}
-      <div className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+      <Card padding="md">
         <div className="mb-6">
-          <h2 className="font-semibold text-gray-900">Grafik Analisis Penjualan</h2>
-          <p className="mt-1 text-sm text-gray-500">Perbandingan omzet, modal, dan laba bersih.</p>
+          <h2 className="font-semibold text-text-primary">Grafik Analisis Penjualan</h2>
+          <p className="mt-1 text-sm text-text-muted">Perbandingan omzet, modal, dan laba bersih.</p>
         </div>
 
         {loading ? (
-          <p className="text-sm text-gray-500">Memuat grafik...</p>
+          <p className="text-sm text-text-muted">Memuat grafik...</p>
         ) : !error && summary ? (
           <div className="space-y-6">
             {chartRows.map((item) => {
@@ -379,8 +366,8 @@ function AdminOlapPage() {
               return (
                 <div key={item.label}>
                   <div className="mb-2 flex items-center justify-between gap-3">
-                    <span className="text-sm font-medium text-gray-700">{item.label}</span>
-                    <span className="text-sm font-semibold text-gray-900">{formatRupiah(item.value)}</span>
+                    <span className="text-sm font-medium text-text-secondary">{item.label}</span>
+                    <span className="text-sm font-semibold text-text-primary">{formatRupiah(item.value)}</span>
                   </div>
 
                   <div className="h-4 overflow-hidden rounded-full bg-gray-100">
@@ -392,29 +379,28 @@ function AdminOlapPage() {
           </div>
         ) : null}
 
-        <div className="mt-6 border-t border-gray-100 pt-4">
-          <p className="text-xs text-gray-500">Sumber: Data agregasi OLAP dari backend DanusGo.</p>
+        <div className="mt-6 border-t border-border pt-4">
+          <p className="text-xs text-text-muted">Sumber: Data agregasi OLAP dari backend DanusGo.</p>
         </div>
-      </div>
-
+      </Card>
       {/* Heatmap Jam Sibuk */}
-      <div className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+      <Card padding="md">
         <div className="mb-5">
-          <h2 className="font-semibold text-gray-900">Heatmap Jam Sibuk Kampus</h2>
-          <p className="mt-1 text-sm text-gray-500">Distribusi kuantitas penjualan berdasarkan jam dan fakultas.</p>
+          <h2 className="font-semibold text-text-primary">Heatmap Jam Sibuk Kampus</h2>
+          <p className="mt-1 text-sm text-text-muted">Distribusi kuantitas penjualan berdasarkan jam dan fakultas.</p>
         </div>
 
         {heatmapLoading ? (
-          <p className="text-sm text-gray-500">Memuat data Heatmap...</p>
+          <p className="text-sm text-text-muted">Memuat data Heatmap...</p>
         ) : heatmapError ? (
           <div className="rounded-lg border border-red-200 bg-red-50 p-3">
             <p className="text-sm text-red-700">{heatmapError}</p>
-            <button onClick={fetchHeatmap} className="mt-2 text-sm font-semibold text-red-700 underline">
+            <Button variant="outline" size="sm" onClick={fetchHeatmap}>
               Coba lagi
-            </button>
+            </Button>{" "}
           </div>
         ) : heatmapData.length === 0 ? (
-          <p className="text-sm text-gray-500">Belum ada data Heatmap untuk ditampilkan.</p>
+          <p className="text-sm text-text-muted">Belum ada data Heatmap untuk ditampilkan.</p>
         ) : (
           <>
             <div className="overflow-x-auto">
@@ -425,17 +411,17 @@ function AdminOlapPage() {
                     gridTemplateColumns: `70px repeat(${heatmapFaculties.length}, minmax(110px, 1fr))`,
                   }}
                 >
-                  <div className="flex items-center text-xs font-semibold text-gray-500">Jam</div>
+                  <div className="flex items-center text-xs font-semibold text-text-muted">Jam</div>
 
                   {heatmapFaculties.map((faculty) => (
-                    <div key={faculty} className="truncate text-center text-xs font-semibold text-gray-600" title={faculty}>
+                    <div key={faculty} className="truncate text-center text-xs font-semibold text-text-secondary" title={faculty}>
                       {faculty}
                     </div>
                   ))}
 
                   {heatmapHours.map((hour) => (
                     <Fragment key={hour}>
-                      <div key={`hour-${hour}`} className="flex items-center text-sm font-medium text-gray-700">
+                      <div key={`hour-${hour}`} className="flex items-center text-sm font-medium text-text-secondary">
                         {String(hour).padStart(2, "0")}:00
                       </div>
 
@@ -450,8 +436,8 @@ function AdminOlapPage() {
                             title={`${faculty}, ${hour}:00 — Kuantitas: ${quantity}, Omzet: ${formatRupiah(cell?.omzet ?? 0)}`}
                             className={`flex h-12 flex-col items-center justify-center rounded-lg ${getHeatmapColor(quantity)}`}
                           >
-                            <span className="text-sm font-bold text-gray-900">{formatNumber(quantity)}</span>
-                            <span className="text-[10px] text-gray-700">unit</span>
+                            <span className="text-sm font-bold text-text-primary">{formatNumber(quantity)}</span>
+                            <span className="text-[10px] text-text-secondary">unit</span>
                           </div>
                         );
                       })}
@@ -461,38 +447,38 @@ function AdminOlapPage() {
               </div>
             </div>
 
-            <div className="mt-5 flex flex-wrap items-center gap-3 border-t border-gray-100 pt-4">
-              <span className="text-xs text-gray-500">Intensitas penjualan:</span>
+            <div className="mt-5 flex flex-wrap items-center gap-3 border-t border-border pt-4">
+              <span className="text-xs text-text-muted">Intensitas penjualan:</span>
               <div className="flex items-center gap-1">
                 <div className="h-4 w-4 rounded bg-gray-100" />
-                <span className="text-xs text-gray-500">0</span>
+                <span className="text-xs text-text-muted">0</span>
               </div>
               <div className="flex items-center gap-1">
                 <div className="h-4 w-4 rounded bg-emerald-100" />
-                <span className="text-xs text-gray-500">Rendah</span>
+                <span className="text-xs text-text-muted">Rendah</span>
               </div>
               <div className="flex items-center gap-1">
                 <div className="h-4 w-4 rounded bg-emerald-300" />
-                <span className="text-xs text-gray-500">Sedang</span>
+                <span className="text-xs text-text-muted">Sedang</span>
               </div>
               <div className="flex items-center gap-1">
                 <div className="h-4 w-4 rounded bg-emerald-500" />
-                <span className="text-xs text-gray-500">Tinggi</span>
+                <span className="text-xs text-text-muted">Tinggi</span>
               </div>
               <div className="flex items-center gap-1">
                 <div className="h-4 w-4 rounded bg-emerald-700" />
-                <span className="text-xs text-gray-500">Tertinggi</span>
+                <span className="text-xs text-text-muted">Tertinggi</span>
               </div>
             </div>
           </>
         )}
-      </div>
+      </Card>
 
       {/* Tabel OLAP */}
-      <div className="rounded-xl border border-gray-200 bg-white shadow-sm">
-        <div className="border-b border-gray-200 px-5 py-4">
-          <h2 className="font-semibold text-gray-900">Data OLAP Berdasarkan {selectedDimension?.label}</h2>
-          <p className="mt-1 text-sm text-gray-500">
+      <Card padding="none">
+        <div className="border-b border-border px-5 py-4">
+          <h2 className="font-semibold text-text-primary">Data OLAP Berdasarkan {selectedDimension?.label}</h2>
+          <p className="mt-1 text-sm text-text-muted">
             Pengelompokan: {selectedDimension?.label}
             {" · "}
             ROLLUP: {appliedFilters.rollup ? "Aktif" : "Nonaktif"}
@@ -502,13 +488,13 @@ function AdminOlapPage() {
         </div>
 
         {loading ? (
-          <p className="p-5 text-sm text-gray-500">Sedang mengambil data dari server...</p>
+          <p className="p-5 text-sm text-text-muted">Sedang mengambil data dari server...</p>
         ) : !error && data?.data.length === 0 ? (
-          <p className="p-5 text-sm text-gray-500">Belum ada data untuk ditampilkan.</p>
+          <p className="p-5 text-sm text-text-muted">Belum ada data untuk ditampilkan.</p>
         ) : !error && data ? (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="bg-gray-50 text-gray-600">
+              <thead className="bg-surface-low text-text-secondary">
                 <tr>
                   <th className="px-5 py-3 font-semibold">{selectedDimension?.label ?? "Dimensi"}</th>
                   <th className="px-5 py-3 font-semibold">Kuantitas</th>
@@ -519,22 +505,22 @@ function AdminOlapPage() {
                 </tr>
               </thead>
 
-              <tbody className="divide-y divide-gray-100">
+              <tbody className="divide-y divide-border">
                 {data.data.map((row, index) => (
-                  <tr key={index} className="hover:bg-gray-50">
-                    <td className="px-5 py-4 font-medium text-gray-900">{getDimensionValue(row, appliedFilters.group_by)}</td>
-                    <td className="px-5 py-4 text-gray-600">{formatNumber(row.kuantitas)}</td>
-                    <td className="px-5 py-4 text-gray-600">{formatRupiah(row.omzet)}</td>
-                    <td className="px-5 py-4 text-gray-600">{formatRupiah(row.modal)}</td>
-                    <td className="px-5 py-4 font-medium text-green-700">{formatRupiah(row.laba)}</td>
-                    <td className="px-5 py-4 text-gray-600">{formatNumber(row.jumlah_transaksi)}</td>
+                  <tr key={index} className="hover:bg-surface-low">
+                    <td className="px-5 py-4 font-medium text-text-primary">{getDimensionValue(row, appliedFilters.group_by)}</td>
+                    <td className="px-5 py-4 text-text-secondary">{formatNumber(row.kuantitas)}</td>
+                    <td className="px-5 py-4 text-text-secondary">{formatRupiah(row.omzet)}</td>
+                    <td className="px-5 py-4 text-text-secondary">{formatRupiah(row.modal)}</td>
+                    <td className="px-5 py-4 font-medium text-brand">{formatRupiah(row.laba)}</td>
+                    <td className="px-5 py-4 text-text-secondary">{formatNumber(row.jumlah_transaksi)}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
         ) : null}
-      </div>
+      </Card>
     </section>
   );
 }
