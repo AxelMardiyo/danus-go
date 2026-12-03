@@ -61,11 +61,12 @@ function getDimensionValue(row: OlapDataRow, dimension: DimensionKey): string {
 }
 
 function AdminOlapPage() {
-  const { token } = useAuth();
+  const { token, isLoading: authLoading } = useAuth();
 
   const [data, setData] = useState<OlapResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
   const [heatmapData, setHeatmapData] = useState<HeatmapDataRow[]>([]);
   const [heatmapLoading, setHeatmapLoading] = useState(true);
   const [heatmapError, setHeatmapError] = useState<string | null>(null);
@@ -86,9 +87,15 @@ function AdminOlapPage() {
     id_fakultas: undefined,
   });
 
+  // Mengambil data OLAP setelah autentikasi selesai.
   const fetchOlap = useCallback(async () => {
+    if (authLoading) return;
+
     if (!token) {
-      setError("Sesi login tidak ditemukan. Silakan login kembali.");
+      // Token belum tersedia: bersihkan error lama dan hentikan loading.
+      // Saat token masuk dari AuthContext, callback ini akan berjalan ulang.
+      setError(null);
+      setData(null);
       setLoading(false);
       return;
     }
@@ -104,11 +111,16 @@ function AdminOlapPage() {
     } finally {
       setLoading(false);
     }
-  }, [token, appliedFilters]);
+  }, [token, appliedFilters, authLoading]);
 
+  // Mengambil data Heatmap setelah autentikasi selesai.
   const fetchHeatmap = useCallback(async () => {
+    if (authLoading) return;
+
     if (!token) {
-      setHeatmapError("Sesi login tidak ditemukan.");
+      // Jangan mempertahankan error sesi dari render sebelumnya.
+      setHeatmapError(null);
+      setHeatmapData([]);
       setHeatmapLoading(false);
       return;
     }
@@ -120,17 +132,18 @@ function AdminOlapPage() {
       const result = await getHeatmapData(token, {
         id_fakultas: appliedFilters.id_fakultas,
       });
+
       setHeatmapData(result.data);
     } catch (err) {
       setHeatmapError(err instanceof Error ? err.message : "Gagal mengambil data Heatmap.");
     } finally {
       setHeatmapLoading(false);
     }
-  }, [token, appliedFilters.id_fakultas]);
+  }, [token, appliedFilters.id_fakultas, authLoading]);
+
+  // Mengambil daftar Fakultas setelah autentikasi selesai.
   const fetchFakultas = useCallback(async () => {
-    if (!token) {
-      return;
-    }
+    if (authLoading || !token) return;
 
     try {
       const result = await getFakultasData(token);
@@ -138,16 +151,19 @@ function AdminOlapPage() {
     } catch (err) {
       console.error("Gagal mengambil daftar fakultas:", err);
     }
-  }, [token]);
+  }, [token, authLoading]);
 
+  // Menjalankan pengambilan data Fakultas.
   useEffect(() => {
     fetchFakultas();
   }, [fetchFakultas]);
 
+  // Menjalankan pengambilan data Heatmap.
   useEffect(() => {
     fetchHeatmap();
   }, [fetchHeatmap]);
 
+  // Menjalankan pengambilan data OLAP.
   useEffect(() => {
     fetchOlap();
   }, [fetchOlap]);
@@ -165,6 +181,9 @@ function AdminOlapPage() {
     if (quantity / maxHeatmapQuantity <= 0.75) return "bg-emerald-500";
     return "bg-emerald-700";
   };
+
+  const sessionMissing = !authLoading && !token;
+
   const summary = data?.ringkasan;
 
   const chartRows = [
@@ -220,7 +239,8 @@ function AdminOlapPage() {
           <h1 className="text-2xl font-bold text-text-primary">Dashboard OLAP</h1>
           <p className="mt-2 text-sm text-text-muted">Analisis data Campus Danusan & Food Tracking Hub.</p>
         </div>
-        <Button variant="outline" onClick={fetchOlap} disabled={loading}>
+
+        <Button variant="outline" onClick={fetchOlap} disabled={loading || authLoading}>
           {loading ? "Memuat..." : "Muat Ulang"}
         </Button>
       </div>
@@ -231,6 +251,7 @@ function AdminOlapPage() {
           <h2 className="font-semibold text-text-primary">Filter Analisis OLAP</h2>
           <p className="mt-1 text-sm text-text-muted">Atur dimensi dan metode agregasi data.</p>
         </div>
+
         <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
           <div>
             <Select
@@ -304,8 +325,9 @@ function AdminOlapPage() {
             </div>
           </div>
         </div>
+
         <div className="mt-5 flex flex-wrap items-center gap-3">
-          <Button variant="primary" onClick={() => setAppliedFilters({ ...filters })} disabled={loading}>
+          <Button variant="primary" onClick={() => setAppliedFilters({ ...filters })} disabled={loading || authLoading}>
             Terapkan Filter
           </Button>
 
@@ -322,20 +344,27 @@ function AdminOlapPage() {
               setFilters(defaults);
               setAppliedFilters(defaults);
             }}
-            disabled={loading}
+            disabled={loading || authLoading}
           >
             Reset
           </Button>
         </div>
       </Card>
 
-      {/* Error */}
+      {/* Status autentikasi — dipisahkan dari error respons API */}
+      {sessionMissing && (
+        <div className="rounded-lg border border-amber-200 bg-amber-50 p-4">
+          <p className="text-sm text-amber-800">Sesi belum tersedia. Silakan login kembali untuk memuat data OLAP.</p>
+        </div>
+      )}
+
+      {/* Error OLAP */}
       {error && (
         <div className="rounded-lg border border-red-200 bg-red-50 p-4">
           <p className="text-sm text-red-700">{error}</p>
           <Button variant="outline" size="sm" onClick={fetchOlap}>
             Coba lagi
-          </Button>{" "}
+          </Button>
         </div>
       )}
 
@@ -344,7 +373,7 @@ function AdminOlapPage() {
         {cards.map((card) => (
           <Card key={card.label} padding="lg">
             <p className="text-sm text-text-muted">{card.label}</p>
-            <p className="mt-3 text-xl font-bold text-text-primary">{loading ? "Memuat..." : card.value}</p>
+            <p className="mt-3 text-xl font-bold text-text-primary">{authLoading || loading ? "Memuat..." : card.value}</p>
           </Card>
         ))}
       </div>
@@ -356,7 +385,7 @@ function AdminOlapPage() {
           <p className="mt-1 text-sm text-text-muted">Perbandingan omzet, modal, dan laba bersih.</p>
         </div>
 
-        {loading ? (
+        {authLoading || loading ? (
           <p className="text-sm text-text-muted">Memuat grafik...</p>
         ) : !error && summary ? (
           <div className="space-y-6">
@@ -383,6 +412,7 @@ function AdminOlapPage() {
           <p className="text-xs text-text-muted">Sumber: Data agregasi OLAP dari backend DanusGo.</p>
         </div>
       </Card>
+
       {/* Heatmap Jam Sibuk */}
       <Card padding="md">
         <div className="mb-5">
@@ -390,14 +420,14 @@ function AdminOlapPage() {
           <p className="mt-1 text-sm text-text-muted">Distribusi kuantitas penjualan berdasarkan jam dan fakultas.</p>
         </div>
 
-        {heatmapLoading ? (
+        {authLoading || heatmapLoading ? (
           <p className="text-sm text-text-muted">Memuat data Heatmap...</p>
         ) : heatmapError ? (
           <div className="rounded-lg border border-red-200 bg-red-50 p-3">
             <p className="text-sm text-red-700">{heatmapError}</p>
             <Button variant="outline" size="sm" onClick={fetchHeatmap}>
               Coba lagi
-            </Button>{" "}
+            </Button>
           </div>
         ) : heatmapData.length === 0 ? (
           <p className="text-sm text-text-muted">Belum ada data Heatmap untuk ditampilkan.</p>
@@ -421,9 +451,7 @@ function AdminOlapPage() {
 
                   {heatmapHours.map((hour) => (
                     <Fragment key={hour}>
-                      <div key={`hour-${hour}`} className="flex items-center text-sm font-medium text-text-secondary">
-                        {String(hour).padStart(2, "0")}:00
-                      </div>
+                      <div className="flex items-center text-sm font-medium text-text-secondary">{String(hour).padStart(2, "0")}:00</div>
 
                       {heatmapFaculties.map((faculty) => {
                         const cell = heatmapData.find((item) => item.jam === hour && item.fakultas === faculty);
@@ -449,22 +477,27 @@ function AdminOlapPage() {
 
             <div className="mt-5 flex flex-wrap items-center gap-3 border-t border-border pt-4">
               <span className="text-xs text-text-muted">Intensitas penjualan:</span>
+
               <div className="flex items-center gap-1">
                 <div className="h-4 w-4 rounded bg-gray-100" />
                 <span className="text-xs text-text-muted">0</span>
               </div>
+
               <div className="flex items-center gap-1">
                 <div className="h-4 w-4 rounded bg-emerald-100" />
                 <span className="text-xs text-text-muted">Rendah</span>
               </div>
+
               <div className="flex items-center gap-1">
                 <div className="h-4 w-4 rounded bg-emerald-300" />
                 <span className="text-xs text-text-muted">Sedang</span>
               </div>
+
               <div className="flex items-center gap-1">
                 <div className="h-4 w-4 rounded bg-emerald-500" />
                 <span className="text-xs text-text-muted">Tinggi</span>
               </div>
+
               <div className="flex items-center gap-1">
                 <div className="h-4 w-4 rounded bg-emerald-700" />
                 <span className="text-xs text-text-muted">Tertinggi</span>
@@ -478,6 +511,7 @@ function AdminOlapPage() {
       <Card padding="none">
         <div className="border-b border-border px-5 py-4">
           <h2 className="font-semibold text-text-primary">Data OLAP Berdasarkan {selectedDimension?.label}</h2>
+
           <p className="mt-1 text-sm text-text-muted">
             Pengelompokan: {selectedDimension?.label}
             {" · "}
@@ -487,7 +521,7 @@ function AdminOlapPage() {
           </p>
         </div>
 
-        {loading ? (
+        {authLoading || loading ? (
           <p className="p-5 text-sm text-text-muted">Sedang mengambil data dari server...</p>
         ) : !error && data?.data.length === 0 ? (
           <p className="p-5 text-sm text-text-muted">Belum ada data untuk ditampilkan.</p>

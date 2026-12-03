@@ -3,15 +3,10 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import AdminLayout from "./components/layout/AdminLayout";
 import AdminOlapPage from "./pages/admin/AdminOlapPage";
 import AdminBenchmarkPage from "./pages/admin/AdminBenchmarkPage";
+import { AdminOrganizationsPage, AdminOverviewPage, AdminSettingsPage, AdminStandsPage, AdminTransactionsPage } from "./pages/admin/AdminControlPages";
 import LoginPage from "./pages/auth/LoginPage";
-
-function BuyerPage() {
-  return <h1>Dashboard Buyer</h1>;
-}
-
-function SellerPage() {
-  return <h1>Dashboard Seller</h1>;
-}
+import BuyerPage from "./pages/buyer/BuyerPage";
+import SellerPage from "./pages/seller/SellerPage";
 
 function NotFound() {
   return <h1>404 - Halaman tidak ditemukan</h1>;
@@ -28,7 +23,12 @@ function App() {
         <Route path="/seller" element={<SellerPage />} />
 
         <Route path="/admin" element={<AdminLayout />}>
-          <Route index element={<AdminOlapPage />} />
+          <Route index element={<AdminOverviewPage />} />
+          <Route path="ringkasan" element={<AdminOverviewPage />} />
+          <Route path="organisasi" element={<AdminOrganizationsPage />} />
+          <Route path="stand" element={<AdminStandsPage />} />
+          <Route path="transaksi" element={<AdminTransactionsPage />} />
+          <Route path="pengaturan" element={<AdminSettingsPage />} />
           <Route path="olap" element={<AdminOlapPage />} />
           <Route path="benchmark" element={<AdminBenchmarkPage />} />
         </Route>

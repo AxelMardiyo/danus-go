@@ -37,3 +37,21 @@ export async function login(credentials: LoginRequest): Promise<LoginResponse> {
 
   return result as LoginResponse;
 }
+
+export async function getMe(accessToken: string): Promise<AuthUser> {
+  const response = await fetch(`${API_BASE_URL}/me`, {
+    method: "GET",
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+      Accept: "application/json",
+    },
+  });
+
+  const result = await response.json();
+
+  if (!response.ok) {
+    throw new Error(result?.error?.message ?? "Gagal mengambil profil pengguna");
+  }
+
+  return result as AuthUser;
+}
