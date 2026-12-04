@@ -74,10 +74,11 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
       localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(session));
 
+      const currentUser = await getMe(result.access_token);
       setToken(result.access_token);
-      setUser(result.user);
+      setUser(currentUser);
 
-      return result.user;
+      return currentUser;
     } finally {
       setIsLoading(false);
     }
@@ -106,6 +107,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
   );
 }
 
+// eslint-disable-next-line react-refresh/only-export-components
 export function useAuth() {
   const context = useContext(AuthContext);
 

@@ -1,6 +1,6 @@
 import type { OlapResponse, HeatmapResponse, Fakultas } from "../types/olap";
 
-const API_BASE_URL = "http://localhost:8000/api/v1";
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8000/api/v1";
 
 async function apiGet<T>(endpoint: string, token: string): Promise<T> {
   const response = await fetch(`${API_BASE_URL}${endpoint}`, {
@@ -73,4 +73,22 @@ export async function getHeatmapData(
   const suffix = query.toString() ? `?${query.toString()}` : "";
 
   return apiGet<HeatmapResponse>(`/admin/olap/heatmap${suffix}`, token);
+}
+
+export interface EtlRunResult {
+  jumlah_baris?: number;
+  jumlah_baris_dimuat?: number;
+  durasi_ms?: number;
+  durasi_detik?: number;
+  message?: string;
+}
+
+export async function runManualEtl(token: string): Promise<EtlRunResult> {
+  const response = await fetch(`${API_BASE_URL}/admin/etl/run`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${token}`, Accept: "application/json" },
+  });
+  const body = await response.json().catch(() => null);
+  if (!response.ok) throw new Error(body?.error?.message ?? `ETL gagal (${response.status})`);
+  return body as EtlRunResult;
 }

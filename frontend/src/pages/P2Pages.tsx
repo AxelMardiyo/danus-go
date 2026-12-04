@@ -1,0 +1,98 @@
+import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useAuth } from "../contexts/AuthContext";
+import Card from "../components/ui/Card";
+import Button from "../components/ui/Button";
+import Badge from "../components/ui/Badge";
+
+const API = import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8000/api/v1";
+const moneyless = (v: string) => v.trim();
+async function api<T>(path: string, token: string, init: RequestInit = {}): Promise<T> {
+  const headers = new Headers(init.headers);
+  headers.set("Authorization", `Bearer ${token}`);
+  headers.set("Accept", "application/json");
+  if (init.body) headers.set("Content-Type", "application/json");
+  const response = await fetch(`${API}${path}`, { ...init, headers });
+  const body = await response.json().catch(() => null);
+  if (!response.ok) throw new Error(body?.error?.message ?? body?.message ?? `Request gagal (${response.status})`);
+  return body as T;
+}
+
+const panel = "rounded-2xl border border-border bg-white p-5";
+const field = "min-h-11 w-full rounded-xl border border-border bg-white px-3 text-sm outline-none focus:border-brand";
+const title = "font-[Poppins] text-2xl font-semibold tracking-tight text-text-primary";
+
+export function ProfilePage() {
+  const { token, user } = useAuth();
+  const [name, setName] = useState(user?.nama ?? "");
+  const [phone, setPhone] = useState("");
+  const [password, setPassword] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState("");
+  const [error, setError] = useState("");
+  useEffect(() => {
+    if (!token) return;
+    api<{ nama: string; no_hp?: string }>('/me', token).then((me) => { setName(me.nama ?? user?.nama ?? ""); setPhone(me.no_hp ?? ""); }).catch((e: Error) => setError(e.message));
+  }, [token, user?.nama]);
+  async function submit(e: FormEvent) {
+    e.preventDefault(); if (!token) return;
+    setBusy(true); setNotice(""); setError("");
+    try {
+      const payload: { nama: string; no_hp: string; password?: string } = { nama: moneyless(name), no_hp: moneyless(phone) };
+      if (password.trim()) payload.password = password;
+      await api('/me', token, { method: "PATCH", body: JSON.stringify(payload) });
+      setPassword(""); setNotice("Profil berhasil diperbarui.");
+    } catch (e) { setError(e instanceof Error ? e.message : "Gagal memperbarui profil."); }
+    finally { setBusy(false); }
+  }
+  return <section className="space-y-5"><div><p className="text-xs text-text-muted">Akun / Profil</p><h1 className={`${title} mt-2`}>Profil saya</h1><p className="mt-1 text-sm text-text-muted">Perbarui informasi akun DanusGo.</p></div>
+    <form onSubmit={submit} className={`${panel} max-w-2xl space-y-4`}><div className="grid gap-4 sm:grid-cols-2"><div><label className="mb-1.5 block text-xs font-semibold">Nama lengkap</label><input className={field} required value={name} onChange={e=>setName(e.target.value)} /></div><div><label className="mb-1.5 block text-xs font-semibold">Nomor HP</label><input className={field} value={phone} onChange={e=>setPhone(e.target.value)} placeholder="08xxxxxxxxxx" /></div></div><div><label className="mb-1.5 block text-xs font-semibold">Password baru (opsional)</label><input className={field} type="password" minLength={8} value={password} onChange={e=>setPassword(e.target.value)} placeholder="Kosongkan jika tidak diubah" /></div><div className="rounded-xl bg-surface-low p-3 text-xs text-text-muted">NIM: {user?.nim ?? "—"} · Email: {user?.email ?? "—"} · Role: {user?.role ?? "—"}</div>{notice && <p role="status" className="rounded-xl bg-[#e5f2ec] p-3 text-sm text-[#286548]">{notice}</p>}{error && <p role="alert" className="rounded-xl bg-[#ffede8] p-3 text-sm text-[#9b4b35]">{error}</p>}<Button type="submit" disabled={busy}>{busy ? "Menyimpan…" : "Simpan perubahan"}</Button></form>
+    {user?.role === "SELLER" && <Card><h2 className="font-semibold">Organisasi seller</h2><ul className="mt-3 space-y-2 text-sm">{(user.organisasi ?? []).map(o=><li key={o.id_organisasi} className="rounded-lg bg-surface-low p-3">{o.nama_organisasi}{o.nama_proker ? ` — ${o.nama_proker}` : ""}</li>)}</ul></Card>}
+  </section>;
+}
+
+interface Org { id_organisasi: number; nama_organisasi: string; nama_proker?: string; }
+interface Application { id_pengajuan?: number; id_organisasi: number; nama_organisasi?: string; alasan: string; bukti_url: string; status: "PENDING"|"APPROVED"|"REJECTED"; catatan_admin?: string; dibuat_pada?: string; }
+export function ApplySellerPage() {
+  const { token } = useAuth(); const [orgs,setOrgs]=useState<Org[]>([]); const [apps,setApps]=useState<Application[]>([]); const [orgId,setOrgId]=useState(""); const [reason,setReason]=useState(""); const [proof,setProof]=useState(""); const [busy,setBusy]=useState(false); const [notice,setNotice]=useState(""); const [error,setError]=useState("");
+  const refresh=async()=>{ if(!token)return; try { const [o,a]=await Promise.all([api<{data?:Org[]}|Org[]>('/master/organisasi',token),api<{data?:Application[]}|Application[]>('/pengajuan-seller',token)]); setOrgs(Array.isArray(o)?o:o.data??[]); setApps(Array.isArray(a)?a:a.data??[]); }catch(e){setError(e instanceof Error?e.message:"Gagal memuat data.");} };
+  useEffect(()=>{void refresh();},[token]);
+  const pending=apps.some(a=>a.status==="PENDING");
+  async function submit(e:FormEvent){e.preventDefault();if(!token)return;setBusy(true);setNotice("");setError("");try{await api('/pengajuan-seller',token,{method:"POST",body:JSON.stringify({id_organisasi:Number(orgId),alasan:reason.trim(),bukti_url:proof.trim()})});setNotice("Pengajuan seller berhasil dikirim.");setReason("");setProof("");await refresh();}catch(e){setError(e instanceof Error?e.message:"Pengajuan gagal.");}finally{setBusy(false);}}
+  return <section className="space-y-5"><div><p className="text-xs text-text-muted">Buyer / Ajukan seller</p><h1 className={`${title} mt-2`}>Ajukan jadi seller</h1><p className="mt-1 text-sm text-text-muted">Ajukan akses seller untuk organisasi danusan yang kamu ikuti.</p></div>
+    <form onSubmit={submit} className={`${panel} max-w-2xl space-y-4`}><div><label className="mb-1.5 block text-xs font-semibold">Organisasi</label><select className={field} required value={orgId} onChange={e=>setOrgId(e.target.value)}><option value="">Pilih organisasi</option>{orgs.map(o=><option key={o.id_organisasi} value={o.id_organisasi}>{o.nama_organisasi}{o.nama_proker?` — ${o.nama_proker}`:""}</option>)}</select></div><div><label className="mb-1.5 block text-xs font-semibold">Alasan pengajuan</label><textarea className={`${field} min-h-28 py-3`} required maxLength={1000} value={reason} onChange={e=>setReason(e.target.value)} placeholder="Jelaskan peranmu dalam organisasi atau kegiatan danusan…" /></div><div><label className="mb-1.5 block text-xs font-semibold">Tautan bukti (SK kepanitiaan / surat tugas)</label><input className={field} required type="url" value={proof} onChange={e=>setProof(e.target.value)} placeholder="https://…" /></div>{pending&&<p className="rounded-xl bg-[#fff0d8] p-3 text-sm text-[#80551b]">Masih ada pengajuan PENDING. Satu pengajuan aktif per organisasi.</p>}{notice&&<p role="status" className="rounded-xl bg-[#e5f2ec] p-3 text-sm text-[#286548]">{notice}</p>}{error&&<p role="alert" className="rounded-xl bg-[#ffede8] p-3 text-sm text-[#9b4b35]">{error}</p>}<Button type="submit" disabled={busy||pending||!orgs.length}>{busy?"Mengirim…":"Kirim pengajuan"}</Button></form>
+    <Card><h2 className="font-[Poppins] font-semibold">Riwayat pengajuan</h2>{apps.length===0?<p className="mt-3 text-sm text-text-muted">Belum ada pengajuan seller.</p>:<div className="mt-3 space-y-3">{apps.map((a,i)=><div key={a.id_pengajuan??i} className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-border p-4"><div><p className="font-semibold">{a.nama_organisasi??orgs.find(o=>o.id_organisasi===a.id_organisasi)?.nama_organisasi??`Organisasi #${a.id_organisasi}`}</p><p className="mt-1 text-xs text-text-muted">{a.dibuat_pada?new Date(a.dibuat_pada).toLocaleDateString("id-ID"):"Tanggal pengajuan"}</p>{a.catatan_admin&&<p className="mt-2 text-sm">Catatan Admin: {a.catatan_admin}</p>}</div><Badge variant={a.status==="APPROVED"?"success":a.status==="PENDING"?"warning":"danger"}>{a.status}</Badge></div>)}</div>}</Card>
+  </section>;
+}
+
+const masterConfig = [
+  {key:"fakultas",label:"Fakultas",id:"id_fakultas",name:"nama_fakultas",sample:["Fakultas Ilmu Komputer","Fakultas Ekonomi dan Bisnis","Fakultas Teknik"]},
+  {key:"prodi",label:"Program studi",id:"id_prodi",name:"nama_prodi",sample:["Informatika","Sistem Informasi","Manajemen"]},
+  {key:"organisasi",label:"Organisasi",id:"id_organisasi",name:"nama_organisasi",sample:["BEM Fasilkom","HIMATIFA","UKM Basket"]},
+  {key:"spot",label:"Spot lokasi",id:"id_spot",name:"nama_spot",sample:["Selasar GKB","Kantin Kampus","Lapangan Basket"]},
+] as const;
+type MasterKey=typeof masterConfig[number]["key"];
+export function AdminMasterPage(){
+ const {token}=useAuth();const [kind,setKind]=useState<MasterKey>("fakultas");const [rows,setRows]=useState<Record<string,Record<string,unknown>[]>>({});const [name,setName]=useState("");const [fakultasId,setFakultasId]=useState("");const [extra,setExtra]=useState("");const [busy,setBusy]=useState(false);const [notice,setNotice]=useState("");const [error,setError]=useState("");const config=masterConfig.find(c=>c.key===kind)!;const values=rows[kind]??[];
+ const load=async(k:MasterKey)=>{if(!token)return;try{const r=await api<{data?:Record<string,unknown>[]}|Record<string,unknown>[]>(`/master/${k}`,token);setRows(prev=>({...prev,[k]:Array.isArray(r)?r:r.data??[]}));}catch(e){setError(e instanceof Error?e.message:"Tidak dapat mengambil master data.");}};
+ useEffect(()=>{void load(kind);},[token,kind]);
+ async function save(e:FormEvent){e.preventDefault();if(!token)return;setBusy(true);setError("");setNotice("");try{const payload:Record<string,unknown>={[config.name]:name.trim()};if(kind==="prodi"||kind==="spot")payload.id_fakultas=Number(fakultasId);if(kind==="organisasi")payload.id_fakultas_induk=Number(fakultasId);if(kind==="organisasi")payload.nama_proker=extra.trim();if(kind==="spot")payload.patokan_lokasi=extra.trim();await api(`/admin/${kind}`,token,{method:"POST",body:JSON.stringify(payload)});setNotice(`${config.label} berhasil ditambahkan.`);setName("");setFakultasId("");setExtra("");await load(kind);}catch(e){setError(e instanceof Error?e.message:"Gagal menyimpan.");}finally{setBusy(false);}}
+ async function editRow(row:Record<string,unknown>){if(!token)return;const id=row[config.id];const next=prompt(`Ubah nama ${config.label.toLowerCase()}`,String(row[config.name]??""));if(next===null||!next.trim())return;try{const payload={[config.id]:id,[config.name]:next.trim()};await api(`/admin/${kind}`,token,{method:"PATCH",body:JSON.stringify(payload)});setNotice(`${config.label} diperbarui.`);await load(kind);}catch(e){setError(e instanceof Error?e.message:"Gagal memperbarui data.");}}
+ return <section className="space-y-5"><div><p className="text-xs text-text-muted">Admin / Master Data</p><h1 className={`${title} mt-2`}>Master data</h1><p className="mt-1 text-sm text-text-muted">Kelola referensi fakultas, program studi, organisasi, dan spot.</p></div><div className="flex flex-wrap gap-2">{masterConfig.map(c=><button key={c.key} onClick={()=>{setKind(c.key);setNotice("");setError("");}} className={`rounded-xl px-4 py-2 text-sm font-semibold ${kind===c.key?"bg-brand text-white":"border border-border bg-white text-text-secondary"}`}>{c.label}</button>)}</div>
+ <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]"><Card padding="none"><div className="border-b border-border p-4"><h2 className="font-[Poppins] font-semibold">Daftar {config.label.toLowerCase()}</h2><p className="mt-1 text-xs text-text-muted">Data aktual dari endpoint master jika tersedia.</p></div>{error&&<p role="alert" className="m-4 rounded-xl bg-[#ffede8] p-3 text-sm text-[#9b4b35]">{error}</p>}<div className="overflow-x-auto"><table className="w-full min-w-[360px] text-left text-sm"><thead className="bg-surface-low text-xs text-text-muted"><tr><th className="px-4 py-3">ID</th><th className="px-4 py-3">Nama</th><th className="px-4 py-3">Aksi</th></tr></thead><tbody>{values.map((r,i)=><tr key={String(r[config.id]??i)} className="border-t border-border"><td className="px-4 py-3">{String(r[config.id]??"—")}</td><td className="px-4 py-3 font-medium">{String(r[config.name]??"—")}</td><td className="px-4 py-3"><Button size="sm" variant="secondary" onClick={()=>void editRow(r)}>Edit</Button></td></tr>)}{!values.length&&<tr><td colSpan={3} className="px-4 py-8 text-center text-text-muted">Belum ada data atau endpoint belum terhubung.</td></tr>}</tbody></table></div></Card>
+ <form onSubmit={save} className={`${panel} h-fit space-y-3`}><h2 className="font-[Poppins] font-semibold">Tambah {config.label}</h2><label className="block text-xs font-semibold">Nama</label><input className={field} required value={name} onChange={e=>setName(e.target.value)} placeholder={`Nama ${config.label.toLowerCase()}`} />{(kind==="prodi"||kind==="spot"||kind==="organisasi")&&<><label className="block text-xs font-semibold">ID Fakultas{kind==="organisasi"?" induk":""}</label><input className={field} type="number" min="1" required value={fakultasId} onChange={e=>setFakultasId(e.target.value)} placeholder="ID fakultas" /></>}{(kind==="organisasi"||kind==="spot")&&<><label className="block text-xs font-semibold">{kind==="organisasi"?"Nama program kerja":"Patokan lokasi"}</label><input className={field} required value={extra} onChange={e=>setExtra(e.target.value)} placeholder={kind==="organisasi"?"Nama proker":"Contoh: dekat GKB"} /></>}{notice&&<p role="status" className="text-sm text-[#286548]">{notice}</p>}<Button type="submit" disabled={busy}>{busy?"Menyimpan…":"Tambah data"}</Button><p className="text-xs text-text-muted">Pembuatan data menggunakan endpoint Admin sesuai PRD.</p></form></div>
+ </section>;
+}
+
+interface UserRow { id_mahasiswa:number; nim:string; nama:string; role:string; email?:string; is_aktif:boolean; nama_prodi?:string; }
+export function AdminUsersPage(){
+ const {token}=useAuth();const [users,setUsers]=useState<UserRow[]>([]);const [query,setQuery]=useState("");const [role,setRole]=useState("ALL");const [busyId,setBusyId]=useState<number|null>(null);const [error,setError]=useState("");const [notice,setNotice]=useState("");
+ const load=async()=>{if(!token)return;try{const q=new URLSearchParams();if(query.trim())q.set("q",query.trim());if(role!=="ALL")q.set("role",role);const r=await api<{data?:UserRow[]}|UserRow[]>(`/admin/users${q.size?`?${q}`:""}`,token);setUsers(Array.isArray(r)?r:r.data??[]);setError("");}catch(e){setError(e instanceof Error?e.message:"Gagal memuat pengguna.");}};
+ useEffect(()=>{void load();},[token,query,role]);
+ async function toggle(u:UserRow){if(!token)return;setBusyId(u.id_mahasiswa);setNotice("");try{await api(`/admin/users/${u.id_mahasiswa}/aktif`,token,{method:"PATCH",body:JSON.stringify({is_aktif:!u.is_aktif})});setNotice(`Akun ${u.nim} ${u.is_aktif?"dinonaktifkan":"diaktifkan"}.`);await load();}catch(e){setError(e instanceof Error?e.message:"Gagal mengubah status akun.");}finally{setBusyId(null);}}
+ return <section className="space-y-5"><div><p className="text-xs text-text-muted">Admin / Pengguna</p><h1 className={`${title} mt-2`}>Manajemen pengguna</h1><p className="mt-1 text-sm text-text-muted">Cari akun berdasarkan nama, NIM, atau role dan kelola status aktif.</p></div><Card padding="none"><div className="flex flex-wrap gap-3 border-b border-border p-4"><input className={`${field} min-w-[220px] flex-1`} value={query} onChange={e=>setQuery(e.target.value)} placeholder="Cari nama atau NIM…"/><select className={`${field} w-auto min-w-[150px]`} value={role} onChange={e=>setRole(e.target.value)}><option value="ALL">Semua role</option><option>BUYER</option><option>SELLER</option><option>ADMIN</option></select></div>{error&&<p role="alert" className="m-4 rounded-xl bg-[#ffede8] p-3 text-sm text-[#9b4b35]">{error}</p>}{notice&&<p role="status" className="m-4 rounded-xl bg-[#e5f2ec] p-3 text-sm text-[#286548]">{notice}</p>}<div className="overflow-x-auto"><table className="w-full min-w-[700px] text-left text-sm"><thead className="bg-surface-low text-xs text-text-muted"><tr>{["Nama","NIM","Program studi","Role","Status","Aksi"].map(h=><th key={h} className="px-4 py-3">{h}</th>)}</tr></thead><tbody>{users.map(u=><tr key={u.id_mahasiswa} className="border-t border-border"><td className="px-4 py-3 font-semibold">{u.nama}</td><td className="px-4 py-3">{u.nim}</td><td className="px-4 py-3">{u.nama_prodi??"—"}</td><td className="px-4 py-3"><Badge>{u.role}</Badge></td><td className="px-4 py-3"><Badge variant={u.is_aktif?"success":"danger"}>{u.is_aktif?"Aktif":"Nonaktif"}</Badge></td><td className="px-4 py-3"><Button variant={u.is_aktif?"danger":"secondary"} size="sm" disabled={busyId===u.id_mahasiswa} onClick={()=>void toggle(u)}>{busyId===u.id_mahasiswa?"Memproses…":u.is_aktif?"Nonaktifkan":"Aktifkan"}</Button></td></tr>)}{!users.length&&<tr><td colSpan={6} className="px-4 py-8 text-center text-text-muted">Tidak ada pengguna yang cocok.</td></tr>}</tbody></table></div></Card></section>;
+}
+
+export function QuotaRecommendationPanel(){
+ const [product,setProduct]=useState("Semua produk");const [spot,setSpot]=useState("Semua spot");const [hour,setHour]=useState("10.00–12.00");const rows=useMemo(()=>[{product:"Es Teh",spot:"Selasar GKB",hour:"10.00–12.00",avg:42,suggest:45},{product:"Risol Mayo",spot:"Kantin Kampus",hour:"11.00–13.00",avg:28,suggest:30},{product:"Nasi Bungkus",spot:"Selasar GKB",hour:"11.00–13.00",avg:36,suggest:40},{product:"Puding",spot:"Lapangan Basket",hour:"15.00–17.00",avg:18,suggest:20}],[]);const filtered=rows.filter(r=>(product==="Semua produk"||r.product===product)&&(spot==="Semua spot"||r.spot===spot)&&(hour==="Semua jam"||r.hour===hour));
+ return <div className="mt-5 space-y-3 rounded-2xl border border-[#dcebe4] bg-[#f6faf7] p-4"><div className="flex flex-wrap items-start justify-between gap-3"><div><h3 className="font-[Poppins] font-semibold">Rekomendasi kuota</h3><p className="mt-1 text-xs text-text-muted">Rata-rata penjualan 4 minggu terakhir · saran saja, kuota tidak berubah otomatis.</p></div><Badge variant="success">Mockup P2</Badge></div><div className="grid gap-2 sm:grid-cols-3"><select className={field} value={product} onChange={e=>setProduct(e.target.value)}><option>Semua produk</option>{rows.map(r=><option key={r.product}>{r.product}</option>)}</select><select className={field} value={spot} onChange={e=>setSpot(e.target.value)}><option>Semua spot</option>{rows.map(r=><option key={r.spot}>{r.spot}</option>)}</select><select className={field} value={hour} onChange={e=>setHour(e.target.value)}><option>Semua jam</option>{rows.map(r=><option key={r.hour}>{r.hour}</option>)}</select></div><div className="overflow-x-auto"><table className="w-full min-w-[580px] text-left text-sm"><thead className="text-xs text-text-muted"><tr>{["Produk","Spot","Jam","Rata-rata terjual","Saran kuota"].map(h=><th key={h} className="px-3 py-2">{h}</th>)}</tr></thead><tbody>{filtered.map((r,i)=><tr key={`${r.product}-${i}`} className="border-t border-[#dcebe4]"><td className="px-3 py-3 font-semibold">{r.product}</td><td className="px-3 py-3">{r.spot}</td><td className="px-3 py-3">{r.hour}</td><td className="px-3 py-3">{r.avg} porsi</td><td className="px-3 py-3 font-semibold text-brand">{r.suggest} porsi</td></tr>)}</tbody></table></div></div>;
+}

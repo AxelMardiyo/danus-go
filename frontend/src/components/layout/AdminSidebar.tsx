@@ -2,7 +2,10 @@ import { NavLink } from "react-router-dom";
 
 const menuItems = [
   { label: "Ringkasan", path: "/admin/ringkasan", icon: "▦" },
-  { label: "Persetujuan organisasi", path: "/admin/organisasi", icon: "✓" },
+  { label: "Pengajuan seller", path: "/admin/pengajuan", icon: "✓" },
+  { label: "Master data", path: "/admin/master", icon: "▦" },
+  { label: "Pengguna", path: "/admin/pengguna", icon: "♙" },
+  { label: "Persetujuan organisasi", path: "/admin/organisasi", icon: "◇" },
   { label: "Moderasi stand", path: "/admin/stand", icon: "◫" },
   { label: "Transaksi platform", path: "/admin/transaksi", icon: "▤" },
   { label: "Pengaturan platform", path: "/admin/pengaturan", icon: "⚙" },

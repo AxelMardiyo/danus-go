@@ -4,7 +4,7 @@ import Button from "../../components/ui/Button";
 import Card from "../../components/ui/Card";
 import { Fragment, useCallback, useEffect, useState } from "react";
 import { useAuth } from "../../contexts/AuthContext";
-import { getOlapData, getHeatmapData, getFakultasData } from "../../services/olapService";
+import { getOlapData, getHeatmapData, getFakultasData, runManualEtl, type EtlRunResult } from "../../services/olapService";
 
 import type { OlapDataRow, OlapResponse, HeatmapDataRow, Fakultas } from "../../types/olap";
 
@@ -36,6 +36,9 @@ interface OlapParams {
   rollup: boolean;
   cube: boolean;
   id_fakultas?: number;
+  kategori?: string;
+  jam_dari?: number;
+  jam_sampai?: number;
 }
 
 function getDimensionValue(row: OlapDataRow, dimension: DimensionKey): string {
@@ -72,19 +75,22 @@ function AdminOlapPage() {
   const [heatmapError, setHeatmapError] = useState<string | null>(null);
 
   const [fakultas, setFakultas] = useState<Fakultas[]>([]);
+  const [etlLoading, setEtlLoading] = useState(false);
+  const [etlError, setEtlError] = useState<string | null>(null);
+  const [etlResult, setEtlResult] = useState<EtlRunResult | null>(null);
 
   const [filters, setFilters] = useState<OlapParams>({
     group_by: "fakultas",
     rollup: false,
     cube: false,
-    id_fakultas: undefined,
+    id_fakultas: undefined, kategori: undefined, jam_dari: undefined, jam_sampai: undefined,
   });
 
   const [appliedFilters, setAppliedFilters] = useState<OlapParams>({
     group_by: "fakultas",
     rollup: false,
     cube: false,
-    id_fakultas: undefined,
+    id_fakultas: undefined, kategori: undefined, jam_dari: undefined, jam_sampai: undefined,
   });
 
   // Mengambil data OLAP setelah autentikasi selesai.
@@ -130,7 +136,7 @@ function AdminOlapPage() {
       setHeatmapError(null);
 
       const result = await getHeatmapData(token, {
-        id_fakultas: appliedFilters.id_fakultas,
+        id_fakultas: appliedFilters.id_fakultas, kategori: appliedFilters.kategori, jam_dari: appliedFilters.jam_dari, jam_sampai: appliedFilters.jam_sampai,
       });
 
       setHeatmapData(result.data);
@@ -139,7 +145,7 @@ function AdminOlapPage() {
     } finally {
       setHeatmapLoading(false);
     }
-  }, [token, appliedFilters.id_fakultas, authLoading]);
+  }, [token, appliedFilters.id_fakultas, appliedFilters.kategori, appliedFilters.jam_dari, appliedFilters.jam_sampai, authLoading]);
 
   // Mengambil daftar Fakultas setelah autentikasi selesai.
   const fetchFakultas = useCallback(async () => {
@@ -155,16 +161,19 @@ function AdminOlapPage() {
 
   // Menjalankan pengambilan data Fakultas.
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     fetchFakultas();
   }, [fetchFakultas]);
 
   // Menjalankan pengambilan data Heatmap.
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     fetchHeatmap();
   }, [fetchHeatmap]);
 
   // Menjalankan pengambilan data OLAP.
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     fetchOlap();
   }, [fetchOlap]);
 
@@ -244,6 +253,15 @@ function AdminOlapPage() {
           {loading ? "Memuat..." : "Muat Ulang"}
         </Button>
       </div>
+
+      <Card padding="md">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div><h2 className="font-semibold text-text-primary">ETL Data Warehouse</h2><p className="mt-1 text-sm text-text-muted">Jalankan pemuatan data COMPLETED secara manual ke skema dw sesuai FR-D05.</p></div>
+          <Button variant="primary" onClick={async () => { if (!token) { setEtlError("Sesi admin tidak tersedia."); return; } setEtlLoading(true); setEtlError(null); setEtlResult(null); try { const result = await runManualEtl(token); setEtlResult(result); await Promise.all([fetchOlap(), fetchHeatmap()]); } catch (err) { setEtlError(err instanceof Error ? err.message : "ETL gagal dijalankan."); } finally { setEtlLoading(false); } }} disabled={etlLoading || authLoading || !token}>{etlLoading ? "Menjalankan ETL…" : "Jalankan ETL"}</Button>
+        </div>
+        {etlError && <p role="alert" className="mt-3 rounded-lg bg-red-50 p-3 text-sm text-red-700">{etlError}</p>}
+        {etlResult && <p role="status" className="mt-3 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">ETL selesai. Jumlah baris: {etlResult.jumlah_baris_dimuat ?? etlResult.jumlah_baris ?? "—"}; durasi: {etlResult.durasi_ms != null ? `${etlResult.durasi_ms} ms` : etlResult.durasi_detik != null ? `${etlResult.durasi_detik} detik` : "—"}. {etlResult.message ?? "Dashboard dimuat ulang."}</p>}
+      </Card>
 
       {/* Filter OLAP */}
       <Card padding="md">
@@ -325,9 +343,14 @@ function AdminOlapPage() {
             </div>
           </div>
         </div>
+        <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-3">
+          <div><Select id="filter_kategori" label="Slice kategori" value={filters.kategori ?? ""} onChange={(event) => setFilters((current) => ({ ...current, kategori: event.target.value || undefined }))}><option value="">Semua kategori</option><option value="MAKANAN_BERAT">Makanan berat</option><option value="SNACK">Snack</option><option value="MINUMAN">Minuman</option><option value="MERCHANDISE">Merchandise</option></Select></div>
+          <label className="text-sm font-medium text-text-secondary">Jam dari (0–23)<input type="number" min="0" max="23" value={filters.jam_dari ?? ""} onChange={(e) => setFilters((current) => ({ ...current, jam_dari: e.target.value === "" ? undefined : Number(e.target.value) }))} className="mt-1 min-h-10 w-full rounded-lg border border-border bg-surface px-3 text-sm"/></label>
+          <label className="text-sm font-medium text-text-secondary">Jam sampai (0–23)<input type="number" min="0" max="23" value={filters.jam_sampai ?? ""} onChange={(e) => setFilters((current) => ({ ...current, jam_sampai: e.target.value === "" ? undefined : Number(e.target.value) }))} className="mt-1 min-h-10 w-full rounded-lg border border-border bg-surface px-3 text-sm"/></label>
+        </div>
 
         <div className="mt-5 flex flex-wrap items-center gap-3">
-          <Button variant="primary" onClick={() => setAppliedFilters({ ...filters })} disabled={loading || authLoading}>
+          <Button variant="primary" onClick={() => { if ((filters.jam_dari != null && (filters.jam_dari < 0 || filters.jam_dari > 23)) || (filters.jam_sampai != null && (filters.jam_sampai < 0 || filters.jam_sampai > 23)) || (filters.jam_dari != null && filters.jam_sampai != null && filters.jam_dari > filters.jam_sampai)) { setError("Rentang jam harus valid pada 0–23 dan jam dari tidak boleh melewati jam sampai."); return; } setAppliedFilters({ ...filters }); }} disabled={loading || authLoading}>
             Terapkan Filter
           </Button>
 
@@ -338,7 +361,7 @@ function AdminOlapPage() {
                 group_by: "fakultas",
                 rollup: false,
                 cube: false,
-                id_fakultas: undefined,
+                id_fakultas: undefined, kategori: undefined, jam_dari: undefined, jam_sampai: undefined,
               };
 
               setFilters(defaults);

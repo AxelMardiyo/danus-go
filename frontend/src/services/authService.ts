@@ -9,6 +9,7 @@ export interface AuthUser {
   nama: string;
   email: string;
   role: "ADMIN" | "SELLER" | "BUYER";
+  organisasi?: { id_organisasi: number; nama_organisasi: string; nama_proker?: string; rekening_tujuan?: string; nama_fakultas?: string }[];
 }
 
 export interface LoginResponse {
@@ -18,7 +19,7 @@ export interface LoginResponse {
   user: AuthUser;
 }
 
-const API_BASE_URL = "http://localhost:8000/api/v1";
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8000/api/v1";
 
 export async function login(credentials: LoginRequest): Promise<LoginResponse> {
   const response = await fetch(`${API_BASE_URL}/auth/login`, {
@@ -54,4 +55,25 @@ export async function getMe(accessToken: string): Promise<AuthUser> {
   }
 
   return result as AuthUser;
+}
+
+export interface RegisterRequest {
+  nim: string;
+  nama: string;
+  email: string;
+  no_hp: string;
+  id_prodi: number;
+  password: string;
+}
+
+/** Registrasi akun baru; backend menentukan role awal BUYER. */
+export async function register(payload: RegisterRequest): Promise<{ message?: string }> {
+  const response = await fetch(`${API_BASE_URL}/auth/register`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Accept: "application/json" },
+    body: JSON.stringify(payload),
+  });
+  const result = await response.json().catch(() => null);
+  if (!response.ok) throw new Error(result?.error?.message ?? "Pendaftaran gagal.");
+  return result as { message?: string };
 }
