@@ -14,6 +14,7 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
 COPY app ./app
+RUN mkdir -p /app/uploads && chmod -R 777 /app/uploads
 
 EXPOSE 8000
 

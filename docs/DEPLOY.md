@@ -1,65 +1,68 @@
-# Panduan Deploy Gratis DanusGo (Supabase + Render + Vercel)
+# Panduan Deploy Gratis DanusGo (Supabase + Vercel Backend & Frontend)
 
-Arsitektur produksi gratis:
+Arsitektur produksi **100% gratis tanpa kartu kredit**:
 - **Database & Storage:** Supabase (PostgreSQL + Storage public bucket untuk foto produk & QRIS)
-- **Backend API:** Render (Web Service Free, Docker)
-- **Frontend SPA:** Vercel (React + Vite)
+- **Backend API:** Vercel (Python Serverless — project dengan Root Directory `backend`)
+- **Frontend SPA:** Vercel (React + Vite — project dengan Root Directory `frontend`)
 
-----
+---
 
 ## 1. Siapkan Supabase (Database + Storage)
 
 1. Buat project baru di [Supabase](https://supabase.com).
-2. Buka **Connect** → pilih **Session pooler** (port `5432`, IPv4-compatible untuk Render Free) dan salin connection string-nya:
+2. Buka **Connect** → pilih **Session pooler** (port `5432`, atau **Transaction pooler** port `6543`) dan salin connection string-nya:
    ```text
    postgresql://postgres.<project-ref>:<password>@aws-0-<region>.pooler.supabase.com:5432/postgres?sslmode=require
    ```
-   > **Catatan:** Jangan pakai *Direct connection* (`db.<ref>.supabase.co`) di Render Free karena Direct connection hanya mendukung IPv6.
 3. Jalankan skema database secara berurutan lewat **Supabase SQL Editor** atau `psql`:
    - `db/01_schema.sql`
    - `db/02_seed_master.sql`
    - `db/06_dw_schema.sql`
-   - *(Opsional untuk data demo awal)* `db/07_seed_demo.sql` atau script seed sesuai kebutuhan.
-4. *(Agar foto produk & QRIS tidak hilang saat Render restart)*:
-   - Buka menu **Storage** → buat bucket baru bernama **`danusgo-uploads`** dengan opsi **Public bucket = ON**.
-   - Salin **Project URL** (`https://<ref>.supabase.co`) dan **service_role key** dari **Project Settings → API** (jangan pernah taruh key ini di frontend).
+4. *(Wajib agar foto produk & QRIS permanen)*:
+   - Buka menu **Storage** → buat bucket **`danusgo-uploads`** dengan **Public bucket = ON**.
+   - Buka **Project Settings → API** → salin **Project URL** (`https://<ref>.supabase.co`) dan **`service_role` key** (`secret`).
 
 ---
 
-## 2. Deploy Backend di Render
+## 2. Deploy Backend di Vercel (`Root Directory: backend`)
 
-1. Push repo ini ke GitHub.
-2. Di [Render](https://render.com), pilih **New → Blueprint** dan arahkan ke repo ini (otomatis membaca `render.yaml`), **atau** buat **New → Web Service** dengan:
-   - **Runtime:** Docker
-   - **Root / Docker Context:** `./backend`
-   - **Dockerfile Path:** `./backend/Dockerfile`
-   - **Health Check Path:** `/health`
-   - **Plan:** Free
-3. Isi Environment Variables di Render:
-   - `DATABASE_URL` = connection string **Session pooler** Supabase (`?sslmode=require`)
+1. Push semua perubahan repo ini ke **GitHub**.
+2. Di [Vercel](https://vercel.com), klik **Add New → Project** → pilih repo GitHub kamu.
+3. Atur:
+   - **Project Name:** mis. `danusgo-api`
+   - **Root Directory:** **`backend`**
+   - **Framework Preset:** **Other** (Vercel otomatis mendeteksi Python + `api/index.py` + `requirements.txt`)
+4. Tambahkan **Environment Variables**:
+   - `DATABASE_URL` = connection string pooler Supabase (`?sslmode=require`)
    - `JWT_SECRET` = string acak panjang
-   - `CORS_ORIGINS` = URL Vercel kamu setelah langkah 3 (mis. `https://danusgo.vercel.app`, sementara bisa `*`)
+   - `CORS_ORIGINS` = `*` *(nanti ubah ke domain frontend Vercel setelah langkah 3)*
    - `SUPABASE_URL` = `https://<ref>.supabase.co`
    - `SUPABASE_SERVICE_KEY` = `service_role` key Supabase
    - `SUPABASE_STORAGE_BUCKET` = `danusgo-uploads`
-4. Tunggu hingga status **Live**, lalu uji `https://<nama-service>.onrender.com/health` mengembalikan `200 OK`.
+   - `CRON_SECRET` = *(opsional)* token rahasia untuk endpoint cron
+5. Klik **Deploy**, lalu uji di browser:
+   ```text
+   https://<domain-backend>.vercel.app/health
+   ```
+   Pastikan muncul `{"status":"ok"}`.
 
 ---
 
-## 3. Deploy Frontend di Vercel
+## 3. Deploy Frontend di Vercel (`Root Directory: frontend`)
 
-1. Di [Vercel](https://vercel.com), klik **Add New → Project** dan pilih repo ini.
-2. Atur **Root Directory** ke **`frontend`**.
-   - Framework Preset: **Vite**
-   - Build Command: `npm run build`
-   - Output Directory: `dist`
-   - SPA routing sudah ditangani oleh `frontend/vercel.json`.
-3. Tambahkan Environment Variable di Vercel:
-   - `VITE_API_BASE_URL` = `https://<nama-service>.onrender.com/api/v1`
-4. Klik **Deploy**. Setelah dapat domain Vercel (mis. `https://danusgo.vercel.app`), update `CORS_ORIGINS` di Render menjadi domain tersebut agar lebih aman.
+1. Di Vercel, klik **Add New → Project** → pilih **repo GitHub yang sama** lagi.
+2. Atur:
+   - **Project Name:** mis. `danusgo`
+   - **Root Directory:** **`frontend`**
+   - **Framework Preset:** **Vite**
+3. Tambahkan **Environment Variable**:
+   - `VITE_API_BASE_URL` = `https://<domain-backend>.vercel.app/api/v1`
+4. Klik **Deploy**. Setelah domain frontend jadi (mis. `https://danusgo.vercel.app`), kembali ke project **Backend** di Vercel → **Settings → Environment Variables** → ubah `CORS_ORIGINS` menjadi `https://danusgo.vercel.app` lalu **Redeploy**.
 
 ---
 
-## Catatan Free Tier
-- **Cold start Render:** Jika tidak ada request selama ±15 menit, service akan sleep dan request pertama butuh ±30–50 detik.
-- **Lokal Docker tetap berjalan normal:** Tanpa `SUPABASE_URL` dan `SUPABASE_SERVICE_KEY`, backend otomatis menyimpan upload ke folder lokal `/uploads/...` seperti biasa.
+## 4. Opsional: Auto-Expire Pesanan 15 Menit (Gratis)
+
+Karena Vercel serverless tidak menjalankan background loop terus-menerus (`SCHEDULER_ENABLED` otomatis `false` di Vercel), kamu bisa memakai layanan cron gratis seperti [cron-job.org](https://cron-job.org) untuk memanggil endpoint berikut tiap 1–5 menit:
+- **URL:** `https://<domain-backend>.vercel.app/api/v1/internal/cron-jobs`
+- **Header (jika `CRON_SECRET` diisi):** `Authorization: Bearer <CRON_SECRET>`

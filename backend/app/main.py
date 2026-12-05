@@ -8,7 +8,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 import psycopg
-from fastapi import FastAPI
+from fastapi import FastAPI, Header, HTTPException
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
@@ -127,8 +127,22 @@ for router in ROUTERS:
     app.include_router(router, prefix=settings.api_prefix)
 
 upload_root = Path(settings.upload_dir)
-upload_root.mkdir(parents=True, exist_ok=True)
-app.mount("/uploads", StaticFiles(directory=str(upload_root)), name="uploads")
+try:
+    upload_root.mkdir(parents=True, exist_ok=True)
+    app.mount("/uploads", StaticFiles(directory=str(upload_root)), name="uploads")
+except OSError:
+    log.info("Filesystem read-only: mount /uploads lokal dilewati (gunakan Supabase Storage)")
+
+
+@app.get(f"{settings.api_prefix}/internal/cron-jobs", tags=["Operasional"])
+def trigger_cron_jobs(authorization: str | None = Header(default=None)):
+    """Trigger manual/cron untuk job sistem (kedaluwarsa pesanan & sesi) di environment serverless."""
+    if settings.cron_secret:
+        expected = f"Bearer {settings.cron_secret}"
+        if authorization != expected:
+            raise HTTPException(status_code=401, detail="Unauthorized cron trigger")
+    run_system_jobs()
+    return {"status": "ok"}
 
 
 @app.get("/health", tags=["Operasional"])

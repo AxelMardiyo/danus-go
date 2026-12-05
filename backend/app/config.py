@@ -45,6 +45,7 @@ class Settings:
     supabase_url: str
     supabase_service_key: str
     supabase_storage_bucket: str
+    cron_secret: str
 
 
 def _env_list(name: str, default: tuple[str, ...]) -> tuple[str, ...]:
@@ -54,6 +55,8 @@ def _env_list(name: str, default: tuple[str, ...]) -> tuple[str, ...]:
     items = tuple(part.strip() for part in raw.split(",") if part.strip())
     return items or default
 
+
+_IS_VERCEL = _env_bool("VERCEL", False)
 
 settings = Settings(
     database_url=os.getenv(
@@ -65,8 +68,8 @@ settings = Settings(
     jwt_expire_minutes=_env_int("JWT_EXPIRE_MINUTES", 720),
     api_prefix=os.getenv("API_PREFIX", "/api/v1"),
     db_pool_min=_env_int("DB_POOL_MIN", 1),
-    db_pool_max=_env_int("DB_POOL_MAX", 10),
-    scheduler_enabled=_env_bool("SCHEDULER_ENABLED", True),
+    db_pool_max=_env_int("DB_POOL_MAX", 2 if _IS_VERCEL else 10),
+    scheduler_enabled=_env_bool("SCHEDULER_ENABLED", not _IS_VERCEL),
     scheduler_interval=_env_int("SCHEDULER_INTERVAL", 60),
     app_name=os.getenv("APP_NAME", "DanusGo API"),
     upload_dir=os.getenv("UPLOAD_DIR", os.path.abspath("uploads")),
@@ -75,4 +78,5 @@ settings = Settings(
     supabase_url=os.getenv("SUPABASE_URL", "").strip().rstrip("/"),
     supabase_service_key=os.getenv("SUPABASE_SERVICE_KEY", "").strip(),
     supabase_storage_bucket=os.getenv("SUPABASE_STORAGE_BUCKET", "danusgo-uploads").strip() or "danusgo-uploads",
+    cron_secret=os.getenv("CRON_SECRET", "").strip(),
 )

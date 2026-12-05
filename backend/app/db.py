@@ -56,6 +56,8 @@ def close_pool() -> None:
 @contextmanager
 def db() -> Iterator[Any]:
     """Koneksi dari pool. Commit otomatis bila tidak ada exception."""
+    if not _pool_open:
+        open_pool()
     with pool.connection() as conn:
         yield conn
 
@@ -63,6 +65,8 @@ def db() -> Iterator[Any]:
 @contextmanager
 def transaction() -> Iterator[Any]:
     """Blok transaksi eksplisit (BEGIN/COMMIT/ROLLBACK)."""
+    if not _pool_open:
+        open_pool()
     with pool.connection() as conn:
         with conn.transaction():
             yield conn
