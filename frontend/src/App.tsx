@@ -2,6 +2,7 @@ import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 
 import AdminLayout from "./components/layout/AdminLayout";
 import { ProtectedRoute, RoleHomeRedirect } from "./components/auth/ProtectedRoute";
+import { ToastProvider } from "./components/ui/Toast";
 import AdminOlapPage from "./pages/admin/AdminOlapPage";
 import AdminBenchmarkPage from "./pages/admin/AdminBenchmarkPage";
 import AdminApplicationsPage from "./pages/admin/AdminApplicationsPage";
@@ -24,8 +25,9 @@ function NotFound() {
 
 function App() {
   return (
-    <BrowserRouter>
-      <Routes>
+    <ToastProvider>
+      <BrowserRouter>
+        <Routes>
         <Route
           path="/login"
           element={
@@ -72,6 +74,7 @@ function App() {
         <Route path="*" element={<NotFound />} />
       </Routes>
     </BrowserRouter>
+    </ToastProvider>
   );
 }
 

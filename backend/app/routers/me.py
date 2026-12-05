@@ -18,7 +18,7 @@ def get_me(user: dict = Depends(get_current_user)):
     organisasi = fetch_all(
         """
         SELECT o.id_organisasi, o.nama_organisasi, o.nama_proker,
-               o.rekening_tujuan, f.nama_fakultas
+               o.rekening_tujuan, o.qris_url, f.nama_fakultas
           FROM seller s
           JOIN organisasi_danus o ON o.id_organisasi = s.id_organisasi
           JOIN fakultas f ON f.id_fakultas = o.id_fakultas_induk

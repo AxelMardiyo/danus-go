@@ -81,6 +81,9 @@ services:
       TZ: Asia/Jakarta
       SCHEDULER_ENABLED: ${SCHEDULER_ENABLED:-true}
       SCHEDULER_INTERVAL: ${SCHEDULER_INTERVAL:-60}
+      UPLOAD_DIR: /app/uploads
+    volumes:
+      - uploads:/app/uploads
     ports:
       - "${API_PORT:-8000}:8000"
     healthcheck:
@@ -98,3 +101,4 @@ services:
 
 volumes:
   pgdata:
+  uploads:

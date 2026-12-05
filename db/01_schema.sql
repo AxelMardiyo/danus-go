@@ -44,7 +44,8 @@ CREATE TABLE organisasi_danus (
   nama_organisasi   VARCHAR(100) NOT NULL,
   nama_proker       VARCHAR(100) NOT NULL,
   id_fakultas_induk INT NOT NULL REFERENCES fakultas(id_fakultas),
-  rekening_tujuan   VARCHAR(50)  NOT NULL
+  rekening_tujuan   VARCHAR(50)  NOT NULL,
+  qris_url          TEXT
 );
 
 CREATE TABLE seller (
@@ -93,6 +94,7 @@ CREATE TABLE produk_danus (
   harga_modal    NUMERIC(10,2) NOT NULL CHECK (harga_modal > 0),
   harga_jual     NUMERIC(10,2) NOT NULL CHECK (harga_jual > 0),
   tipe_penjualan TEXT NOT NULL CHECK (tipe_penjualan IN ('READY_STOCK','PRE_ORDER')),
+  foto_url       TEXT,
   CHECK (harga_jual >= harga_modal)                                   -- BR-06
 );
 
@@ -156,9 +158,10 @@ CREATE TABLE pesanan_danus (
   status_pesanan    TEXT NOT NULL DEFAULT 'PENDING'
                     CHECK (status_pesanan IN ('PENDING','PAID','READY_TO_PICKUP','COMPLETED','CANCELLED')),
   kode_pengambilan  CHAR(6) NOT NULL,   -- unik per sesi, dicek di transaksi pemesanan (BR-15)
-  kedaluwarsa_pada  TIMESTAMPTZ NOT NULL DEFAULT now() + interval '15 minutes',
-                    -- seeder data historis WAJIB mengisi ini eksplisit (> waktu_pesan)
-  dibayar_pada      TIMESTAMPTZ,
+  kedaluwarsa_pada           TIMESTAMPTZ NOT NULL DEFAULT now() + interval '15 minutes',
+                             -- seeder data historis WAJIB mengisi ini eksplisit (> waktu_pesan)
+  buyer_konfirmasi_bayar_pada TIMESTAMPTZ,
+  dibayar_pada               TIMESTAMPTZ,
   siap_pada         TIMESTAMPTZ,
   selesai_pada      TIMESTAMPTZ,
   dibatalkan_pada   TIMESTAMPTZ,

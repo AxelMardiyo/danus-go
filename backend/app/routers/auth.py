@@ -40,25 +40,25 @@ def register(body: RegisterRequest):
 
 @router.post("/login")
 def login(body: LoginRequest):
-    identifier = body.identifier or body.email or body.nim
-    if not identifier:
-        raise validation_error("Isi identifier, email, atau nim")
+    raw_email = (body.email or body.identifier or "").strip()
+    if not raw_email or "@" not in raw_email:
+        raise validation_error("Isi alamat email yang valid")
 
     user = fetch_one(
         """
         SELECT id_mahasiswa, nim, nama, email, role, is_aktif, password_hash
           FROM pengguna
-         WHERE lower(email) = lower(%s) OR nim = %s
+         WHERE lower(email) = lower(%s)
          LIMIT 1
         """,
-        (identifier.strip(), identifier.strip()),
+        (raw_email,),
     )
 
     # Pesan generik agar tidak membocorkan akun mana yang ada (FR-A02).
     if user is None or not user["is_aktif"]:
-        raise unauthorized("Email/NIM atau password salah")
+        raise unauthorized("Email atau password salah")
     if not verify_password(body.password, user["password_hash"]):
-        raise unauthorized("Email/NIM atau password salah")
+        raise unauthorized("Email atau password salah")
 
     token, expires_in = create_access_token(user["id_mahasiswa"], user["role"])
     return {

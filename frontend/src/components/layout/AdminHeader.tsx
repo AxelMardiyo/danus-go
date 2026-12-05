@@ -1,5 +1,6 @@
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../contexts/AuthContext";
+import Icon from "../ui/Icon";
 
 type AdminHeaderProps = {
   onMenuClick: () => void;
@@ -27,14 +28,12 @@ function AdminHeader({ onMenuClick }: AdminHeaderProps) {
     <header className="sticky top-0 z-20 flex min-h-16 shrink-0 items-center justify-between border-b border-border bg-surface px-4 md:px-8">
       {/* Left section */}
       <div className="flex items-center gap-3">
-        <button type="button" aria-label="Buka menu admin" onClick={onMenuClick} className="rounded-lg p-2 text-text-secondary transition hover:bg-surface-low md:hidden">
-          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.8} stroke="currentColor" className="h-6 w-6">
-            <path strokeLinecap="round" strokeLinejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" />
-          </svg>
+        <button type="button" aria-label="Buka menu admin" onClick={onMenuClick} className="flex h-11 w-11 items-center justify-center rounded-[12px] text-text-secondary transition hover:bg-surface-low focus-visible:outline-2 focus-visible:outline-brand md:hidden">
+          <Icon name="menu" size={22} />
         </button>
 
         <div>
-          <p className="text-sm font-semibold text-brand">Administration</p>
+          <p className="text-sm font-semibold text-brand">Pusat Kendali Admin</p>
           <p className="hidden text-xs text-text-muted sm:block">DanusGo Control Center</p>
         </div>
       </div>
@@ -46,11 +45,11 @@ function AdminHeader({ onMenuClick }: AdminHeaderProps) {
           <p className="text-xs text-text-muted">{user?.role ?? "ADMIN"}</p>
         </div>
 
-        <div className="flex h-10 w-10 items-center justify-center rounded-full bg-brand-container text-sm font-bold text-brand" aria-label={`Pengguna ${user?.nama ?? "Administrator"}`}>
+        <div className="flex h-9 w-9 items-center justify-center rounded-full bg-brand-container text-xs font-bold text-brand" aria-label={`Pengguna ${user?.nama ?? "Administrator"}`}>
           {initials}
         </div>
 
-        <button type="button" onClick={handleLogout} className="rounded-lg border border-border px-3 py-2 text-xs font-semibold text-text-secondary transition hover:bg-surface-low hover:text-brand sm:text-sm">
+        <button type="button" onClick={handleLogout} className="h-9 rounded-[10px] border border-border px-3 text-xs font-semibold text-text-secondary transition hover:bg-surface-low hover:text-brand focus-visible:outline-2 focus-visible:outline-brand">
           Keluar
         </button>
       </div>

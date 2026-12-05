@@ -9,8 +9,8 @@ interface BadgeProps extends HTMLAttributes<HTMLSpanElement> {
 
 const variantStyles: Record<BadgeVariant, string> = {
   success: "bg-sage text-brand",
-  warning: "bg-mustard/15 text-[#94630D]",
-  danger: "bg-terracotta/10 text-terracotta",
+  warning: "bg-mustard-container text-mustard-text",
+  danger: "bg-terracotta-container text-terracotta-text",
   info: "bg-brand-container text-brand",
   neutral: "bg-surface-low text-text-secondary",
 };

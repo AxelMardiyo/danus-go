@@ -12,7 +12,7 @@ Features:
 import os
 import sys
 import random
-from datetime import datetime, date, time, timedelta
+from datetime import datetime, date, time, timedelta, timezone
 from faker import Faker
 import psycopg
 
@@ -312,56 +312,54 @@ def run_seeder():
     # 6. SEED SESI JUALAN (8.000 sessions, NO OVERLAPS on same spot!)
     # -------------------------------------------------------------
     print("Generating 8,000 sesi_jualan (Strict Exclusion Constraint Guarantee)...")
-    # Date range: 2026-01-05 to 2026-11-28 (~325 days)
-    start_d = date(2026, 1, 5)
-    end_d = date(2026, 11, 28)
+    wib = timezone(timedelta(hours=7))
+    now_wib = datetime.now(wib)
+    today = now_wib.date()
+
+    # Rentang historis mulai 2026-01-05 s.d. today + 7 hari (UPCOMING)
+    start_d = min(date(2026, 1, 5), today - timedelta(days=300))
+    end_d = today + timedelta(days=7)
     delta_days = (end_d - start_d).days
 
-    # 5 standard non-overlapping time slots per day:
-    # Slot 0: 08:00 - 10:00
-    # Slot 1: 10:00 - 12:00
-    # Slot 2: 12:00 - 14:00
-    # Slot 3: 14:00 - 16:00
-    # Slot 4: 16:00 - 18:00
     slots_def = [
         (time(8, 0), time(10, 0)),
         (time(10, 0), time(12, 0)),
         (time(12, 0), time(14, 0)),
         (time(14, 0), time(16, 0)),
-        (time(16, 0), time(18, 0))
+        (time(16, 0), time(18, 0)),
     ]
 
-    # Generate all candidate (spot_id, date, slot_idx) combinations
+    # Sesi OPEN aktif untuk hari ini (berakhir 23:30 WIB agar tidak langsung ditutup scheduler)
+    live_start_hour = max(8, min(22, now_wib.hour))
+    live_start = time(live_start_hour, 0)
+    live_end = time(23, 30)
+    today_spots = id_spot_list[: min(len(id_spot_list), 12)]
+
+    # Generate candidate (spot_id, date, j_mulai, j_selesai, status) selain today
     all_possible_slots = []
     for d_offset in range(delta_days + 1):
         cur_d = start_d + timedelta(days=d_offset)
-        # Skip Sundays (campuses usually closed)
+        if cur_d == today:
+            continue
         if cur_d.weekday() == 6:
             continue
+        st = "CLOSED" if cur_d < today else "UPCOMING"
         for s_id in id_spot_list:
-            for s_idx in range(len(slots_def)):
-                all_possible_slots.append((s_id, cur_d, s_idx))
+            for j_mulai, j_selesai in slots_def:
+                all_possible_slots.append((s_id, cur_d, j_mulai, j_selesai, st))
 
     random.shuffle(all_possible_slots)
-    chosen_slots = all_possible_slots[:8000]
+    chosen_slots = all_possible_slots[: max(0, 8000 - len(today_spots))]
 
-    # Sort chosen slots chronologically for cleaner indexing
+    for s_id in today_spots:
+        chosen_slots.append((s_id, today, live_start, live_end, "OPEN"))
+
+    # Sort chronologically for cleaner indexing
     chosen_slots.sort(key=lambda x: (x[1], x[2], x[0]))
 
     sessions_data = []
-    today = date(2026, 11, 22)
-
-    for spot_id, session_date, slot_idx in chosen_slots:
+    for spot_id, session_date, j_mulai, j_selesai, st in chosen_slots:
         org_id = random.choice(id_org_list)
-        j_mulai, j_selesai = slots_def[slot_idx]
-
-        if session_date < date(2026, 11, 21):
-            st = 'CLOSED'
-        elif session_date in [date(2026, 11, 21), date(2026, 11, 22)]:
-            st = 'OPEN'
-        else:
-            st = 'UPCOMING'
-
         sessions_data.append((org_id, spot_id, session_date, j_mulai, j_selesai, st))
 
     with cur.copy(
@@ -404,9 +402,9 @@ def run_seeder():
             status_stok = 'AVAILABLE'
 
             if p_tipe == 'PRE_ORDER':
-                # Pre-order window: 2 days before session opens, closes 1 hour before session
+                # Pre-order window: 2 days before session opens; for today stays open until session ends
                 buka = datetime.combine(s_date - timedelta(days=2), time(8, 0))
-                tutup = datetime.combine(s_date, s_mulai)
+                tutup = datetime.combine(s_date, s_selesai if s_date == today else s_mulai)
                 # Ensure offset +07:00
                 buka_str = f"{buka.strftime('%Y-%m-%d %H:%M:%S')}+07"
                 tutup_str = f"{tutup.strftime('%Y-%m-%d %H:%M:%S')}+07"
@@ -460,8 +458,10 @@ def run_seeder():
     for idx, p_id in enumerate(all_prod_ids):
         prod_weights[p_id] = 10 if idx < top_20_count else 1
 
-    # Filter sessions that have products mapped
-    valid_sesi_ids = [s_id for s_id in sesi_to_sp.keys()]
+    # Filter sessions that have products mapped and are CLOSED or OPEN (not future UPCOMING)
+    valid_sesi_ids = [
+        s_id for s_id in sesi_to_sp.keys() if sesi_dict[s_id]['status'] in ('CLOSED', 'OPEN')
+    ]
 
     # To track used codes per session
     sesi_used_codes = {s_id: set() for s_id in valid_sesi_ids}
@@ -478,16 +478,20 @@ def run_seeder():
     # Alphanumeric chars for pickup code
     code_chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 
-    # Pre-select sessions with weights favoring popular spot locations and peak hours
+    # Pre-select sessions with weights favoring popular peak hours, keeping today's OPEN stock healthy
     sesi_weights = []
     for s_id in valid_sesi_ids:
         s_info = sesi_dict[s_id]
-        # Peak hours 10:00 - 14:00 get 4x weight
-        weight = 4 if s_info['mulai'] in [time(10, 0), time(12, 0)] else 1
+        if s_info['status'] == 'OPEN':
+            weight = 0.25
+        else:
+            # Peak hours 10:00 - 14:00 get 4x weight
+            weight = 4 if s_info['mulai'] in [time(10, 0), time(12, 0)] else 1
         sesi_weights.append(weight)
 
     selected_sesi_ids = random.choices(valid_sesi_ids, weights=sesi_weights, k=target_orders)
 
+    now_wib_naive = now_wib.replace(tzinfo=None)
     order_counter = 0
     for s_id in selected_sesi_ids:
         order_counter += 1
@@ -499,13 +503,14 @@ def run_seeder():
         mhs_id = random.choice(buyer_mhs_ids)
 
         # Realistic order timestamp:
-        # If session was in the past, time between jam_mulai and jam_selesai
-        # (with peak density at lunch 11:30 - 13:00)
-        mulai_minutes = s_mulai.hour * 60 + s_mulai.minute
-        # offset within session duration (120 minutes)
-        offset_m = random.randint(0, 110)
-        offset_s = random.randint(0, 59)
-        order_dt = datetime.combine(s_date, time(mulai_minutes // 60, mulai_minutes % 60)) + timedelta(minutes=offset_m, seconds=offset_s)
+        if s_date == today:
+            session_start_dt = datetime.combine(s_date, s_mulai)
+            order_dt = max(session_start_dt, now_wib_naive - timedelta(minutes=random.randint(1, 5)))
+        else:
+            mulai_minutes = s_mulai.hour * 60 + s_mulai.minute
+            offset_m = random.randint(0, 110)
+            offset_s = random.randint(0, 59)
+            order_dt = datetime.combine(s_date, time(mulai_minutes // 60, mulai_minutes % 60)) + timedelta(minutes=offset_m, seconds=offset_s)
         order_ts_str = f"{order_dt.strftime('%Y-%m-%d %H:%M:%S')}+07"
 
         # Mandatory: kedaluwarsa_pada > waktu_pesan

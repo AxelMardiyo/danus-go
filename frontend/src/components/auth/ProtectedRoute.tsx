@@ -10,7 +10,7 @@ interface ProtectedRouteProps {
 
 function LoadingScreen() {
   return (
-    <main className="grid min-h-[100svh] place-items-center bg-[#FAF7F2] px-5 text-[#1C2B27]">
+    <main className="grid min-h-[100svh] place-items-center bg-background px-5 text-text-primary">
       <p role="status" aria-live="polite" className="text-sm font-medium">
         Memeriksa sesi DanusGo...
       </p>
@@ -30,15 +30,15 @@ export function ProtectedRoute({ allowedRoles }: ProtectedRouteProps) {
 
   if (!allowedRoles.includes(user.role)) {
     return (
-      <main className="grid min-h-[100svh] place-items-center bg-[#FAF7F2] px-5 text-[#1C2B27]">
-        <section className="max-w-md rounded-2xl border border-[#E5E2DD] bg-white p-6 text-center">
-          <h1 className="text-xl font-bold">403 — Akses Ditolak</h1>
-          <p className="mt-2 text-sm leading-6 text-[#52625D]">
+      <main className="grid min-h-[100svh] place-items-center bg-background px-5 text-text-primary">
+        <section className="max-w-md rounded-[20px] border border-border bg-surface p-6 text-center shadow-[var(--shadow-card)]">
+          <h1 className="font-[Poppins] text-xl font-bold">403 — Akses Ditolak</h1>
+          <p className="mt-2 text-sm leading-6 text-text-secondary">
             Role akunmu tidak memiliki izin untuk membuka halaman ini.
           </p>
           <a
             href="/login"
-            className="mt-4 inline-flex min-h-11 items-center rounded-xl bg-[#1C2B27] px-4 text-sm font-semibold text-white"
+            className="mt-4 inline-flex min-h-11 items-center rounded-xl bg-brand px-4 text-sm font-semibold text-white"
           >
             Kembali ke login
           </a>

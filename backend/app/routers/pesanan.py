@@ -32,9 +32,10 @@ def buat_pesanan(body: OrderCreate, user: dict = Depends(require_buyer_or_seller
 
         sesi = conn.execute(
             """
-            SELECT id_sesi, id_organisasi, status_sesi
-              FROM sesi_jualan
-             WHERE id_sesi = %s
+            SELECT s.id_sesi, s.id_organisasi, s.status_sesi, o.qris_url
+              FROM sesi_jualan s
+              JOIN organisasi_danus o ON o.id_organisasi = s.id_organisasi
+             WHERE s.id_sesi = %s
             """,
             (body.id_sesi,),
         ).fetchone()
@@ -42,6 +43,8 @@ def buat_pesanan(body: OrderCreate, user: dict = Depends(require_buyer_or_seller
             raise not_found("Sesi tidak ditemukan")
         if sesi["status_sesi"] == "CLOSED":
             raise AppError(409, "SESI_TIDAK_BUKA", "Sesi jualan sudah ditutup")
+        if body.metode_bayar == "QRIS" and not sesi["qris_url"]:
+            raise validation_error("Organisasi ini belum mengunggah QRIS; gunakan metode Cash / COD")
 
         db_now = conn.execute("SELECT now() AS now").fetchone()["now"]
 
@@ -206,6 +209,7 @@ def riwayat_pesanan(
         f"""
         SELECT p.id_pesanan, p.id_sesi, p.waktu_pesan, p.metode_bayar,
                p.status_pesanan, p.kode_pengambilan, p.kedaluwarsa_pada,
+               p.buyer_konfirmasi_bayar_pada,
                p.dibayar_pada, p.siap_pada, p.selesai_pada, p.dibatalkan_pada,
                COALESCE(v.total_bayar, 0) AS total_bayar
           FROM pesanan_danus p
@@ -226,9 +230,10 @@ def detail_pesanan(id_pesanan: int, user: dict = Depends(require_buyer_or_seller
         """
         SELECT p.id_pesanan, p.id_mahasiswa, p.id_sesi, p.waktu_pesan, p.metode_bayar,
                p.status_pesanan, p.kode_pengambilan, p.kedaluwarsa_pada,
+               p.buyer_konfirmasi_bayar_pada,
                p.dibayar_pada, p.siap_pada, p.selesai_pada, p.dibatalkan_pada,
                s.tanggal_jualan, s.jam_mulai, s.jam_selesai,
-               o.nama_organisasi, sp.nama_spot, sp.patokan_lokasi
+               o.nama_organisasi, o.qris_url, o.rekening_tujuan, sp.nama_spot, sp.patokan_lokasi
           FROM pesanan_danus p
           JOIN sesi_jualan s ON s.id_sesi = p.id_sesi
           JOIN organisasi_danus o ON o.id_organisasi = s.id_organisasi
@@ -245,7 +250,7 @@ def detail_pesanan(id_pesanan: int, user: dict = Depends(require_buyer_or_seller
         SELECT d.id_detail, d.id_sesi_produk, d.id_varian, d.id_pickup,
                d.jumlah_item, d.harga_satuan, d.harga_modal_satuan,
                (d.harga_satuan * d.jumlah_item) AS subtotal,
-               pr.nama_produk, v.nama_varian, mp.metode_pickup
+               pr.nama_produk, pr.foto_url, v.nama_varian, mp.metode_pickup
           FROM detail_pesanan d
           JOIN sesi_produk x ON x.id_sesi_produk = d.id_sesi_produk
           JOIN produk_danus pr ON pr.id_produk = x.id_produk
@@ -259,6 +264,38 @@ def detail_pesanan(id_pesanan: int, user: dict = Depends(require_buyer_or_seller
     header["items"] = detail
     header["total_bayar"] = float(sum(item["subtotal"] for item in detail))
     return header
+
+
+@router.post("/pesanan/{id_pesanan}/konfirmasi-bayar")
+def konfirmasi_bayar_buyer(id_pesanan: int, user: dict = Depends(require_buyer_or_seller)):
+    """Buyer menandai sudah melakukan pembayaran QRIS; menunggu verifikasi seller."""
+    with transaction() as conn:
+        order = conn.execute(
+            """
+            SELECT id_pesanan, waktu_pesan, status_pesanan, metode_bayar, buyer_konfirmasi_bayar_pada
+              FROM pesanan_danus
+             WHERE id_pesanan = %s AND id_mahasiswa = %s
+             FOR UPDATE
+            """,
+            (id_pesanan, user["id_mahasiswa"]),
+        ).fetchone()
+        if order is None:
+            raise not_found("Pesanan tidak ditemukan")
+        if order["status_pesanan"] != "PENDING":
+            raise status_invalid("Hanya pesanan PENDING yang bisa dikonfirmasi bayar")
+        if order["metode_bayar"] != "QRIS":
+            raise validation_error("Konfirmasi pembayaran mandiri hanya berlaku untuk metode QRIS")
+
+        updated = conn.execute(
+            """
+            UPDATE pesanan_danus
+               SET buyer_konfirmasi_bayar_pada = COALESCE(buyer_konfirmasi_bayar_pada, now())
+             WHERE id_pesanan = %s AND waktu_pesan = %s
+            RETURNING id_pesanan, status_pesanan, buyer_konfirmasi_bayar_pada
+            """,
+            (order["id_pesanan"], order["waktu_pesan"]),
+        ).fetchone()
+    return updated
 
 
 @router.post("/pesanan/{id_pesanan}/batal")

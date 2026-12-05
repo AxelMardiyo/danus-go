@@ -2,7 +2,12 @@ import Select from "../../components/ui/Select";
 import Checkbox from "../../components/ui/Checkbox";
 import Button from "../../components/ui/Button";
 import Card from "../../components/ui/Card";
+import ExportButtons from "../../components/ui/ExportButtons";
+import Icon from "../../components/ui/Icon";
+import PaginationBar from "../../components/ui/PaginationBar";
+import { exportToCsv, exportToXlsx } from "../../utils/exportData";
 import { Fragment, useCallback, useEffect, useState } from "react";
+import { NavLink } from "react-router-dom";
 import { useAuth } from "../../contexts/AuthContext";
 import { getOlapData, getHeatmapData, getFakultasData, runManualEtl, type EtlRunResult } from "../../services/olapService";
 
@@ -75,6 +80,7 @@ function AdminOlapPage() {
   const [heatmapError, setHeatmapError] = useState<string | null>(null);
 
   const [fakultas, setFakultas] = useState<Fakultas[]>([]);
+  const [olapPage, setOlapPage] = useState(1);
   const [etlLoading, setEtlLoading] = useState(false);
   const [etlError, setEtlError] = useState<string | null>(null);
   const [etlResult, setEtlResult] = useState<EtlRunResult | null>(null);
@@ -112,6 +118,7 @@ function AdminOlapPage() {
 
       const result = await getOlapData(token, appliedFilters);
       setData(result);
+      setOlapPage(1);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Gagal mengambil data OLAP dari server.");
     } finally {
@@ -184,11 +191,11 @@ function AdminOlapPage() {
   const maxHeatmapQuantity = Math.max(...heatmapData.map((item) => item.kuantitas), 1);
 
   const getHeatmapColor = (quantity: number) => {
-    if (quantity === 0) return "bg-gray-100";
-    if (quantity / maxHeatmapQuantity <= 0.25) return "bg-emerald-100";
-    if (quantity / maxHeatmapQuantity <= 0.5) return "bg-emerald-300";
-    if (quantity / maxHeatmapQuantity <= 0.75) return "bg-emerald-500";
-    return "bg-emerald-700";
+    if (quantity === 0) return "bg-surface-low";
+    if (quantity / maxHeatmapQuantity <= 0.25) return "bg-brand-container/60";
+    if (quantity / maxHeatmapQuantity <= 0.5) return "bg-brand-container";
+    if (quantity / maxHeatmapQuantity <= 0.75) return "bg-brand/45 text-white";
+    return "bg-brand/80 text-white";
   };
 
   const sessionMissing = !authLoading && !token;
@@ -245,22 +252,55 @@ function AdminOlapPage() {
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-text-primary">Dashboard OLAP</h1>
-          <p className="mt-2 text-sm text-text-muted">Analisis data Campus Danusan & Food Tracking Hub.</p>
+          <p className="text-xs font-medium text-text-muted">Admin · Analitik</p>
+          <h1 className="mt-1 font-[Poppins] text-2xl font-semibold text-brand">Dashboard OLAP</h1>
+          <p className="mt-1 text-sm text-text-muted">Analisis data Campus Danusan &amp; Food Tracking Hub.</p>
         </div>
 
-        <Button variant="outline" onClick={fetchOlap} disabled={loading || authLoading}>
-          {loading ? "Memuat..." : "Muat Ulang"}
-        </Button>
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="inline-flex rounded-[10px] bg-surface-low p-1" role="tablist" aria-label="Sub-tab Analitik">
+            <NavLink
+              to="/admin/olap"
+              className={({ isActive }) =>
+                `flex h-7 items-center rounded-[7px] px-3 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-brand ${
+                  isActive ? "bg-surface text-brand shadow-xs" : "text-text-muted hover:text-brand"
+                }`
+              }
+            >
+              Dashboard OLAP
+            </NavLink>
+            <NavLink
+              to="/admin/benchmark"
+              className={({ isActive }) =>
+                `flex h-7 items-center rounded-[7px] px-3 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-brand ${
+                  isActive ? "bg-surface text-brand shadow-xs" : "text-text-muted hover:text-brand"
+                }`
+              }
+            >
+              Bukti Performa
+            </NavLink>
+          </div>
+          <Button
+            variant="outline"
+            size="sm"
+            aria-label="Muat ulang OLAP"
+            title="Muat ulang"
+            className="w-9 px-0"
+            onClick={fetchOlap}
+            disabled={loading || authLoading}
+          >
+            <Icon name="refresh" size={15} className={loading ? "animate-spin" : ""} />
+          </Button>
+        </div>
       </div>
 
       <Card padding="md">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div><h2 className="font-semibold text-text-primary">ETL Data Warehouse</h2><p className="mt-1 text-sm text-text-muted">Jalankan pemuatan data COMPLETED secara manual ke skema dw sesuai FR-D05.</p></div>
-          <Button variant="primary" onClick={async () => { if (!token) { setEtlError("Sesi admin tidak tersedia."); return; } setEtlLoading(true); setEtlError(null); setEtlResult(null); try { const result = await runManualEtl(token); setEtlResult(result); await Promise.all([fetchOlap(), fetchHeatmap()]); } catch (err) { setEtlError(err instanceof Error ? err.message : "ETL gagal dijalankan."); } finally { setEtlLoading(false); } }} disabled={etlLoading || authLoading || !token}>{etlLoading ? "Menjalankan ETL…" : "Jalankan ETL"}</Button>
+          <Button variant="primary" size="sm" onClick={async () => { if (!token) { setEtlError("Sesi admin tidak tersedia."); return; } setEtlLoading(true); setEtlError(null); setEtlResult(null); try { const result = await runManualEtl(token); setEtlResult(result); await Promise.all([fetchOlap(), fetchHeatmap()]); } catch (err) { setEtlError(err instanceof Error ? err.message : "ETL gagal dijalankan."); } finally { setEtlLoading(false); } }} disabled={etlLoading || authLoading || !token}>{etlLoading ? "Menjalankan ETL…" : "Jalankan ETL"}</Button>
         </div>
-        {etlError && <p role="alert" className="mt-3 rounded-lg bg-red-50 p-3 text-sm text-red-700">{etlError}</p>}
-        {etlResult && <p role="status" className="mt-3 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">ETL selesai. Jumlah baris: {etlResult.jumlah_baris_dimuat ?? etlResult.jumlah_baris ?? "—"}; durasi: {etlResult.durasi_ms != null ? `${etlResult.durasi_ms} ms` : etlResult.durasi_detik != null ? `${etlResult.durasi_detik} detik` : "—"}. {etlResult.message ?? "Dashboard dimuat ulang."}</p>}
+        {etlError && <p role="alert" className="mt-3 rounded-[12px] bg-terracotta-container p-3 text-sm font-medium text-terracotta-text">{etlError}</p>}
+        {etlResult && <p role="status" className="mt-3 rounded-[12px] bg-sage p-3 text-sm font-medium text-brand">ETL selesai. Jumlah baris: {etlResult.jumlah_baris_dimuat ?? etlResult.jumlah_baris ?? "—"}; durasi: {etlResult.durasi_ms != null ? `${etlResult.durasi_ms} ms` : etlResult.durasi_detik != null ? `${etlResult.durasi_detik} detik` : "—"}. {etlResult.message ?? "Dashboard dimuat ulang."}</p>}
       </Card>
 
       {/* Filter OLAP */}
@@ -306,7 +346,7 @@ function AdminOlapPage() {
 
                 {fakultas.map((item) => (
                   <option key={item.id_fakultas} value={item.id_fakultas}>
-                    {item.nama_fakultas}
+                    #{item.id_fakultas} — {item.nama_fakultas}
                   </option>
                 ))}
               </Select>
@@ -349,13 +389,14 @@ function AdminOlapPage() {
           <label className="text-sm font-medium text-text-secondary">Jam sampai (0–23)<input type="number" min="0" max="23" value={filters.jam_sampai ?? ""} onChange={(e) => setFilters((current) => ({ ...current, jam_sampai: e.target.value === "" ? undefined : Number(e.target.value) }))} className="mt-1 min-h-10 w-full rounded-lg border border-border bg-surface px-3 text-sm"/></label>
         </div>
 
-        <div className="mt-5 flex flex-wrap items-center gap-3">
-          <Button variant="primary" onClick={() => { if ((filters.jam_dari != null && (filters.jam_dari < 0 || filters.jam_dari > 23)) || (filters.jam_sampai != null && (filters.jam_sampai < 0 || filters.jam_sampai > 23)) || (filters.jam_dari != null && filters.jam_sampai != null && filters.jam_dari > filters.jam_sampai)) { setError("Rentang jam harus valid pada 0–23 dan jam dari tidak boleh melewati jam sampai."); return; } setAppliedFilters({ ...filters }); }} disabled={loading || authLoading}>
+        <div className="mt-5 flex flex-wrap items-center gap-2">
+          <Button variant="primary" size="sm" onClick={() => { if ((filters.jam_dari != null && (filters.jam_dari < 0 || filters.jam_dari > 23)) || (filters.jam_sampai != null && (filters.jam_sampai < 0 || filters.jam_sampai > 23)) || (filters.jam_dari != null && filters.jam_sampai != null && filters.jam_dari > filters.jam_sampai)) { setError("Rentang jam harus valid pada 0–23 dan jam dari tidak boleh melewati jam sampai."); return; } setAppliedFilters({ ...filters }); }} disabled={loading || authLoading}>
             Terapkan Filter
           </Button>
 
           <Button
             variant="outline"
+            size="sm"
             onClick={() => {
               const defaults: OlapParams = {
                 group_by: "fakultas",
@@ -422,7 +463,7 @@ function AdminOlapPage() {
                     <span className="text-sm font-semibold text-text-primary">{formatRupiah(item.value)}</span>
                   </div>
 
-                  <div className="h-4 overflow-hidden rounded-full bg-gray-100">
+                  <div className="h-4 overflow-hidden rounded-full bg-surface-low">
                     <div className={`h-full rounded-full transition-all duration-500 ${item.color}`} style={{ width: `${percentage}%` }} />
                   </div>
                 </div>
@@ -438,17 +479,40 @@ function AdminOlapPage() {
 
       {/* Heatmap Jam Sibuk */}
       <Card padding="md">
-        <div className="mb-5">
-          <h2 className="font-semibold text-text-primary">Heatmap Jam Sibuk Kampus</h2>
-          <p className="mt-1 text-sm text-text-muted">Distribusi kuantitas penjualan berdasarkan jam dan fakultas.</p>
+        <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 className="font-semibold text-text-primary">Heatmap Jam Sibuk Kampus</h2>
+            <p className="mt-1 text-sm text-text-muted">Distribusi kuantitas penjualan berdasarkan jam dan fakultas.</p>
+          </div>
+          <ExportButtons
+            disabled={authLoading || heatmapLoading || heatmapData.length === 0}
+            onExportCsv={() => {
+              const headers = ["Jam", "Fakultas", "Kuantitas", "Omzet"];
+              const rows = heatmapData.map((item) => [`${String(item.jam).padStart(2, "0")}:00`, item.fakultas, item.kuantitas, item.omzet]);
+              exportToCsv("olap-heatmap-jam-sibuk", headers, rows);
+            }}
+            onExportXlsx={() => {
+              const headers = ["Jam", "Fakultas", "Kuantitas", "Omzet"];
+              const detailRows = heatmapData.map((item) => [`${String(item.jam).padStart(2, "0")}:00`, item.fakultas, item.kuantitas, item.omzet]);
+              const matrixHeaders = ["Jam", ...heatmapFaculties];
+              const matrixRows = heatmapHours.map((hour) => [
+                `${String(hour).padStart(2, "0")}:00`,
+                ...heatmapFaculties.map((faculty) => heatmapData.find((item) => item.jam === hour && item.fakultas === faculty)?.kuantitas ?? 0),
+              ]);
+              exportToXlsx("olap-heatmap-jam-sibuk", [
+                { name: "Matriks Jam x Fakultas", headers: matrixHeaders, rows: matrixRows },
+                { name: "Detail Heatmap", headers, rows: detailRows },
+              ]);
+            }}
+          />
         </div>
 
         {authLoading || heatmapLoading ? (
           <p className="text-sm text-text-muted">Memuat data Heatmap...</p>
         ) : heatmapError ? (
-          <div className="rounded-lg border border-red-200 bg-red-50 p-3">
-            <p className="text-sm text-red-700">{heatmapError}</p>
-            <Button variant="outline" size="sm" onClick={fetchHeatmap}>
+          <div className="rounded-[12px] border border-terracotta/30 bg-terracotta-container p-3">
+            <p className="text-sm font-medium text-terracotta-text">{heatmapError}</p>
+            <Button variant="outline" size="sm" className="mt-2" onClick={fetchHeatmap}>
               Coba lagi
             </Button>
           </div>
@@ -488,7 +552,7 @@ function AdminOlapPage() {
                             className={`flex h-12 flex-col items-center justify-center rounded-lg ${getHeatmapColor(quantity)}`}
                           >
                             <span className="text-sm font-bold text-text-primary">{formatNumber(quantity)}</span>
-                            <span className="text-[10px] text-text-secondary">unit</span>
+                            <span className="text-[11px] text-text-secondary">unit</span>
                           </div>
                         );
                       })}
@@ -502,27 +566,27 @@ function AdminOlapPage() {
               <span className="text-xs text-text-muted">Intensitas penjualan:</span>
 
               <div className="flex items-center gap-1">
-                <div className="h-4 w-4 rounded bg-gray-100" />
+                <div className="h-4 w-4 rounded bg-surface-low" />
                 <span className="text-xs text-text-muted">0</span>
               </div>
 
               <div className="flex items-center gap-1">
-                <div className="h-4 w-4 rounded bg-emerald-100" />
+                <div className="h-4 w-4 rounded bg-brand-container/60" />
                 <span className="text-xs text-text-muted">Rendah</span>
               </div>
 
               <div className="flex items-center gap-1">
-                <div className="h-4 w-4 rounded bg-emerald-300" />
+                <div className="h-4 w-4 rounded bg-brand-container" />
                 <span className="text-xs text-text-muted">Sedang</span>
               </div>
 
               <div className="flex items-center gap-1">
-                <div className="h-4 w-4 rounded bg-emerald-500" />
+                <div className="h-4 w-4 rounded bg-brand/45" />
                 <span className="text-xs text-text-muted">Tinggi</span>
               </div>
 
               <div className="flex items-center gap-1">
-                <div className="h-4 w-4 rounded bg-emerald-700" />
+                <div className="h-4 w-4 rounded bg-brand/80" />
                 <span className="text-xs text-text-muted">Tertinggi</span>
               </div>
             </div>
@@ -532,16 +596,47 @@ function AdminOlapPage() {
 
       {/* Tabel OLAP */}
       <Card padding="none">
-        <div className="border-b border-border px-5 py-4">
-          <h2 className="font-semibold text-text-primary">Data OLAP Berdasarkan {selectedDimension?.label}</h2>
+        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border px-5 py-4">
+          <div>
+            <h2 className="font-semibold text-text-primary">Data OLAP Berdasarkan {selectedDimension?.label}</h2>
 
-          <p className="mt-1 text-sm text-text-muted">
-            Pengelompokan: {selectedDimension?.label}
-            {" · "}
-            ROLLUP: {appliedFilters.rollup ? "Aktif" : "Nonaktif"}
-            {" · "}
-            CUBE: {appliedFilters.cube ? "Aktif" : "Nonaktif"}
-          </p>
+            <p className="mt-1 text-sm text-text-muted">
+              Pengelompokan: {selectedDimension?.label}
+              {" · "}
+              ROLLUP: {appliedFilters.rollup ? "Aktif" : "Nonaktif"}
+              {" · "}
+              CUBE: {appliedFilters.cube ? "Aktif" : "Nonaktif"}
+            </p>
+          </div>
+          <ExportButtons
+            disabled={authLoading || loading || !data?.data.length}
+            onExportCsv={() => {
+              if (!data) return;
+              const headers = [selectedDimension?.label ?? "Dimensi", "Kuantitas", "Omzet", "Modal", "Laba", "Jumlah Transaksi"];
+              const rows = data.data.map((row) => [getDimensionValue(row, appliedFilters.group_by), row.kuantitas, row.omzet, row.modal, row.laba, row.jumlah_transaksi]);
+              exportToCsv(`olap-${appliedFilters.group_by}`, headers, rows);
+            }}
+            onExportXlsx={() => {
+              if (!data) return;
+              const headers = [selectedDimension?.label ?? "Dimensi", "Kuantitas", "Omzet", "Modal", "Laba", "Jumlah Transaksi"];
+              const rows = data.data.map((row) => [getDimensionValue(row, appliedFilters.group_by), row.kuantitas, row.omzet, row.modal, row.laba, row.jumlah_transaksi]);
+              const sheets = [{ name: `OLAP ${selectedDimension?.label ?? ""}`, headers, rows }];
+              if (summary) {
+                sheets.push({
+                  name: "Ringkasan",
+                  headers: ["Metrik", "Nilai"],
+                  rows: [
+                    ["Kuantitas Terjual", summary.kuantitas],
+                    ["Total Omzet", summary.total_omzet],
+                    ["Total Modal", summary.total_modal],
+                    ["Laba Bersih", summary.laba],
+                    ["Jumlah Transaksi", summary.jumlah_transaksi],
+                  ],
+                });
+              }
+              exportToXlsx(`olap-${appliedFilters.group_by}`, sheets);
+            }}
+          />
         </div>
 
         {authLoading || loading ? (
@@ -549,33 +644,36 @@ function AdminOlapPage() {
         ) : !error && data?.data.length === 0 ? (
           <p className="p-5 text-sm text-text-muted">Belum ada data untuk ditampilkan.</p>
         ) : !error && data ? (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="bg-surface-low text-text-secondary">
-                <tr>
-                  <th className="px-5 py-3 font-semibold">{selectedDimension?.label ?? "Dimensi"}</th>
-                  <th className="px-5 py-3 font-semibold">Kuantitas</th>
-                  <th className="px-5 py-3 font-semibold">Omzet</th>
-                  <th className="px-5 py-3 font-semibold">Modal</th>
-                  <th className="px-5 py-3 font-semibold">Laba</th>
-                  <th className="px-5 py-3 font-semibold">Transaksi</th>
-                </tr>
-              </thead>
-
-              <tbody className="divide-y divide-border">
-                {data.data.map((row, index) => (
-                  <tr key={index} className="hover:bg-surface-low">
-                    <td className="px-5 py-4 font-medium text-text-primary">{getDimensionValue(row, appliedFilters.group_by)}</td>
-                    <td className="px-5 py-4 text-text-secondary">{formatNumber(row.kuantitas)}</td>
-                    <td className="px-5 py-4 text-text-secondary">{formatRupiah(row.omzet)}</td>
-                    <td className="px-5 py-4 text-text-secondary">{formatRupiah(row.modal)}</td>
-                    <td className="px-5 py-4 font-medium text-brand">{formatRupiah(row.laba)}</td>
-                    <td className="px-5 py-4 text-text-secondary">{formatNumber(row.jumlah_transaksi)}</td>
+          <>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead className="bg-surface-low text-text-secondary">
+                  <tr>
+                    <th className="px-5 py-3 font-semibold">{selectedDimension?.label ?? "Dimensi"}</th>
+                    <th className="px-5 py-3 font-semibold">Kuantitas</th>
+                    <th className="px-5 py-3 font-semibold">Omzet</th>
+                    <th className="px-5 py-3 font-semibold">Modal</th>
+                    <th className="px-5 py-3 font-semibold">Laba</th>
+                    <th className="px-5 py-3 font-semibold">Transaksi</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+
+                <tbody className="divide-y divide-border">
+                  {data.data.slice((olapPage - 1) * 20, olapPage * 20).map((row, index) => (
+                    <tr key={index} className="hover:bg-surface-low">
+                      <td className="px-5 py-4 font-medium text-text-primary">{getDimensionValue(row, appliedFilters.group_by)}</td>
+                      <td className="px-5 py-4 text-text-secondary">{formatNumber(row.kuantitas)}</td>
+                      <td className="px-5 py-4 text-text-secondary">{formatRupiah(row.omzet)}</td>
+                      <td className="px-5 py-4 text-text-secondary">{formatRupiah(row.modal)}</td>
+                      <td className="px-5 py-4 font-medium text-brand">{formatRupiah(row.laba)}</td>
+                      <td className="px-5 py-4 text-text-secondary">{formatNumber(row.jumlah_transaksi)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <PaginationBar page={olapPage} total={data.data.length} pageSize={20} onPageChange={setOlapPage} disabled={loading} />
+          </>
         ) : null}
       </Card>
     </section>

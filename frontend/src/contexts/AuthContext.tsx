@@ -8,6 +8,7 @@ interface AuthContextType {
   isAuthenticated: boolean;
   isLoading: boolean;
   login: (credentials: LoginRequest) => Promise<AuthUser>;
+  refreshUser: () => Promise<void>;
   logout: () => void;
 }
 
@@ -84,6 +85,12 @@ export function AuthProvider({ children }: AuthProviderProps) {
     }
   }
 
+  async function refreshUser() {
+    if (!token) return;
+    const currentUser = await getMe(token);
+    setUser(currentUser);
+  }
+
   // Logout dan hapus sesi tersimpan.
   function logout() {
     localStorage.removeItem(AUTH_STORAGE_KEY);
@@ -99,6 +106,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
         isAuthenticated: Boolean(token && user),
         isLoading,
         login: handleLogin,
+        refreshUser,
         logout,
       }}
     >

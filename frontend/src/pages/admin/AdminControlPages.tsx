@@ -1,9 +1,32 @@
-import { useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import Badge from "../../components/ui/Badge";
 import Button from "../../components/ui/Button";
 import Card from "../../components/ui/Card";
+import ExportButtons from "../../components/ui/ExportButtons";
+import Icon from "../../components/ui/Icon";
+import PaginationBar from "../../components/ui/PaginationBar";
+import { useAuth } from "../../contexts/AuthContext";
+import { getSellerApplications } from "../../services/adminService";
+import { safeFetch, readJsonError } from "../../services/apiClient";
+import { getHeatmapData, getOlapData } from "../../services/olapService";
+import type { HeatmapDataRow, OlapDataRow, OlapSummary } from "../../types/olap";
+import { exportToCsv, exportToXlsx } from "../../utils/exportData";
 
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8000/api/v1";
 const idr = (n: number) => new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 }).format(n);
+const fmtNum = (n: number) => new Intl.NumberFormat("id-ID").format(n);
+const compactIdr = (n: number) => {
+  if (n >= 1_000_000_000) return `Rp${(n / 1_000_000_000).toFixed(1).replace(".", ",")} M`;
+  if (n >= 1_000_000) return `Rp${(n / 1_000_000).toFixed(1).replace(".", ",")} jt`;
+  if (n >= 1_000) return `Rp${Math.round(n / 1_000)} rb`;
+  return idr(n);
+};
+const shortDate = (iso: string) => {
+  const d = new Date(`${iso}T00:00:00+07:00`);
+  if (Number.isNaN(d.getTime())) return iso;
+  return new Intl.DateTimeFormat("id-ID", { day: "2-digit", month: "short" }).format(d);
+};
 const orgs = [
   ["BEM Fasilkom", "Nadia Rahma", "20 Nov 2026", "APPROVED"],
   ["UKM Basket", "Raka Pratama", "21 Nov 2026", "PENDING"],
@@ -31,181 +54,559 @@ function Metric({ label, value, note }: { label: string; value: string; note?: s
 }
 function Overlay({ title, subtitle, children, onClose, footer }: { title: string; subtitle?: string; children: React.ReactNode; onClose: () => void; footer?: React.ReactNode }) {
   return (
-    <div role="dialog" aria-modal="true" className="fixed inset-0 z-[70] flex items-center justify-center bg-[#172a25]/35 p-4 backdrop-blur-[2px]" onClick={onClose}>
-      <div className="w-full max-w-[430px] rounded-[24px] border border-[#e8e6df] bg-[#fffefa] p-6 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+    <div role="dialog" aria-modal="true" className="fixed inset-0 z-[70] flex items-center justify-center bg-brand/35 p-4 backdrop-blur-[2px]" onClick={onClose}>
+      <div className="max-h-[90svh] w-full max-w-[430px] overflow-y-auto rounded-[24px] border border-border bg-surface p-6 shadow-2xl" onClick={(e) => e.stopPropagation()}>
         <div className="flex justify-end">
-          <button type="button" className="text-sm font-semibold text-[#172a25]" onClick={onClose}>
-            Tutup ×
+          <button type="button" aria-label="Tutup dialog" className="flex h-11 w-11 items-center justify-center rounded-xl text-text-muted hover:bg-surface-low hover:text-brand focus-visible:outline-2 focus-visible:outline-brand" onClick={onClose}>
+            <Icon name="close" size={18} />
           </button>
         </div>
-        <h2 className="mt-3 font-[Poppins] text-xl font-semibold leading-tight text-[#172a25]">{title}</h2>
-        {subtitle && <p className="mt-2 text-sm leading-5 text-[#6b716e]">{subtitle}</p>}
-        <div className="mt-4 space-y-4 text-sm text-[#172a25]">{children}</div>
+        <h2 className="mt-1 font-[Poppins] text-xl font-semibold leading-tight text-brand">{title}</h2>
+        {subtitle && <p className="mt-2 text-sm leading-5 text-text-muted">{subtitle}</p>}
+        <div className="mt-4 space-y-4 text-sm text-text-primary">{children}</div>
         {footer && <div className="mt-5 space-y-2">{footer}</div>}
       </div>
     </div>
   );
 }
 function ContextNote({ children, tone = "sage" }: { children: React.ReactNode; tone?: "sage" | "warning" | "danger" }) {
-  const colors = tone === "warning" ? "bg-[#fff0d8] text-[#80551b]" : tone === "danger" ? "bg-[#ffede8] text-[#9b4b35]" : "bg-[#dcebe4] text-[#5b7167]";
-  return <div className={`rounded-xl p-3 text-xs leading-5 ${colors}`}>{children}</div>;
+  const colors = tone === "warning" ? "bg-mustard-container text-mustard-text" : tone === "danger" ? "bg-terracotta-container text-terracotta-text" : "bg-brand-container text-brand";
+  return <div className={`rounded-[12px] p-3 text-xs leading-5 font-medium ${colors}`}>{children}</div>;
 }
 function Table({ headings, rows, actions }: { headings: string[]; rows: string[][]; actions?: (row: string[]) => React.ReactNode }) {
+  const [page, setPage] = useState(1);
+  const pagedRows = rows.slice((page - 1) * 20, page * 20);
   return (
-    <div className="overflow-x-auto">
-      <table className="min-w-[760px] w-full text-left text-sm">
-        <thead className="bg-surface-low text-xs text-text-muted">
-          <tr>
-            {headings.map((h) => (
-              <th key={h} className="px-5 py-3 font-semibold">
-                {h}
-              </th>
-            ))}
-            {actions && <th className="px-5 py-3">Aksi</th>}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((r, i) => (
-            <tr key={`${r[0]}-${i}`} className="border-t border-border">
-              <td className="px-5 py-3 font-semibold">{r[0]}</td>
-              {r.slice(1, -1).map((c, j) => (
-                <td key={j} className="px-5 py-3 text-text-secondary">
-                  {c}
-                </td>
+    <>
+      <div className="overflow-x-auto">
+        <table className="min-w-[760px] w-full text-left text-sm">
+          <thead className="bg-surface-low text-xs text-text-muted">
+            <tr>
+              {headings.map((h) => (
+                <th key={h} className="px-5 py-3 font-semibold">
+                  {h}
+                </th>
               ))}
-              <td className="px-5 py-3">
-                <Badge variant={tone(r.at(-1) ?? "")}>{r.at(-1)}</Badge>
-              </td>
-              {actions && <td className="px-5 py-3">{actions(r)}</td>}
+              {actions && <th className="px-5 py-3">Aksi</th>}
             </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+          </thead>
+          <tbody>
+            {pagedRows.map((r, i) => (
+              <tr key={`${r[0]}-${i}`} className="border-t border-border">
+                <td className="px-5 py-3 font-semibold">{r[0]}</td>
+                {r.slice(1, -1).map((c, j) => (
+                  <td key={j} className="px-5 py-3 text-text-secondary">
+                    {c}
+                  </td>
+                ))}
+                <td className="px-5 py-3">
+                  <Badge variant={tone(r.at(-1) ?? "")}>{r.at(-1)}</Badge>
+                </td>
+                {actions && <td className="px-5 py-3">{actions(r)}</td>}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <PaginationBar page={page} total={rows.length} pageSize={20} onPageChange={setPage} />
+    </>
   );
 }
+interface AdminOrgRow {
+  id_organisasi: number;
+  nama_organisasi: string;
+  nama_proker?: string;
+  nama_fakultas?: string;
+}
+
 export function AdminOverviewPage() {
-  const weekly = [
-    { day: "Sen", value: 42, amount: "Rp1,2 jt" },
-    { day: "Sel", value: 52, amount: "Rp1,5 jt" },
-    { day: "Rab", value: 39, amount: "Rp1,1 jt" },
-    { day: "Kam", value: 64, amount: "Rp1,8 jt" },
-    { day: "Jum", value: 67, amount: "Rp1,9 jt" },
-    { day: "Sab", value: 76, amount: "Rp2,2 jt" },
-    { day: "Min", value: 94, amount: "Rp2,8 jt" },
-  ];
-  const pickupStats = [
-    ["Stand aktif", "15", false],
-    ["Stand ditinjau", "6", false],
-    ["Laporan", "3", true],
-    ["Pickup hari ini", "54", true],
-    ["Menunggu pickup", "9", false],
-    ["Selesai", "38", false],
-  ] as const;
+  const { token } = useAuth();
+  const navigate = useNavigate();
+
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [summary, setSummary] = useState<OlapSummary | null>(null);
+  const [dailyRows, setDailyRows] = useState<OlapDataRow[]>([]);
+  const [orgOlapRows, setOrgOlapRows] = useState<OlapDataRow[]>([]);
+  const [orgList, setOrgList] = useState<AdminOrgRow[]>([]);
+  const [heatmapRows, setHeatmapRows] = useState<HeatmapDataRow[]>([]);
+  const [pendingApps, setPendingApps] = useState(0);
+  const [usersTotal, setUsersTotal] = useState(0);
+  const [orgQuery, setOrgQuery] = useState("");
+  const [orgPage, setOrgPage] = useState(1);
+
+  const fetchOverviewData = useCallback(async (authToken: string) => {
+    const headers = { Authorization: `Bearer ${authToken}`, Accept: "application/json" };
+    const [olapHari, olapOrg, heatmap, apps, orgRes, usersRes] = await Promise.all([
+      getOlapData(authToken, { group_by: "hari" }),
+      getOlapData(authToken, { group_by: "organisasi" }),
+      getHeatmapData(authToken),
+      getSellerApplications(authToken, "PENDING", 1, 1),
+      safeFetch(`${API_BASE_URL}/admin/organisasi`, { headers }).then(async (res) => {
+        if (!res.ok) throw new Error(await readJsonError(res, "Gagal memuat organisasi"));
+        return (await res.json()) as AdminOrgRow[];
+      }),
+      safeFetch(`${API_BASE_URL}/admin/users?limit=1`, { headers }).then(async (res) => {
+        if (!res.ok) throw new Error(await readJsonError(res, "Gagal memuat total pengguna"));
+        return (await res.json()) as { total?: number };
+      }),
+    ]);
+    return { olapHari, olapOrg, heatmap, apps, orgRes, usersRes };
+  }, []);
+
+  const loadOverview = useCallback(async () => {
+    if (!token) return;
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await fetchOverviewData(token);
+      setSummary(res.olapHari.ringkasan);
+      setDailyRows(res.olapHari.data);
+      setOrgOlapRows(res.olapOrg.data);
+      setHeatmapRows(res.heatmap.data);
+      setPendingApps(res.apps.total);
+      setOrgList(Array.isArray(res.orgRes) ? res.orgRes : []);
+      setUsersTotal(res.usersRes.total ?? 0);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Gagal memuat ringkasan platform.");
+    } finally {
+      setLoading(false);
+    }
+  }, [token, fetchOverviewData]);
+
+  useEffect(() => {
+    if (!token) return;
+    let active = true;
+    fetchOverviewData(token)
+      .then((res) => {
+        if (!active) return;
+        setSummary(res.olapHari.ringkasan);
+        setDailyRows(res.olapHari.data);
+        setOrgOlapRows(res.olapOrg.data);
+        setHeatmapRows(res.heatmap.data);
+        setPendingApps(res.apps.total);
+        setOrgList(Array.isArray(res.orgRes) ? res.orgRes : []);
+        setUsersTotal(res.usersRes.total ?? 0);
+        setError(null);
+        setLoading(false);
+      })
+      .catch((err: Error) => {
+        if (!active) return;
+        setError(err.message || "Gagal memuat ringkasan platform.");
+        setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [token, fetchOverviewData]);
+
+  const weekly = useMemo(() => {
+    return [...dailyRows]
+      .filter((r) => r.tanggal)
+      .sort((a, b) => String(a.tanggal).localeCompare(String(b.tanggal)))
+      .slice(-7);
+  }, [dailyRows]);
+
+  const maxWeeklyOmzet = useMemo(
+    () => Math.max(...weekly.map((w) => w.omzet), 1),
+    [weekly],
+  );
+  const weeklyTotal = useMemo(() => weekly.reduce((sum, w) => sum + w.omzet, 0), [weekly]);
+  const weeklyPeak = useMemo(
+    () => weekly.reduce<OlapDataRow | null>((best, row) => (!best || row.omzet > best.omzet ? row : best), null),
+    [weekly],
+  );
+
+  const busyHours = useMemo(() => {
+    const map = new Map<number, { jam: number; kuantitas: number; omzet: number }>();
+    for (const item of heatmapRows) {
+      const prev = map.get(item.jam) ?? { jam: item.jam, kuantitas: 0, omzet: 0 };
+      prev.kuantitas += item.kuantitas;
+      prev.omzet += item.omzet;
+      map.set(item.jam, prev);
+    }
+    return [...map.values()].sort((a, b) => b.kuantitas - a.kuantitas).slice(0, 4);
+  }, [heatmapRows]);
+
+  const maxHourQty = useMemo(
+    () => Math.max(...busyHours.map((h) => h.kuantitas), 1),
+    [busyHours],
+  );
+
+  const mergedOrgRows = useMemo(() => {
+    const perfByName = new Map<string, OlapDataRow>();
+    for (const row of orgOlapRows) {
+      if (row.organisasi) perfByName.set(row.organisasi.toLowerCase(), row);
+    }
+    const base = orgList.length
+      ? orgList.map((org) => {
+          const perf = perfByName.get(org.nama_organisasi.toLowerCase());
+          return {
+            id: org.id_organisasi,
+            nama: org.nama_organisasi,
+            proker: org.nama_proker ?? "",
+            fakultas: org.nama_fakultas ?? "—",
+            transaksi: perf?.jumlah_transaksi ?? 0,
+            kuantitas: perf?.kuantitas ?? 0,
+            omzet: perf?.omzet ?? 0,
+            laba: perf?.laba ?? 0,
+          };
+        })
+      : orgOlapRows.map((row, idx) => ({
+          id: idx + 1,
+          nama: row.organisasi ?? "—",
+          proker: "",
+          fakultas: "—",
+          transaksi: row.jumlah_transaksi,
+          kuantitas: row.kuantitas,
+          omzet: row.omzet,
+          laba: row.laba,
+        }));
+
+    return base.sort((a, b) => b.omzet - a.omzet);
+  }, [orgList, orgOlapRows]);
+
+  const filteredOrgRows = useMemo(() => {
+    const q = orgQuery.trim().toLowerCase();
+    if (!q) return mergedOrgRows;
+    return mergedOrgRows.filter(
+      (r) =>
+        r.nama.toLowerCase().includes(q) ||
+        r.proker.toLowerCase().includes(q) ||
+        r.fakultas.toLowerCase().includes(q),
+    );
+  }, [mergedOrgRows, orgQuery]);
+
+  const pagedOrgRows = filteredOrgRows.slice((orgPage - 1) * 20, orgPage * 20);
+  const weeklyRangeLabel =
+    weekly.length >= 2
+      ? `${shortDate(weekly[0].tanggal!)} – ${shortDate(weekly[weekly.length - 1].tanggal!)}`
+      : "7 hari terakhir";
 
   return (
     <section className="space-y-5 text-text-primary">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <p className="text-xs font-medium text-text-muted">Admin / Ringkasan</p>
-          <h1 className="mt-2 font-[Poppins] text-2xl font-semibold tracking-tight">Ringkasan platform</h1>
-          <p className="mt-1 text-sm text-text-muted">Gambaran operasional DanusGo dan aktivitas kampus hari ini.</p>
+          <h1 className="mt-1 font-[Poppins] text-2xl font-semibold tracking-tight text-brand">Ringkasan platform</h1>
+          <p className="mt-1 text-sm text-text-muted">Gambaran operasional DanusGo dan performa transaksi kampus.</p>
         </div>
-        <div className="flex items-center gap-2">
-          <span className="inline-flex items-center gap-2 rounded-full bg-[#e4f3e9] px-3 py-1.5 text-xs font-semibold text-[#28764b]">
-            <span className="h-2 w-2 rounded-full bg-[#38a169]" />
-            Sistem online
-          </span>
-          <Button variant="secondary" size="sm">
-            Ekspor ringkasan
+        <div className="flex flex-wrap items-center gap-2">
+          <Badge variant="success">Sistem online</Badge>
+          <ExportButtons
+            size="sm"
+            disabled={loading || !summary}
+            onExportCsv={() => {
+              const headers = ["Organisasi", "Program Kerja", "Fakultas", "Transaksi", "Kuantitas", "Omzet", "Laba"];
+              const rows = filteredOrgRows.map((r) => [r.nama, r.proker, r.fakultas, r.transaksi, r.kuantitas, r.omzet, r.laba]);
+              exportToCsv("ringkasan-platform-danusgo", headers, rows);
+            }}
+            onExportXlsx={() => {
+              exportToXlsx("ringkasan-platform-danusgo", [
+                {
+                  name: "Ringkasan KPI",
+                  headers: ["Metrik", "Nilai"],
+                  rows: [
+                    ["Total Omzet", summary?.total_omzet ?? 0],
+                    ["Total Laba", summary?.laba ?? 0],
+                    ["Total Transaksi", summary?.jumlah_transaksi ?? 0],
+                    ["Total Kuantitas", summary?.kuantitas ?? 0],
+                    ["Organisasi Terdaftar", orgList.length],
+                    ["Pengajuan Pending", pendingApps],
+                    ["Pengguna Terdaftar", usersTotal],
+                    ["Produk Terlaris", summary?.produk_terlaris?.nama_produk ?? "—"],
+                  ],
+                },
+                {
+                  name: "Tren 7 Hari",
+                  headers: ["Tanggal", "Transaksi", "Kuantitas", "Omzet", "Laba"],
+                  rows: weekly.map((w) => [w.tanggal ?? "", w.jumlah_transaksi, w.kuantitas, w.omzet, w.laba]),
+                },
+                {
+                  name: "Jam Tersibuk",
+                  headers: ["Jam", "Kuantitas", "Omzet"],
+                  rows: busyHours.map((h) => [`${String(h.jam).padStart(2, "0")}:00`, h.kuantitas, h.omzet]),
+                },
+                {
+                  name: "Rekap Organisasi",
+                  headers: ["Organisasi", "Program Kerja", "Fakultas", "Transaksi", "Kuantitas", "Omzet", "Laba"],
+                  rows: filteredOrgRows.map((r) => [r.nama, r.proker, r.fakultas, r.transaksi, r.kuantitas, r.omzet, r.laba]),
+                },
+              ]);
+            }}
+          />
+          <Button
+            variant="outline"
+            size="sm"
+            aria-label="Muat ulang ringkasan"
+            title="Muat ulang"
+            className="w-9 px-0"
+            onClick={() => void loadOverview()}
+            disabled={loading}
+          >
+            <Icon name="refresh" size={15} className={loading ? "animate-spin" : ""} />
           </Button>
         </div>
       </div>
+
+      {error && (
+        <div role="alert" className="flex items-center justify-between gap-3 rounded-[12px] border border-terracotta/30 bg-terracotta-container p-3.5 text-sm font-medium text-terracotta-text">
+          <span>{error}</span>
+          <Button size="xs" variant="outline" onClick={() => void loadOverview()}>
+            Coba lagi
+          </Button>
+        </div>
+      )}
+
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <Card className="min-h-[104px] border border-[#e8e6df] bg-white">
-          <div className="flex items-start justify-between">
-            <p className="text-xs text-text-muted">GMV hari ini</p>
-            <span className="rounded-md bg-[#e5f2ec] px-2 py-1 text-[10px] font-semibold text-[#397b61]">+12%</span>
+        <Card className="border border-border bg-surface" padding="md">
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-xs font-medium text-text-muted">Total omzet</p>
+            <span className="rounded-md bg-sage px-2 py-0.5 text-[11px] font-semibold text-sage-text">
+              DW Aktif
+            </span>
           </div>
-          <p className="mt-2 font-[Poppins] text-2xl font-semibold">{idr(684000)}</p>
-          <p className="mt-1 text-[11px] text-text-muted">Dibandingkan hari sebelumnya</p>
+          <p className="mt-2 font-[Poppins] text-xl font-semibold text-text-primary tabular-nums">
+            {loading && !summary ? "Memuat…" : compactIdr(summary?.total_omzet ?? 0)}
+          </p>
+          <p className="mt-1 text-xs text-text-muted">
+            Laba bersih {summary ? compactIdr(summary.laba) : "—"}
+          </p>
         </Card>
-        <Card className="min-h-[104px] border border-[#e8e6df] bg-white">
-          <p className="text-xs text-text-muted">Organisasi aktif</p>
-          <p className="mt-2 font-[Poppins] text-2xl font-semibold">24</p>
-          <p className="mt-1 text-[11px] text-text-muted">2 menunggu persetujuan</p>
+
+        <Card className="border border-border bg-surface" padding="md">
+          <p className="text-xs font-medium text-text-muted">Total transaksi</p>
+          <p className="mt-2 font-[Poppins] text-xl font-semibold text-text-primary tabular-nums">
+            {loading && !summary ? "Memuat…" : fmtNum(summary?.jumlah_transaksi ?? 0)}
+          </p>
+          <p className="mt-1 text-xs text-text-muted">
+            {summary ? `${fmtNum(summary.kuantitas)} porsi terjual` : "—"}
+          </p>
         </Card>
-        <Card className="min-h-[104px] border border-[#e8e6df] bg-white">
-          <p className="text-xs text-text-muted">Transaksi hari ini</p>
-          <p className="mt-2 font-[Poppins] text-2xl font-semibold">1.420 transaksi</p>
-          <p className="mt-1 text-[11px] text-text-muted">+8% dari minggu lalu</p>
+
+        <Card className="border border-border bg-surface" padding="md">
+          <p className="text-xs font-medium text-text-muted">Organisasi terdaftar</p>
+          <p className="mt-2 font-[Poppins] text-xl font-semibold text-text-primary tabular-nums">
+            {loading && !orgList.length ? "Memuat…" : fmtNum(orgList.length)}
+          </p>
+          <p className="mt-1 text-xs text-text-muted">
+            {pendingApps > 0 ? `${pendingApps} pengajuan menunggu` : "Semua pengajuan ditinjau"}
+          </p>
         </Card>
-        <Card className="min-h-[104px] border border-[#e8e6df] bg-white">
-          <p className="text-xs text-text-muted">Menunggu pickup</p>
-          <p className="mt-2 font-[Poppins] text-2xl font-semibold">9</p>
-          <p className="mt-1 text-[11px] text-text-muted">Perlu dipantau admin</p>
+
+        <Card className="border border-border bg-surface" padding="md">
+          <p className="text-xs font-medium text-text-muted">Pengguna terdaftar</p>
+          <p className="mt-2 font-[Poppins] text-xl font-semibold text-text-primary tabular-nums">
+            {loading && !usersTotal ? "Memuat…" : fmtNum(usersTotal)}
+          </p>
+          <p className="mt-1 line-clamp-1 text-xs text-text-muted" title={summary?.produk_terlaris?.nama_produk ?? ""}>
+            Terlaris: {summary?.produk_terlaris?.nama_produk ?? "—"}
+          </p>
         </Card>
       </div>
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_300px]">
-        <Card className="border border-[#e8e6df] bg-white">
+
+      <div className="grid items-stretch gap-4 lg:grid-cols-12">
+        <Card className="flex flex-col border border-border bg-surface lg:col-span-8" padding="md">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
-              <h2 className="font-[Poppins] text-sm font-semibold">Transaksi 7 hari terakhir</h2>
-              <p className="mt-1 text-xs text-text-muted">Ringkasan volume transaksi per hari</p>
+              <h2 className="font-[Poppins] text-sm font-semibold">Tren omzet 7 hari terakhir</h2>
+              <p className="mt-0.5 text-xs text-text-muted">{weeklyRangeLabel} · Data harian dari Data Warehouse</p>
             </div>
-            <span className="rounded-lg bg-[#f5f4ef] px-3 py-1.5 text-xs text-text-secondary">Minggu ini⌄</span>
+            <Button variant="secondary" size="xs" onClick={() => navigate("/admin/olap")}>
+              <span>Detail OLAP</span>
+              <Icon name="arrowRight" size={13} />
+            </Button>
           </div>
-          <div className="mt-5 flex h-[155px] items-end gap-3 border-b border-[#e9e7e0] px-1">
-            {weekly.map((item, i) => (
-              <div key={item.day} className="flex h-full flex-1 flex-col items-center justify-end gap-2">
-                <span className="text-[9px] text-text-muted">{item.amount}</span>
-                <div className={`w-full max-w-[58px] rounded-t-md ${i === 6 ? "bg-[#172a25]" : "bg-[#d8e8e1]"}`} style={{ height: `${item.value}%` }} title={`${item.day}: ${item.amount}`} />
-                <span className="pb-2 text-[10px] text-text-muted">{item.day}</span>
+
+          {loading && !weekly.length ? (
+            <div className="flex flex-1 items-center justify-center py-14 text-sm text-text-muted">
+              Memuat grafik transaksi…
+            </div>
+          ) : weekly.length === 0 ? (
+            <div className="flex flex-1 items-center justify-center py-14 text-sm text-text-muted">
+              Belum ada data transaksi harian di Data Warehouse.
+            </div>
+          ) : (
+            <>
+              <div className="mt-5 flex h-44 flex-1 items-end gap-2.5 border-b border-border px-1 pb-2">
+                {weekly.map((item, i) => {
+                  const pct = Math.max(12, Math.round((item.omzet / maxWeeklyOmzet) * 100));
+                  const isLatest = i === weekly.length - 1;
+                  return (
+                    <div
+                      key={item.tanggal ?? i}
+                      className="group flex h-full flex-1 flex-col items-center justify-end gap-1.5"
+                      title={`${item.tanggal}: ${idr(item.omzet)} (${fmtNum(item.jumlah_transaksi)} transaksi)`}
+                    >
+                      <span className="text-[11px] font-medium text-text-muted tabular-nums">
+                        {compactIdr(item.omzet)}
+                      </span>
+                      <div
+                        className={`w-full max-w-[46px] rounded-t-[8px] transition-colors ${
+                          isLatest ? "bg-brand" : "bg-brand-container group-hover:bg-brand/60"
+                        }`}
+                        style={{ height: `${pct}%` }}
+                      />
+                      <span className="text-[11px] font-medium text-text-secondary">
+                        {item.tanggal ? shortDate(item.tanggal) : "—"}
+                      </span>
+                    </div>
+                  );
+                })}
               </div>
-            ))}
-          </div>
+
+              <div className="mt-3 grid grid-cols-3 gap-3 text-xs">
+                <div>
+                  <p className="text-text-muted">Total 7 hari</p>
+                  <p className="mt-0.5 font-semibold text-text-primary tabular-nums">{compactIdr(weeklyTotal)}</p>
+                </div>
+                <div>
+                  <p className="text-text-muted">Rata-rata / hari</p>
+                  <p className="mt-0.5 font-semibold text-text-primary tabular-nums">
+                    {compactIdr(weeklyTotal / Math.max(1, weekly.length))}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-text-muted">Puncak harian</p>
+                  <p className="mt-0.5 font-semibold text-brand tabular-nums">
+                    {weeklyPeak?.tanggal ? `${shortDate(weeklyPeak.tanggal)} (${compactIdr(weeklyPeak.omzet)})` : "—"}
+                  </p>
+                </div>
+              </div>
+            </>
+          )}
         </Card>
-        <div className="space-y-4">
-          <Card className="border border-[#172a25] bg-[#172a25] text-white">
-            <p className="text-[10px] font-medium uppercase tracking-[0.14em] text-[#b8d0c5]">Perlu tindakan</p>
-            <h2 className="mt-2 font-[Poppins] text-lg font-semibold leading-snug">Organisasi baru menunggu persetujuan</h2>
-            <p className="mt-2 text-xs leading-5 text-[#d1ddd7]">2 organisasi perlu ditinjau agar dapat mulai berjualan.</p>
-            <Button variant="secondary" size="sm" className="mt-4 w-full">
-              Tinjau pengajuan →
+
+        <div className="flex flex-col gap-4 lg:col-span-4">
+          <Card className="border border-border bg-surface" padding="md">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="font-[Poppins] text-sm font-semibold text-text-primary">Perlu tindakan</h2>
+              <Badge variant={pendingApps > 0 ? "warning" : "success"}>
+                {pendingApps > 0 ? `${pendingApps} menunggu` : "Selesai"}
+              </Badge>
+            </div>
+            <p className="mt-1.5 text-xs leading-5 text-text-muted">
+              {pendingApps > 0
+                ? `${pendingApps} pengajuan seller perlu ditinjau agar organisasi dapat mulai berjualan.`
+                : "Seluruh pengajuan seller sudah ditinjau."}
+            </p>
+            <Button variant="secondary" size="xs" className="mt-3 w-full" onClick={() => navigate("/admin/pengajuan")}>
+              <span>Tinjau pengajuan</span>
+              <Icon name="arrowRight" size={13} />
             </Button>
           </Card>
-          <Card className="border border-[#e8e6df] bg-white">
-            <h2 className="font-[Poppins] text-sm font-semibold">Jam pengambilan tersibuk</h2>
-            <p className="mt-1 text-xs text-text-muted">Ringkasan operasional pickup</p>
-            <div className="mt-3 grid grid-cols-3 gap-2">
-              {pickupStats.map(([label, value, dark]) => (
-                <div key={label} className={`rounded-lg p-3 ${dark ? "bg-[#172a25] text-white" : "bg-[#e3eee8] text-[#172a25]"}`}>
-                  <p className="text-[9px] leading-3 opacity-75">{label}</p>
-                  <p className="mt-1 font-[Poppins] text-lg font-semibold">{value}</p>
-                </div>
-              ))}
+
+          <Card className="flex-1 border border-border bg-surface" padding="md">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="font-[Poppins] text-sm font-semibold">Jam pengambilan tersibuk</h2>
+              <span className="text-[11px] font-medium text-text-muted">Top 4</span>
             </div>
+            <p className="mt-0.5 text-xs text-text-muted">Akumulasi kuantitas unit per jam</p>
+
+            {busyHours.length === 0 ? (
+              <p className="mt-6 text-xs text-text-muted">Belum ada data jam pengambilan.</p>
+            ) : (
+              <div className="mt-4 space-y-3">
+                {busyHours.map((slot, idx) => {
+                  const pct = Math.max(8, Math.round((slot.kuantitas / maxHourQty) * 100));
+                  return (
+                    <div key={slot.jam} className="space-y-1">
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="font-semibold text-text-primary tabular-nums">
+                          {String(slot.jam).padStart(2, "0")}:00 WIB
+                        </span>
+                        <span className="text-text-muted tabular-nums">
+                          {fmtNum(slot.kuantitas)} unit
+                        </span>
+                      </div>
+                      <div className="h-1.5 overflow-hidden rounded-full bg-surface-low">
+                        <div
+                          className={`h-full rounded-full ${idx === 0 ? "bg-brand" : "bg-brand/55"}`}
+                          style={{ width: `${pct}%` }}
+                        />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
           </Card>
         </div>
       </div>
-      <Card className="border border-[#e8e6df] bg-white p-0">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#e9e7e0] px-5 py-4">
+
+      <Card className="border border-border bg-surface" padding="none">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-4">
           <div>
-            <h2 className="font-[Poppins] text-sm font-semibold">Rekap organisasi</h2>
-            <p className="mt-1 text-xs text-text-muted">Status verifikasi dan aktivitas organisasi</p>
+            <h2 className="font-[Poppins] text-sm font-semibold">Rekap performa organisasi</h2>
+            <p className="mt-0.5 text-xs text-text-muted">{filteredOrgRows.length} organisasi · diurutkan berdasarkan omzet tertinggi</p>
           </div>
-          <Button variant="secondary" size="sm">
-            Kelola organisasi →
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <input
+              value={orgQuery}
+              onChange={(e) => {
+                setOrgQuery(e.target.value);
+                setOrgPage(1);
+              }}
+              placeholder="Cari organisasi atau fakultas…"
+              className="h-8 w-52 rounded-[10px] border border-border bg-surface px-3 text-xs outline-none focus:border-brand focus:ring-2 focus:ring-brand-container"
+            />
+            <Button variant="secondary" size="xs" onClick={() => navigate("/admin/master")}>
+              <span>Kelola master</span>
+              <Icon name="arrowRight" size={13} />
+            </Button>
+          </div>
         </div>
-        <Table
-          headings={["Organisasi", "Penanggung jawab", "GMV hari ini", "Aktivitas", "Status"]}
-          rows={[
-            ["BEM Fasilkom", "Nadia Rahma", "Rp2.450.000", "Live · 2 stand", "APPROVED"],
-            ["HMJ TI", "Ayu Lestari", "Rp1.820.000", "Live · 1 stand", "APPROVED"],
-            ["UKM Basket", "Raka Pratama", "Rp320.000", "Tinjau dokumen", "PENDING"],
-          ]}
-        />
+
+        <div className="overflow-x-auto">
+          <table className="min-w-[780px] w-full text-left text-sm">
+            <thead className="bg-surface-low text-xs text-text-muted">
+              <tr>
+                <th className="px-5 py-3 font-semibold">Organisasi</th>
+                <th className="px-5 py-3 font-semibold">Fakultas</th>
+                <th className="px-5 py-3 font-semibold">Transaksi</th>
+                <th className="px-5 py-3 font-semibold">Kuantitas</th>
+                <th className="px-5 py-3 font-semibold">Omzet</th>
+                <th className="px-5 py-3 font-semibold">Laba</th>
+                <th className="px-5 py-3 font-semibold">Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {loading && pagedOrgRows.length === 0 ? (
+                <tr>
+                  <td colSpan={7} className="px-5 py-8 text-center text-text-muted">
+                    Memuat data organisasi…
+                  </td>
+                </tr>
+              ) : pagedOrgRows.length === 0 ? (
+                <tr>
+                  <td colSpan={7} className="px-5 py-8 text-center text-text-muted">
+                    Tidak ada organisasi yang cocok.
+                  </td>
+                </tr>
+              ) : (
+                pagedOrgRows.map((row) => (
+                  <tr key={`${row.id}-${row.nama}`} className="border-t border-border hover:bg-surface-low/60">
+                    <td className="px-5 py-3">
+                      <p className="font-semibold text-text-primary">{row.nama}</p>
+                      {row.proker ? <p className="text-xs text-text-muted">{row.proker}</p> : null}
+                    </td>
+                    <td className="px-5 py-3 text-xs text-text-secondary">{row.fakultas}</td>
+                    <td className="px-5 py-3 tabular-nums text-text-secondary">{fmtNum(row.transaksi)}</td>
+                    <td className="px-5 py-3 tabular-nums text-text-secondary">{fmtNum(row.kuantitas)}</td>
+                    <td className="px-5 py-3 font-medium tabular-nums text-text-primary">{idr(row.omzet)}</td>
+                    <td className="px-5 py-3 font-semibold tabular-nums text-brand">{idr(row.laba)}</td>
+                    <td className="px-5 py-3">
+                      <Badge variant={row.transaksi > 0 ? "success" : "neutral"}>
+                        {row.transaksi > 0 ? "Aktif" : "Belum ada"}
+                      </Badge>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+        <PaginationBar page={orgPage} total={filteredOrgRows.length} pageSize={20} onPageChange={setOrgPage} disabled={loading} />
       </Card>
     </section>
   );
@@ -225,6 +626,7 @@ export function AdminOrganizationsPage() {
         </div>
         <Button
           variant="secondary"
+          size="sm"
           onClick={() => {
             setMode("guide");
             setModal("Panduan verifikasi");
@@ -239,16 +641,21 @@ export function AdminOrganizationsPage() {
         <Metric label="Perlu perbaikan" value="1" />
       </div>
       <Card className="mt-6" padding="none">
-        <div className="flex flex-wrap gap-3 border-b border-border p-4">
-          <input placeholder="Cari organisasi" className="min-h-11 flex-1 rounded-xl border border-border px-4 text-sm" />
-          <Button variant="secondary">Status: semua</Button>
+        <div className="flex flex-wrap items-center gap-2 border-b border-border p-4">
+          <input placeholder="Cari organisasi" className="h-9 flex-1 rounded-[10px] border border-border px-3 text-xs" />
+          <Button variant="secondary" size="sm">Status: semua</Button>
+          <ExportButtons
+            size="sm"
+            onExportCsv={() => exportToCsv("persetujuan-organisasi", ["Organisasi", "Penanggung Jawab", "Tanggal", "Status"], orgs)}
+            onExportXlsx={() => exportToXlsx("persetujuan-organisasi", [{ name: "Organisasi", headers: ["Organisasi", "Penanggung Jawab", "Tanggal", "Status"], rows: orgs }])}
+          />
         </div>
         <Table
           headings={["Organisasi", "Penanggung jawab", "Tanggal", "Status"]}
           rows={orgs}
           actions={(row) => (
             <Button
-              size="sm"
+              size="xs"
               onClick={() => {
                 setModal(row[0]);
                 setMode("review");
@@ -333,13 +740,13 @@ export function AdminOrganizationsPage() {
             <>
               <h3 className="font-semibold">{modal}</h3>
               <Badge variant="warning">PENDING</Badge>
-              <p className="whitespace-pre-line leading-6 text-[#6b716e]">
+              <p className="whitespace-pre-line leading-6 text-text-secondary">
                 SK kepengurusan 2026 · Terlampir{`\n`}Proposal kegiatan · Terlampir{`\n`}Email kampus · Terverifikasi
               </p>
               {mode === "reject" && (
                 <label className="block text-xs font-semibold">
                   Alasan penolakan
-                  <textarea value={reason} onChange={(e) => setReason(e.target.value)} className="mt-2 min-h-24 w-full rounded-xl border border-[#e8e6df] p-3 text-sm font-normal" />
+                  <textarea value={reason} onChange={(e) => setReason(e.target.value)} className="mt-2 min-h-24 w-full rounded-xl border border-border p-3 text-sm font-normal" />
                 </label>
               )}
             </>
@@ -359,10 +766,10 @@ export function AdminStandsPage() {
         <h1 className="font-[Poppins] text-2xl font-semibold">Moderasi stand</h1>
         <p className="mt-2 text-sm text-text-muted">Tinjau stand aktif dan laporan pembeli.</p>
       </div>
-      <Card className="mt-6 bg-[#ffede8]">
+      <Card className="mt-6 bg-terracotta-container">
         <strong className="font-[Poppins]">Perlu perhatian</strong>
         <p className="mt-1 text-sm text-text-secondary">Terdapat 3 laporan pembeli yang harus ditinjau.</p>
-        <Button size="sm" variant="secondary" className="mt-3" onClick={() => setModal("Laporan pembeli")}>
+        <Button size="xs" variant="secondary" className="mt-3" onClick={() => setModal("Laporan pembeli")}>
           Lihat laporan (3)
         </Button>
       </Card>
@@ -372,12 +779,19 @@ export function AdminStandsPage() {
         <Metric label="Dinonaktifkan" value="1" />
       </div>
       <Card className="mt-6" padding="none">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-4">
+          <h2 className="font-[Poppins] text-base font-semibold">Daftar stand</h2>
+          <ExportButtons
+            onExportCsv={() => exportToCsv("moderasi-stand", ["Stand / Organisasi", "Jenis Jualan", "Lokasi Pickup", "Status", "Laporan"], stands)}
+            onExportXlsx={() => exportToXlsx("moderasi-stand", [{ name: "Stand", headers: ["Stand / Organisasi", "Jenis Jualan", "Lokasi Pickup", "Status", "Laporan"], rows: stands }])}
+          />
+        </div>
         <Table
           headings={["Stand / organisasi", "Jenis jualan", "Lokasi pickup", "Status", "Laporan"]}
           rows={stands.map((s) => [s[0], s[1], s[2], s[3], s[4]])}
           actions={(row) => (
             <Button
-              size="sm"
+              size="xs"
               variant="secondary"
               onClick={() => {
                 setModal(row[0]);
@@ -457,15 +871,19 @@ export function AdminTransactionsPage() {
         <Metric label="Rasio selesai" value="96,4%" note="7 hari terakhir" />
       </div>
       <Card className="mt-6" padding="none">
-        <div className="flex flex-wrap gap-3 border-b border-border p-4">
-          <input placeholder="Cari pesanan atau pembeli" className="min-h-11 flex-1 rounded-xl border border-border px-4 text-sm" />
-          <Button variant="secondary">Ekspor transaksi</Button>
+        <div className="flex flex-wrap items-center gap-2 border-b border-border p-4">
+          <input placeholder="Cari pesanan atau pembeli" className="h-9 flex-1 rounded-[10px] border border-border px-3 text-xs" />
+          <ExportButtons
+            size="sm"
+            onExportCsv={() => exportToCsv("transaksi-platform", ["ID Pesanan", "Pembeli", "Organisasi", "Total", "Status"], transactions)}
+            onExportXlsx={() => exportToXlsx("transaksi-platform", [{ name: "Transaksi", headers: ["ID Pesanan", "Pembeli", "Organisasi", "Total", "Status"], rows: transactions }])}
+          />
         </div>
         <Table
           headings={["ID pesanan", "Pembeli", "Organisasi", "Total", "Status"]}
           rows={transactions}
           actions={(row) => (
-            <Button size="sm" variant="secondary" onClick={() => setSelected(row)}>
+            <Button size="xs" variant="secondary" onClick={() => setSelected(row)}>
               Detail
             </Button>
           )}

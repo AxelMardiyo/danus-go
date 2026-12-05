@@ -1,7 +1,7 @@
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 
 type ButtonVariant = "primary" | "secondary" | "outline" | "danger";
-type ButtonSize = "sm" | "md" | "lg";
+type ButtonSize = "xs" | "sm" | "md" | "lg";
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: ButtonVariant;
@@ -18,9 +18,10 @@ const variantStyles: Record<ButtonVariant, string> = {
 };
 
 const sizeStyles: Record<ButtonSize, string> = {
-  sm: "min-h-11 px-3 text-sm",
-  md: "min-h-11 px-5 text-sm",
-  lg: "min-h-12 px-6 text-base",
+  xs: "h-8 gap-1.5 rounded-[10px] px-2.5 text-xs",
+  sm: "h-9 gap-1.5 rounded-[10px] px-3 text-xs",
+  md: "h-10 gap-2 rounded-[12px] px-4 text-sm",
+  lg: "min-h-11 gap-2 rounded-[12px] px-5 text-sm",
 };
 
 function Button({ variant = "primary", size = "md", children, fullWidth = false, className = "", disabled, type = "button", ...props }: ButtonProps) {
@@ -29,8 +30,8 @@ function Button({ variant = "primary", size = "md", children, fullWidth = false,
       type={type}
       disabled={disabled}
       className={[
-        "inline-flex items-center justify-center gap-2",
-        "rounded-lg font-semibold",
+        "inline-flex items-center justify-center",
+        "font-semibold whitespace-nowrap",
         "transition-colors duration-200",
         "focus-visible:outline-2 focus-visible:outline-offset-2",
         "focus-visible:outline-brand",

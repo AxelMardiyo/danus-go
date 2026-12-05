@@ -2,21 +2,33 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, Query, status
+from fastapi import APIRouter, Depends, File, Query, UploadFile, status
 
+from ..config import settings
 from ..db import fetch_all, fetch_one, transaction
 from ..deps import seller_context
 from ..errors import not_found, validation_error
 from ..schemas import PickupCreate, ProdukCreate, ProdukUpdate, VarianCreate
+from ..utils import save_uploaded_image
 
 router = APIRouter(prefix="/seller/produk", tags=["Seller - Produk"])
+
+
+@router.post("/upload-foto", status_code=status.HTTP_201_CREATED)
+async def upload_foto_produk(
+    file: UploadFile = File(...),
+    _ctx: dict = Depends(seller_context),
+):
+    raw = await file.read(settings.max_upload_bytes + 1)
+    foto_url = save_uploaded_image(raw, "produk", settings.upload_dir, settings.max_upload_bytes)
+    return {"foto_url": foto_url}
 
 
 def _produk_org(conn, id_produk: int, id_organisasi: int) -> dict:
     row = conn.execute(
         """
         SELECT id_produk, id_organisasi, nama_produk, kategori,
-               harga_modal, harga_jual, tipe_penjualan
+               harga_modal, harga_jual, tipe_penjualan, foto_url
           FROM produk_danus
          WHERE id_produk = %s AND id_organisasi = %s
         """,
@@ -56,7 +68,7 @@ def daftar_produk(ctx: dict = Depends(seller_context)):
     rows = fetch_all(
         """
         SELECT id_produk, id_organisasi, nama_produk, kategori,
-               harga_modal, harga_jual, tipe_penjualan
+               harga_modal, harga_jual, tipe_penjualan, foto_url
           FROM produk_danus
          WHERE id_organisasi = %s
          ORDER BY nama_produk
@@ -71,14 +83,16 @@ def tambah_produk(body: ProdukCreate, ctx: dict = Depends(seller_context)):
     if body.harga_jual < body.harga_modal:
         raise validation_error("harga_jual tidak boleh di bawah harga_modal (BR-06)")
 
+    clean_foto = body.foto_url.strip() if body.foto_url and body.foto_url.strip() else None
+
     with transaction() as conn:
         produk = conn.execute(
             """
             INSERT INTO produk_danus
-                (id_organisasi, nama_produk, kategori, harga_modal, harga_jual, tipe_penjualan)
-            VALUES (%s, %s, %s, %s, %s, %s)
+                (id_organisasi, nama_produk, kategori, harga_modal, harga_jual, tipe_penjualan, foto_url)
+            VALUES (%s, %s, %s, %s, %s, %s, %s)
             RETURNING id_produk, id_organisasi, nama_produk, kategori,
-                      harga_modal, harga_jual, tipe_penjualan
+                      harga_modal, harga_jual, tipe_penjualan, foto_url
             """,
             (
                 ctx["id_organisasi"],
@@ -87,6 +101,7 @@ def tambah_produk(body: ProdukCreate, ctx: dict = Depends(seller_context)):
                 body.harga_modal,
                 body.harga_jual,
                 body.tipe_penjualan,
+                clean_foto,
             ),
         ).fetchone()
 
@@ -126,6 +141,9 @@ def ubah_produk(id_produk: int, body: ProdukUpdate, ctx: dict = Depends(seller_c
         if body.tipe_penjualan is not None:
             fields.append("tipe_penjualan = %s")
             params.append(body.tipe_penjualan)
+        if body.foto_url is not None:
+            fields.append("foto_url = %s")
+            params.append(body.foto_url.strip() or None)
 
         if not fields:
             raise validation_error("Tidak ada field yang diubah")
@@ -141,7 +159,7 @@ def ubah_produk(id_produk: int, body: ProdukUpdate, ctx: dict = Depends(seller_c
             UPDATE produk_danus SET {', '.join(fields)}
              WHERE id_produk = %s
             RETURNING id_produk, id_organisasi, nama_produk, kategori,
-                      harga_modal, harga_jual, tipe_penjualan
+                      harga_modal, harga_jual, tipe_penjualan, foto_url
             """,
             params,
         ).fetchone()

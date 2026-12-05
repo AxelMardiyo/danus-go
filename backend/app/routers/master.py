@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, Query
 from ..db import fetch_all
 from ..deps import get_current_user
 
-router = APIRouter(prefix="/master", tags=["Master"], dependencies=[Depends(get_current_user)])
+router = APIRouter(prefix="/master", tags=["Master"])
 
 
 @router.get("/fakultas")
@@ -36,7 +36,7 @@ def list_prodi(id_fakultas: int | None = Query(default=None)):
     )
 
 
-@router.get("/spot")
+@router.get("/spot", dependencies=[Depends(get_current_user)])
 def list_spot(id_fakultas: int | None = Query(default=None)):
     base = """
         SELECT s.id_spot, s.nama_spot, s.patokan_lokasi,
@@ -50,7 +50,7 @@ def list_spot(id_fakultas: int | None = Query(default=None)):
     )
 
 
-@router.get("/organisasi")
+@router.get("/organisasi", dependencies=[Depends(get_current_user)])
 def list_organisasi(id_fakultas: int | None = Query(default=None)):
     base = """
         SELECT o.id_organisasi, o.nama_organisasi, o.nama_proker,

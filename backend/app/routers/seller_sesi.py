@@ -94,6 +94,26 @@ def daftar_sesi(
         """,
         [*params, limit, (page - 1) * limit],
     )
+    if rows:
+        sesi_ids = [r["id_sesi"] for r in rows]
+        item_rows = fetch_all(
+            """
+            SELECT x.id_sesi, x.id_sesi_produk, x.id_produk, p.nama_produk,
+                   x.kuota_awal, x.kuota_sisa, x.status_stok,
+                   x.buka_pesan_pada, x.tutup_pesan_pada
+              FROM sesi_produk x
+              JOIN produk_danus p ON p.id_produk = x.id_produk
+             WHERE x.id_sesi = ANY(%s)
+             ORDER BY p.nama_produk
+            """,
+            (sesi_ids,),
+        )
+        by_sesi: dict[int, list[dict]] = {}
+        for item in item_rows:
+            sid = item.pop("id_sesi")
+            by_sesi.setdefault(sid, []).append(item)
+        for row in rows:
+            row["items"] = by_sesi.get(row["id_sesi"], [])
     return paginated(rows, page, total)
 
 

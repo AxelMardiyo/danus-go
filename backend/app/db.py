@@ -16,14 +16,21 @@ from psycopg_pool import ConnectionPool
 from .config import settings
 
 
+def _configure_connection(conn: Any) -> None:
+    """Kunci zona waktu tiap koneksi baru tanpa startup option agar kompatibel dengan pooler Supabase."""
+    conn.execute("SET TIME ZONE 'Asia/Jakarta'")
+    conn.commit()
+
+
 pool = ConnectionPool(
     conninfo=settings.database_url,
     min_size=settings.db_pool_min,
     max_size=settings.db_pool_max,
     kwargs={
         "row_factory": dict_row,
-        "options": "-c timezone=Asia/Jakarta",
+        "prepare_threshold": None,
     },
+    configure=_configure_connection,
     open=False,
     timeout=15,
 )

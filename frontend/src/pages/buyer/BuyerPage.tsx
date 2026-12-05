@@ -1,791 +1,1551 @@
-import { useNavigate } from "react-router-dom";
-import { useAuth } from "../../contexts/AuthContext";
-import CheckoutPage from "./CheckoutPage";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { createBuyerOrder, getBuyerOrders, getRadar, cancelBuyerOrder, type BuyerOrder, type RadarSession, type RadarProduct, type PaymentMethod } from "../../services/buyerService";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import { BuyerNav } from "../../components/layout/BuyerNav";
 import Badge from "../../components/ui/Badge";
 import Button from "../../components/ui/Button";
+import { ConfirmDialog } from "../../components/ui/ConfirmDialog";
+import Icon from "../../components/ui/Icon";
+import ProductThumb from "../../components/ui/ProductThumb";
+import { useToast } from "../../components/ui/toastContext";
+import { useAuth } from "../../contexts/AuthContext";
+import {
+  cancelBuyerOrder,
+  createBuyerOrder,
+  getBuyerOrders,
+  getRadar,
+  getRadarSessionDetail,
+  type BuyerOrder,
+  type BuyerOrderStatus,
+  type PaymentMethod,
+  type RadarProduct,
+  type RadarSession,
+  type RadarSessionDetail,
+} from "../../services/buyerService";
+import CheckoutPage, { type CheckoutCartItem } from "./CheckoutPage";
 
-type View = "radar" | "stand" | "detail" | "cart" | "checkout" | "ticket" | "orders" | "favorites" | "account";
-type Product = {
-  icon: string;
-  name: string;
-  detail: string;
-  price: number;
-  stock: string;
-  kind: "Makanan" | "Minuman";
-  tone: string;
-  id_sesi_produk?: number;
-  id_sesi?: number;
-  nama_organisasi?: string;
-  nama_spot?: string;
-  kuota_sisa?: number;
-  badge_kuota?: string;
-  tanggal_jualan?: string;
-  jam_mulai?: string;
-  jam_selesai?: string;
-  patokan_lokasi?: string;
-  pickup?: { id_pickup: number; metode_pickup: string }[];
-  varian?: { id_varian: number; nama_varian: string }[];
-  kategori?: string;
-  countdown?: string;
+type ViewMode = "radar" | "stand" | "checkout" | "orders";
+
+interface MasterOption {
+  id: number;
+  label: string;
+}
+
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8000/api/v1";
+
+const CATEGORY_TABS: { value: string; label: string }[] = [
+  { value: "", label: "Semua" },
+  { value: "MAKANAN_BERAT", label: "Makanan Berat" },
+  { value: "SNACK", label: "Snack" },
+  { value: "MINUMAN", label: "Minuman" },
+  { value: "MERCHANDISE", label: "Merchandise" },
+];
+
+const CATEGORY_LABELS: Record<string, string> = {
+  MAKANAN_BERAT: "Makanan Berat",
+  SNACK: "Snack",
+  MINUMAN: "Minuman",
+  MERCHANDISE: "Merchandise",
 };
 
-const rupiah = (value: number) => new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 }).format(value);
+const ORDER_STATUS_META: Record<
+  BuyerOrderStatus,
+  { label: string; variant: "success" | "warning" | "danger" | "info" | "neutral" }
+> = {
+  PENDING: { label: "Menunggu Bayar", variant: "warning" },
+  PAID: { label: "Sudah Dibayar", variant: "info" },
+  READY_TO_PICKUP: { label: "Siap Diambil", variant: "success" },
+  COMPLETED: { label: "Selesai", variant: "neutral" },
+  CANCELLED: { label: "Dibatalkan", variant: "danger" },
+};
 
-function DeviceStatusBar() {
-  return (
-    <div aria-hidden="true" className="mx-auto flex h-7 max-w-[390px] items-center justify-between px-5 text-[10px] font-semibold tracking-wide text-text-primary">
-      <span>9:41</span>
-      <span className="flex items-center gap-1.5">
-        <span>●●●</span>
-        <span>◖</span>
-        <span>▰</span>
-      </span>
-    </div>
-  );
+const rupiah = (value: number) =>
+  new Intl.NumberFormat("id-ID", {
+    style: "currency",
+    currency: "IDR",
+    maximumFractionDigits: 0,
+  }).format(value);
+
+function quotaBadgeVariant(
+  badge?: string,
+  kuotaSisa?: number,
+): "success" | "warning" | "danger" | "neutral" {
+  if ((kuotaSisa ?? 0) <= 0 || badge?.toLowerCase().includes("habis")) return "danger";
+  if (badge?.toLowerCase().includes("banyak")) return "success";
+  if (badge?.toLowerCase().includes("sedang") || badge?.toLowerCase().includes("menipis")) {
+    return "warning";
+  }
+  return "neutral";
 }
 
-function ProductCard({ product, onClick }: { product: Product; onClick: () => void }) {
-  return (
-    <button type="button" onClick={onClick} className="min-h-[90px] w-full rounded-[20px] border border-border bg-surface p-3.5 text-left transition hover:-translate-y-0.5 hover:shadow-[var(--shadow-card)] focus-visible:outline-brand">
-      <span className="flex items-start gap-3">
-        <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-xl ${product.tone}`}>{product.icon}</span>
-        <span className="min-w-0 flex-1">
-          <strong className="block font-[Poppins] text-sm font-semibold leading-[20px]">{product.name}</strong>
-          <span className="mt-0.5 block text-[11px] leading-4 text-text-muted">{product.detail}</span>
-        </span>
-      </span>
-      <span className="mt-2 flex items-center justify-between gap-2 text-xs font-semibold leading-4">
-        <span>{rupiah(product.price)}</span>
-        <span className="shrink-0 text-[9px] font-medium leading-3 text-text-muted">{product.stock}</span>
-      </span>
-    </button>
-  );
+function formatClosingCountdown(tanggal: string, jamSelesai: string, nowMs: number): string {
+  const normalizedTime = jamSelesai.length === 5 ? `${jamSelesai}:00` : jamSelesai;
+  const target = new Date(`${tanggal}T${normalizedTime}+07:00`).getTime();
+  if (Number.isNaN(target)) return `Tutup ${jamSelesai.slice(0, 5)} WIB`;
+  const diffSec = Math.floor((target - nowMs) / 1000);
+  if (diffSec <= 0) return "Sesi segera berakhir";
+  const hours = Math.floor(diffSec / 3600);
+  const mins = Math.floor((diffSec % 3600) / 60);
+  if (hours > 0) return `Tutup ${hours}j ${mins}m lagi`;
+  return `Tutup ${Math.max(1, mins)} mnt lagi`;
 }
 
-function MobileNav({ active, navigate }: { active: View; navigate: (view: View) => void }) {
-  const items: { view: View; label: string; icon: string }[] = [
-    { view: "radar", label: "Radar", icon: "⌂" },
-    { view: "orders", label: "Pesanan", icon: "▤" },
-    { view: "favorites", label: "Favorit", icon: "♡" },
-    { view: "account", label: "Akun", icon: "☻" },
-  ];
+function formatExpiryCountdown(kedaluwarsaPada: string | null, nowMs: number): string | null {
+  if (!kedaluwarsaPada) return null;
+  const target = new Date(kedaluwarsaPada).getTime();
+  if (Number.isNaN(target)) return null;
+  const diffSec = Math.max(0, Math.floor((target - nowMs) / 1000));
+  if (diffSec === 0) return "Batas waktu pembayaran habis";
+  const mins = Math.floor(diffSec / 60);
+  const secs = diffSec % 60;
+  return `Bayar dalam ${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+}
 
-  return (
-    <nav
-      aria-label="Navigasi pembeli"
-      className="fixed bottom-0 left-1/2 z-30 flex h-[64px] w-full max-w-[390px] -translate-x-1/2 items-stretch justify-between border-t border-border/70 bg-surface px-2 py-2 md:bottom-6 md:max-w-3xl md:rounded-2xl md:border md:shadow-[var(--shadow-card)]"
-    >
-      {items.map((item) => (
-        <button
-          type="button"
-          key={item.view}
-          onClick={() => navigate(item.view)}
-          aria-current={active === item.view ? "page" : undefined}
-          className={`flex min-h-11 flex-1 flex-col items-center justify-center gap-0.5 rounded-lg px-1 text-[10px] font-semibold transition ${
-            active === item.view ? "bg-brand-container text-brand" : "text-text-muted hover:bg-surface-low"
-          }`}
-        >
-          <span aria-hidden="true" className="text-[14px] leading-4">
-            {item.icon}
-          </span>
-          <span>{item.label}</span>
-        </button>
-      ))}
-    </nav>
-  );
+function formatOrderTimestamp(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return iso;
+  return new Intl.DateTimeFormat("id-ID", {
+    day: "2-digit",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(date);
+}
+
+function isPreOrderWindowOpen(
+  product: RadarProduct,
+  nowMs: number,
+): { open: boolean; note?: string } {
+  if (product.tipe_penjualan !== "PRE_ORDER") return { open: true };
+  if (!product.buka_pesan_pada || !product.tutup_pesan_pada) {
+    return { open: product.status_stok !== "HABIS" };
+  }
+  const start = new Date(product.buka_pesan_pada).getTime();
+  const end = new Date(product.tutup_pesan_pada).getTime();
+  if (Number.isNaN(start) || Number.isNaN(end)) return { open: true };
+  const closeTime = new Intl.DateTimeFormat("id-ID", {
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(new Date(end));
+  if (nowMs < start) {
+    const openTime = new Intl.DateTimeFormat("id-ID", {
+      hour: "2-digit",
+      minute: "2-digit",
+    }).format(new Date(start));
+    return { open: false, note: `PO dibuka ${openTime} WIB` };
+  }
+  if (nowMs > end) {
+    return { open: false, note: `PO ditutup ${closeTime} WIB` };
+  }
+  return { open: true, note: `PO s/d ${closeTime} WIB` };
+}
+
+async function fetchMasterList<T extends Record<string, unknown>>(
+  path: string,
+  token: string,
+): Promise<T[]> {
+  const response = await fetch(`${API_BASE_URL}${path}`, {
+    headers: { Authorization: `Bearer ${token}`, Accept: "application/json" },
+  });
+  if (!response.ok) return [];
+  const body = (await response.json().catch(() => null)) as { data?: T[] } | T[] | null;
+  if (!body) return [];
+  return Array.isArray(body) ? body : body.data ?? [];
 }
 
 export default function BuyerPage() {
+  const { token, user } = useAuth();
+  const { showToast } = useToast();
   const navigate = useNavigate();
-  const { logout, token, user } = useAuth();
+  const [searchParams, setSearchParams] = useSearchParams();
 
-  const handleLogout = () => {
-    logout();
-    navigate("/login", { replace: true });
-  };
-  const [view, setView] = useState<View>("radar");
-  const [category, setCategory] = useState("Semua");
-  const [facultyFilter, setFacultyFilter] = useState("");
-  const [spotFilter, setSpotFilter] = useState("");
-  const [priceMin, setPriceMin] = useState("");
-  const [priceMax, setPriceMax] = useState("");
-  const [sort, setSort] = useState<"tutup" | "kuota">("tutup");
-  const [facultyOptions, setFacultyOptions] = useState<{ id_fakultas: number; nama_fakultas: string }[]>([]);
-  const [spotOptions, setSpotOptions] = useState<{ id_spot: number; nama_spot: string }[]>([]);
-  const [cartItems, setCartItems] = useState<{ product: Product; quantity: number; id_varian?: number; id_pickup?: number }[]>([]);
-  const [selectedVariantId, setSelectedVariantId] = useState<number | undefined>(undefined);
-  const [selected, setSelected] = useState<Product>({ icon: "🍱", name: "", detail: "", price: 0, stock: "", kind: "Makanan", tone: "bg-[#ffede8]" });
-  const [quantity, setQuantity] = useState(1);
-  const [detailReturn, setDetailReturn] = useState<View>("radar");
-  const [ordersTab, setOrdersTab] = useState<"latest" | "completed">("latest");
+  const initialTab: ViewMode = searchParams.get("tab") === "orders" ? "orders" : "radar";
+  const [view, setView] = useState<ViewMode>(initialTab);
+  const [nowMs, setNowMs] = useState(() => Date.now());
+
+  // Radar state & server filters
   const [sessions, setSessions] = useState<RadarSession[]>([]);
-  const [buyerOrders, setBuyerOrders] = useState<BuyerOrder[]>([]);
-  const [buyerLoading, setBuyerLoading] = useState(false);
-  const [buyerError, setBuyerError] = useState<string | null>(null);
-  const [createdOrder, setCreatedOrder] = useState<BuyerOrder | null>(null);
+  const [radarLoading, setRadarLoading] = useState(true);
+  const [radarError, setRadarError] = useState("");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [selectedCategory, setSelectedCategory] = useState("");
+  const [showFilters, setShowFilters] = useState(false);
+  const [fakultasId, setFakultasId] = useState("");
+  const [spotId, setSpotId] = useState("");
+  const [hargaMin, setHargaMin] = useState("");
+  const [hargaMax, setHargaMax] = useState("");
+  const [sortBy, setSortBy] = useState<"tutup" | "kuota">("tutup");
+  const [fakultasOptions, setFakultasOptions] = useState<MasterOption[]>([]);
+  const [spotOptions, setSpotOptions] = useState<MasterOption[]>([]);
 
-  const handleOpenOrderDetail = (idPesanan: number) => {
-    navigate(`/pesanan/${idPesanan}`);
-  };
-  const refreshBuyerData = useCallback(async () => {
+  // Detail Stand state (fetched via GET /sesi/{id_sesi})
+  const [selectedSessionSummary, setSelectedSessionSummary] = useState<RadarSession | null>(null);
+  const [sessionDetail, setSessionDetail] = useState<RadarSessionDetail | null>(null);
+  const [detailLoading, setDetailLoading] = useState(false);
+  const [detailError, setDetailError] = useState("");
+  const [selectedVarian, setSelectedVarian] = useState<Record<number, number | undefined>>({});
+  const [selectedPickup, setSelectedPickup] = useState<Record<number, number | undefined>>({});
+
+  // Cart & Checkout state
+  const [cart, setCart] = useState<CheckoutCartItem[]>([]);
+  const [checkoutBusy, setCheckoutBusy] = useState(false);
+  const [checkoutError, setCheckoutError] = useState("");
+
+  // Orders state
+  const [orders, setOrders] = useState<BuyerOrder[]>([]);
+  const [ordersLoading, setOrdersLoading] = useState(false);
+  const [ordersError, setOrdersError] = useState("");
+  const [orderTab, setOrderTab] = useState<"active" | "history">("active");
+  const [cancellingId, setCancellingId] = useState<number | null>(null);
+  const [cancelTargetId, setCancelTargetId] = useState<number | null>(null);
+  const [pendingSwitchEntry, setPendingSwitchEntry] = useState<CheckoutCartItem | null>(null);
+
+  const firstName = user?.nama?.trim().split(/\s+/)[0] || "Sobat Danus";
+
+  const radarParams = useMemo(() => {
+    const parsedMin = hargaMin.trim() ? Number(hargaMin) : undefined;
+    const parsedMax = hargaMax.trim() ? Number(hargaMax) : undefined;
+    return {
+      id_fakultas: fakultasId ? Number(fakultasId) : undefined,
+      id_spot: spotId ? Number(spotId) : undefined,
+      kategori: selectedCategory || undefined,
+      harga_min: parsedMin !== undefined && !Number.isNaN(parsedMin) ? parsedMin : undefined,
+      harga_max: parsedMax !== undefined && !Number.isNaN(parsedMax) ? parsedMax : undefined,
+      sort: sortBy,
+      limit: 50,
+    };
+  }, [fakultasId, spotId, selectedCategory, hargaMin, hargaMax, sortBy]);
+
+  const reloadRadar = useCallback(async () => {
     if (!token) return;
-    setBuyerLoading(true);
-    setBuyerError(null);
     try {
-      const [radarResult, ordersResult] = await Promise.all([
-        getRadar(token, {
-          sort,
-          id_fakultas: facultyFilter ? Number(facultyFilter) : undefined,
-          id_spot: spotFilter ? Number(spotFilter) : undefined,
-          kategori: category === "Semua" ? undefined : category,
-          harga_min: priceMin ? Number(priceMin) : undefined,
-          harga_max: priceMax ? Number(priceMax) : undefined,
-          page: 1,
-          limit: 50,
-        }),
-        getBuyerOrders(token, { page: 1, limit: 50 }),
-      ]);
-      setSessions(radarResult.data ?? []);
-      setBuyerOrders(ordersResult.data ?? []);
-    } catch (err) {
-      setBuyerError(err instanceof Error ? err.message : "Gagal memuat data Buyer.");
+      const response = await getRadar(token, radarParams);
+      setSessions(response.data);
+      setRadarError("");
+    } catch (e) {
+      setRadarError(e instanceof Error ? e.message : "Gagal memuat radar jajanan.");
     } finally {
-      setBuyerLoading(false);
+      setRadarLoading(false);
     }
-  }, [token, sort, facultyFilter, spotFilter, category, priceMin, priceMax]);
+  }, [token, radarParams]);
+
+  const reloadOrders = useCallback(async () => {
+    if (!token) return;
+    try {
+      const response = await getBuyerOrders(token, { limit: 50 });
+      setOrders(response.data);
+      setOrdersError("");
+    } catch (e) {
+      setOrdersError(e instanceof Error ? e.message : "Gagal memuat pesanan.");
+    } finally {
+      setOrdersLoading(false);
+    }
+  }, [token]);
+
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    void refreshBuyerData();
-    const interval = window.setInterval(() => {
-      void refreshBuyerData();
-    }, 10_000);
-    return () => window.clearInterval(interval);
-  }, [refreshBuyerData]);
+    const timer = window.setInterval(() => setNowMs(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, []);
+
   useEffect(() => {
     if (!token) return;
     let active = true;
-    const loadMasters = async () => {
-      try {
-        const [fRes, sRes] = await Promise.all([
-          fetch(`${import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8000/api/v1"}/master/fakultas`, { headers: { Authorization: `Bearer ${token}`, Accept: "application/json" } }),
-          fetch(`${import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8000/api/v1"}/master/spot`, { headers: { Authorization: `Bearer ${token}`, Accept: "application/json" } }),
-        ]);
-        const [fBody, sBody] = await Promise.all([fRes.json(), sRes.json()]);
-        if (!fRes.ok || !sRes.ok) throw new Error("Gagal memuat filter data master.");
-        const fData = Array.isArray(fBody) ? fBody : (fBody.data ?? []);
-        const sData = Array.isArray(sBody) ? sBody : (sBody.data ?? []);
-        if (active) {
-          setFacultyOptions(fData);
-          setSpotOptions(sData);
-        }
-      } catch (err) {
-        if (active) setBuyerError(err instanceof Error ? err.message : "Gagal memuat filter.");
-      }
-    };
-    void loadMasters();
+    Promise.all([
+      fetchMasterList<{ id_fakultas: number; nama_fakultas: string }>("/master/fakultas", token),
+      fetchMasterList<{ id_spot: number; nama_spot: string }>("/master/spot", token),
+    ]).then(([fakultasList, spotList]) => {
+      if (!active) return;
+      setFakultasOptions(
+        fakultasList.map((item) => ({
+          id: Number(item.id_fakultas),
+          label: String(item.nama_fakultas),
+        })),
+      );
+      setSpotOptions(
+        spotList.map((item) => ({
+          id: Number(item.id_spot),
+          label: String(item.nama_spot),
+        })),
+      );
+    });
     return () => {
       active = false;
     };
   }, [token]);
-  const visibleProducts = useMemo(
-    () =>
-      sessions.flatMap((session) =>
-        session.produk.map(
-          (item: RadarProduct) =>
-            ({
-              icon: item.kategori === "MINUMAN" ? "☕" : item.kategori === "MERCHANDISE" ? "🎁" : "🍱",
-              name: item.nama_produk,
-              detail: `${session.nama_organisasi} · ${session.nama_spot} · ${session.tanggal_jualan} ${session.jam_mulai.slice(0, 5)}–${session.jam_selesai.slice(0, 5)}`,
-              price: Number(item.harga_jual),
-              stock: `${item.kuota_sisa <= 0 ? "Habis" : item.kuota_sisa} tersisa · ${item.kuota_sisa <= 0 ? "Habis" : item.kuota_awal && item.kuota_sisa / item.kuota_awal > 0.5 ? "Banyak" : item.kuota_awal && item.kuota_sisa / item.kuota_awal < 0.2 ? "Menipis" : "Sedang"} · ${(() => {
-                const ms = new Date(`${session.tanggal_jualan}T${session.jam_selesai}`).getTime() - Date.now();
-                if (ms <= 0) return "Sesi selesai";
-                const m = Math.floor(ms / 60000);
-                return `Tutup ${Math.floor(m / 60)}j ${m % 60}m lagi`;
-              })()}`,
-              kind: item.kategori === "MINUMAN" ? ("Minuman" as const) : ("Makanan" as const),
-              tone: item.kategori === "MINUMAN" ? "bg-[#d5e6e0]" : item.kategori === "MERCHANDISE" ? "bg-[#eee4ff]" : "bg-[#ffede8]",
-              id_sesi_produk: item.id_sesi_produk,
+
+  useEffect(() => {
+    if (!token) return;
+    let active = true;
+
+    const loadInitial = () => {
+      getRadar(token, radarParams)
+        .then((res) => {
+          if (!active) return;
+          setSessions(res.data);
+          setRadarError("");
+          setRadarLoading(false);
+        })
+        .catch((e: Error) => {
+          if (!active) return;
+          setRadarError(e.message || "Gagal memuat radar jajanan.");
+          setRadarLoading(false);
+        });
+    };
+
+    loadInitial();
+    const interval = window.setInterval(() => {
+      if (document.hidden) return;
+      if (view === "radar" || view === "stand") {
+        loadInitial();
+      }
+      if (view === "stand" && selectedSessionSummary?.id_sesi) {
+        getRadarSessionDetail(token, selectedSessionSummary.id_sesi)
+          .then((detail) => {
+            if (active) setSessionDetail(detail);
+          })
+          .catch(() => {
+            // Abaikan error polling latar
+          });
+      }
+    }, 10000);
+
+    return () => {
+      active = false;
+      window.clearInterval(interval);
+    };
+  }, [token, radarParams, view, selectedSessionSummary?.id_sesi]);
+
+  useEffect(() => {
+    if (!token) return;
+    let active = true;
+    const loadOrdersSilent = () => {
+      getBuyerOrders(token, { limit: 50 })
+        .then((res) => {
+          if (!active) return;
+          setOrders(res.data);
+          setOrdersError("");
+          setOrdersLoading(false);
+        })
+        .catch((e: Error) => {
+          if (!active) return;
+          setOrdersError(e.message || "Gagal memuat pesanan.");
+          setOrdersLoading(false);
+        });
+    };
+
+    loadOrdersSilent();
+    const interval = window.setInterval(() => {
+      if (document.hidden || view !== "orders") return;
+      loadOrdersSilent();
+    }, 5000);
+
+    return () => {
+      active = false;
+      window.clearInterval(interval);
+    };
+  }, [token, view]);
+
+  const loadStandDetail = useCallback(
+    async (idSesi: number) => {
+      if (!token) return;
+      setDetailLoading(true);
+      setDetailError("");
+      try {
+        const detail = await getRadarSessionDetail(token, idSesi);
+        setSessionDetail(detail);
+        setSelectedVarian((prev) => {
+          const next = { ...prev };
+          for (const item of detail.produk) {
+            if (next[item.id_sesi_produk] === undefined && item.varian?.length) {
+              next[item.id_sesi_produk] = item.varian[0].id_varian;
+            }
+          }
+          return next;
+        });
+        setSelectedPickup((prev) => {
+          const next = { ...prev };
+          for (const item of detail.produk) {
+            if (next[item.id_sesi_produk] === undefined && item.pickup?.length) {
+              next[item.id_sesi_produk] = item.pickup[0].id_pickup;
+            }
+          }
+          return next;
+        });
+      } catch (e) {
+        setDetailError(e instanceof Error ? e.message : "Gagal memuat detail stand.");
+      } finally {
+        setDetailLoading(false);
+      }
+    },
+    [token],
+  );
+
+  function openStand(session: RadarSession) {
+    setSelectedSessionSummary(session);
+    setSessionDetail(null);
+    setView("stand");
+    void loadStandDetail(session.id_sesi);
+  }
+
+  function switchMainTab(tab: "radar" | "orders") {
+    setView(tab);
+    if (tab === "orders") {
+      setSearchParams({ tab: "orders" }, { replace: true });
+      setOrdersLoading(true);
+      void reloadOrders();
+    } else {
+      setSearchParams({}, { replace: true });
+    }
+  }
+
+  const filteredSessions = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return sessions;
+    return sessions
+      .map((session) => {
+        const standMatches = [
+          session.nama_organisasi,
+          session.nama_spot,
+          session.patokan_lokasi,
+          session.nama_fakultas,
+        ].some((field) => (field ?? "").toLowerCase().includes(q));
+        if (standMatches) return session;
+        const matchingProducts = (session.produk ?? []).filter((p) =>
+          (p.nama_produk ?? "").toLowerCase().includes(q),
+        );
+        if (!matchingProducts.length) return null;
+        return { ...session, produk: matchingProducts };
+      })
+      .filter((s): s is RadarSession => s !== null);
+  }, [sessions, searchQuery]);
+
+  const activeFilterCount =
+    (fakultasId ? 1 : 0) +
+    (spotId ? 1 : 0) +
+    (hargaMin.trim() ? 1 : 0) +
+    (hargaMax.trim() ? 1 : 0) +
+    (sortBy !== "tutup" ? 1 : 0);
+
+  const cartSessionId = cart[0]?.id_sesi ?? null;
+  const cartCount = cart.reduce((sum, item) => sum + item.quantity, 0);
+  const cartTotal = cart.reduce((sum, item) => sum + item.product.price * item.quantity, 0);
+
+  function buildItemKey(idSesiProduk: number, idVarian?: number, idPickup?: number) {
+    return `${idSesiProduk}:${idVarian ?? "none"}:${idPickup ?? "none"}`;
+  }
+
+  function updateProductQuantity(
+    session: RadarSession | RadarSessionDetail,
+    product: RadarProduct,
+    delta: number,
+  ) {
+    const varianId = product.varian?.length
+      ? (selectedVarian[product.id_sesi_produk] ?? product.varian[0].id_varian)
+      : undefined;
+    const pickupId = product.pickup?.length
+      ? (selectedPickup[product.id_sesi_produk] ?? product.pickup[0].id_pickup)
+      : undefined;
+    const key = buildItemKey(product.id_sesi_produk, varianId, pickupId);
+
+    if (delta > 0 && cartSessionId !== null && cartSessionId !== session.id_sesi) {
+      setPendingSwitchEntry({
+        key,
+        id_sesi: session.id_sesi,
+        id_sesi_produk: product.id_sesi_produk,
+        id_varian: varianId,
+        id_pickup: pickupId,
+        quantity: 1,
+        product: {
+          id_sesi: session.id_sesi,
+          id_sesi_produk: product.id_sesi_produk,
+          name: product.nama_produk,
+          price: product.harga_jual,
+          nama_organisasi: session.nama_organisasi,
+          nama_spot: session.nama_spot,
+          patokan_lokasi: session.patokan_lokasi,
+          tanggal_jualan: session.tanggal_jualan,
+          jam_mulai: session.jam_mulai,
+          jam_selesai: session.jam_selesai,
+          varian: product.varian,
+          pickup: product.pickup,
+        },
+      });
+      return;
+    }
+
+    setCart((prev) => {
+      const existing = prev.find((item) => item.key === key);
+      if (!existing) {
+        if (delta <= 0 || product.kuota_sisa <= 0) return prev;
+        return [
+          ...prev,
+          {
+            key,
+            id_sesi: session.id_sesi,
+            id_sesi_produk: product.id_sesi_produk,
+            id_varian: varianId,
+            id_pickup: pickupId,
+            quantity: 1,
+            product: {
               id_sesi: session.id_sesi,
+              id_sesi_produk: product.id_sesi_produk,
+              name: product.nama_produk,
+              price: product.harga_jual,
               nama_organisasi: session.nama_organisasi,
               nama_spot: session.nama_spot,
-              kuota_sisa: item.kuota_sisa,
-              badge_kuota: (() => {
-                const ratio = item.kuota_awal ? item.kuota_sisa / item.kuota_awal : 0;
-                return item.kuota_sisa <= 0 ? "Habis" : ratio > 0.5 ? "Banyak" : ratio < 0.2 ? "Menipis" : "Sedang";
-              })(),
-              countdown: (() => {
-                const closeAt = new Date(`${session.tanggal_jualan}T${session.jam_selesai}`);
-                const remaining = closeAt.getTime() - Date.now();
-                if (remaining <= 0) return "Sesi selesai";
-                const minutes = Math.floor(remaining / 60000);
-                return `Tutup ${Math.floor(minutes / 60)}j ${minutes % 60}m lagi`;
-              })(),
+              patokan_lokasi: session.patokan_lokasi,
               tanggal_jualan: session.tanggal_jualan,
               jam_mulai: session.jam_mulai,
               jam_selesai: session.jam_selesai,
-              patokan_lokasi: session.patokan_lokasi,
-              pickup: item.pickup ?? [],
-              varian: item.varian ?? [],
-              kategori: item.kategori,
-            }) as Product,
-        ),
-      ),
-    [sessions],
-  ).filter((product) => (category === "Semua" || product.kategori === category) && (priceMin === "" || product.price >= Number(priceMin)) && (priceMax === "" || product.price <= Number(priceMax)));
+              varian: product.varian,
+              pickup: product.pickup,
+            },
+          },
+        ];
+      }
 
-  const choose = (product: Product) => {
-    if (cartItems.length && cartItems[0].product.id_sesi !== product.id_sesi) {
-      const clear = window.confirm("Keranjang hanya boleh berisi produk dari satu sesi. Kosongkan keranjang dan pindah sesi?");
-      if (!clear) return;
-      setCartItems([]);
-    }
-    setDetailReturn(view);
-    setSelected(product);
-    setQuantity(1);
-    setSelectedVariantId(product.varian?.[0]?.id_varian);
-    setView("detail");
-  };
-  const cartSubtotal = cartItems.reduce((sum, item) => sum + item.product.price * item.quantity, 0);
-  const cartTotal = cartSubtotal + 1000;
+      const nextQty = Math.min(product.kuota_sisa, existing.quantity + delta);
+      if (nextQty <= 0) {
+        return prev.filter((item) => item.key !== key);
+      }
+      return prev.map((item) => (item.key === key ? { ...item, quantity: nextQty } : item));
+    });
+  }
 
-  const handleCreateOrder = async (method: PaymentMethod, pickupByItem: Record<string, number | null>) => {
-    if (!token || !cartItems.length || !cartItems[0].product.id_sesi) {
-      setBuyerError("Produk belum terhubung ke sesi backend. Muat ulang Radar dan pilih produk dari sesi aktif.");
-      return;
-    }
-    if (cartItems.some((item) => (item.product.pickup?.length ?? 0) > 0 && pickupByItem[`${item.product.id_sesi_produk}-${item.id_varian ?? ""}`] == null)) {
-      setBuyerError("Pilih metode pickup untuk setiap item terlebih dahulu.");
-      return;
-    }
-    setBuyerLoading(true);
-    setBuyerError(null);
+  async function handlePayOrder(method: PaymentMethod, pickupMap: Record<string, number | null>) {
+    if (!token || !cart.length) return;
+    setCheckoutBusy(true);
+    setCheckoutError("");
+
     try {
-      const order = await createBuyerOrder(token, {
-        id_sesi: cartItems[0].product.id_sesi!,
-        metode_bayar: method,
-        items: cartItems.map((item) => ({
-          id_sesi_produk: item.product.id_sesi_produk!,
-          jumlah: item.quantity,
-          ...(item.id_varian !== undefined ? { id_varian: item.id_varian } : {}),
-          ...(pickupByItem[`${item.product.id_sesi_produk}-${item.id_varian ?? ""}`] != null ? { id_pickup: pickupByItem[`${item.product.id_sesi_produk}-${item.id_varian ?? ""}`]! } : {}),
-        })),
-      });
-      setCreatedOrder(order);
-      setCartItems([]);
-      await refreshBuyerData();
-      setView("ticket");
-    } catch (err) {
-      setBuyerError(err instanceof Error ? err.message : "Checkout gagal membuat pesanan.");
-    } finally {
-      setBuyerLoading(false);
-    }
-  };
+      const mergedMap = new Map<
+        string,
+        { id_sesi_produk: number; jumlah: number; id_varian?: number; id_pickup?: number }
+      >();
 
-  return (
-    <main className="min-h-screen bg-background pb-[76px] text-text-primary md:pb-28">
-      {view === "radar" && (
-        <>
-          <DeviceStatusBar />
-          <header className="mx-auto rounded-b-[28px] bg-surface px-5 pb-5 pt-3 shadow-[0_6px_10px_rgba(28,43,38,.06)] md:mt-6 md:max-w-6xl md:rounded-[28px] md:px-10 md:py-8">
-            <p className="text-sm leading-5 text-text-muted">Hai, {user?.nama ?? "Mahasiswa"} 👋</p>
-            <h1 className="mt-2 font-[Poppins] text-[28px] font-bold leading-[34px] tracking-[-.5px]">Mau nyemil apa?</h1>
-            <p className="mt-2 text-xs leading-5 text-text-muted">Jajan kecilmu, dampak besarnya.</p>
-            <button type="button" onClick={() => void refreshBuyerData()} disabled={buyerLoading} className="mt-2 text-xs font-semibold text-brand">
-              {buyerLoading ? "Memuat data..." : "Refresh Radar & pesanan"}
-            </button>
-            {buyerError && (
-              <p role="alert" className="mt-2 rounded-lg bg-red-50 p-2 text-xs text-red-700">
-                {buyerError}
-              </p>
-            )}
-            <button type="button" className="mt-4 flex min-h-10 w-full items-center rounded-xl bg-surface-low px-4 text-xs font-medium text-text-muted transition hover:bg-brand-container hover:text-brand md:max-w-xl">
-              <span aria-hidden="true" className="mr-2 text-base">
-                ⌕
+      for (const item of cart) {
+        const chosenPickup = pickupMap[item.key] ?? item.id_pickup ?? undefined;
+        const mergeKey = `${item.id_sesi_produk}:${item.id_varian ?? ""}:${chosenPickup ?? ""}`;
+        const prev = mergedMap.get(mergeKey);
+        if (prev) {
+          prev.jumlah += item.quantity;
+        } else {
+          mergedMap.set(mergeKey, {
+            id_sesi_produk: item.id_sesi_produk,
+            jumlah: item.quantity,
+            ...(item.id_varian ? { id_varian: item.id_varian } : {}),
+            ...(chosenPickup ? { id_pickup: chosenPickup } : {}),
+          });
+        }
+      }
+
+      const created = await createBuyerOrder(token, {
+        id_sesi: cart[0].id_sesi,
+        metode_bayar: method,
+        items: Array.from(mergedMap.values()),
+      });
+
+      setCart([]);
+      setSelectedSessionSummary(null);
+      setSessionDetail(null);
+      void reloadRadar();
+      void reloadOrders();
+      showToast("Pesanan berhasil dibuat! Segera selesaikan pembayaran.", "success");
+      navigate(`/pesanan/${created.id_pesanan}`);
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : "Gagal membuat pesanan.";
+      setCheckoutError(msg);
+      showToast(msg, "error");
+      if (cart[0]?.id_sesi) {
+        void loadStandDetail(cart[0].id_sesi);
+      }
+    } finally {
+      setCheckoutBusy(false);
+    }
+  }
+
+  async function confirmCancelOrder() {
+    if (!token || cancelTargetId === null) return;
+    const idPesanan = cancelTargetId;
+    setCancellingId(idPesanan);
+    setOrdersError("");
+    try {
+      await cancelBuyerOrder(token, idPesanan);
+      setCancelTargetId(null);
+      showToast(`Pesanan #${idPesanan} berhasil dibatalkan.`, "info");
+      await Promise.all([reloadOrders(), reloadRadar()]);
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : "Gagal membatalkan pesanan.";
+      setOrdersError(msg);
+      showToast(msg, "error");
+    } finally {
+      setCancellingId(null);
+    }
+  }
+
+  const activeOrders = useMemo(
+    () =>
+      orders.filter(
+        (o) =>
+          o.status_pesanan === "PENDING" ||
+          o.status_pesanan === "PAID" ||
+          o.status_pesanan === "READY_TO_PICKUP",
+      ),
+    [orders],
+  );
+
+  const historyOrders = useMemo(
+    () =>
+      orders.filter(
+        (o) => o.status_pesanan === "COMPLETED" || o.status_pesanan === "CANCELLED",
+      ),
+    [orders],
+  );
+
+  // ==========================
+  // VIEW: CHECKOUT (Buyer 4)
+  // ==========================
+  if (view === "checkout" && cart.length > 0) {
+    return (
+      <CheckoutPage
+        items={cart}
+        user={user}
+        qrisUrl={sessionDetail?.qris_url ?? selectedSessionSummary?.qris_url ?? null}
+        total={cartTotal}
+        busy={checkoutBusy}
+        error={checkoutError}
+        onBack={() => {
+          setCheckoutError("");
+          setView("stand");
+        }}
+        onPay={(method, pickupMap) => {
+          void handlePayOrder(method, pickupMap);
+        }}
+      />
+    );
+  }
+
+  // ==========================
+  // VIEW: DETAIL STAND (Buyer 3)
+  // ==========================
+  if (view === "stand" && selectedSessionSummary) {
+    const activeSession = sessionDetail ?? selectedSessionSummary;
+    const standCartItems = cart.filter((item) => item.id_sesi === activeSession.id_sesi);
+    const standCartCount = standCartItems.reduce((sum, item) => sum + item.quantity, 0);
+    const standCartTotal = standCartItems.reduce(
+      (sum, item) => sum + item.product.price * item.quantity,
+      0,
+    );
+
+    return (
+      <main className="min-h-screen bg-background pb-32 text-text-primary">
+        <div className="mx-auto max-w-[420px] px-4 pt-4">
+          <header className="flex min-h-11 items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                aria-label="Kembali ke radar jajanan"
+                onClick={() => setView("radar")}
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-border bg-surface text-brand shadow-sm transition hover:bg-surface-low focus-visible:outline-2 focus-visible:outline-brand"
+              >
+                <Icon name="arrowLeft" size={18} />
+              </button>
+              <span className="font-[Poppins] text-base font-semibold text-text-primary">
+                Detail stand
               </span>
-              Cari menu atau organisasi
-            </button>
+            </div>
+            <Badge variant="info">{activeSession.nama_fakultas}</Badge>
           </header>
 
-          <section className="mx-auto space-y-4 px-5 pb-5 pt-4 md:max-w-6xl md:space-y-6 md:px-10 md:py-8">
-            <div className="grid grid-cols-3 gap-2 md:max-w-xl">
-              {["Semua", "MAKANAN_BERAT", "SNACK", "MINUMAN", "MERCHANDISE"].map((item) => (
-                <button
-                  type="button"
-                  key={item}
-                  onClick={() => setCategory(item)}
-                  className={`min-h-10 rounded-xl px-2 text-xs font-semibold transition ${category === item ? "bg-brand-container text-brand" : "bg-surface text-text-muted hover:bg-surface-low"}`}
-                >
-                  {item === "MAKANAN_BERAT" ? "Makanan berat" : item === "SNACK" ? "Snack" : item === "MINUMAN" ? "Minuman" : item === "MERCHANDISE" ? "Merchandise" : item}
-                </button>
-              ))}
+          {/* Stand Info Hero */}
+          <section className="mt-4 rounded-[20px] border border-border bg-surface p-4 shadow-[var(--shadow-card)]">
+            <h1 className="font-[Poppins] text-2xl font-bold leading-[30px] text-brand">
+              {activeSession.nama_organisasi}
+            </h1>
+            {sessionDetail?.nama_proker ? (
+              <p className="mt-1 text-sm text-text-secondary">{sessionDetail.nama_proker}</p>
+            ) : null}
+
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-sage px-3 py-1 text-xs font-semibold text-sage-text">
+                <span className="h-2 w-2 rounded-full bg-sage-text" />
+                {activeSession.status_sesi} ·{" "}
+                {formatClosingCountdown(
+                  activeSession.tanggal_jualan,
+                  activeSession.jam_selesai,
+                  nowMs,
+                )}
+              </span>
+              <span className="text-xs font-semibold text-text-secondary">
+                {activeSession.jam_mulai.slice(0, 5)}–{activeSession.jam_selesai.slice(0, 5)} WIB
+              </span>
             </div>
 
-            <div className="grid grid-cols-2 gap-2 rounded-2xl border border-border bg-surface p-3 md:grid-cols-5">
-              <label className="text-[10px] font-semibold text-text-muted">
-                Fakultas
-                <select value={facultyFilter} onChange={(e) => setFacultyFilter(e.target.value)} className="mt-1 min-h-9 w-full rounded-lg border border-border bg-white px-2 text-xs">
-                  <option value="">Semua</option>
-                  {facultyOptions.map((f) => (
-                    <option key={f.id_fakultas} value={f.id_fakultas}>
-                      {f.nama_fakultas}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="text-[10px] font-semibold text-text-muted">
-                Spot
-                <select value={spotFilter} onChange={(e) => setSpotFilter(e.target.value)} className="mt-1 min-h-9 w-full rounded-lg border border-border bg-white px-2 text-xs">
-                  <option value="">Semua</option>
-                  {spotOptions.map((sp) => (
-                    <option key={sp.id_spot} value={sp.id_spot}>
-                      {sp.nama_spot}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="text-[10px] font-semibold text-text-muted">
-                Harga minimum
-                <input type="number" min="0" value={priceMin} onChange={(e) => setPriceMin(e.target.value)} placeholder="Rp 0" className="mt-1 min-h-9 w-full rounded-lg border border-border bg-white px-2 text-xs" />
-              </label>
-              <label className="text-[10px] font-semibold text-text-muted">
-                Harga maksimum
-                <input type="number" min="0" value={priceMax} onChange={(e) => setPriceMax(e.target.value)} placeholder="Tanpa batas" className="mt-1 min-h-9 w-full rounded-lg border border-border bg-white px-2 text-xs" />
-              </label>
-              <label className="text-[10px] font-semibold text-text-muted">
-                Urutkan
-                <select value={sort} onChange={(e) => setSort(e.target.value as "tutup" | "kuota")} className="mt-1 min-h-9 w-full rounded-lg border border-border bg-white px-2 text-xs">
-                  <option value="tutup">Tutup terdekat</option>
-                  <option value="kuota">Sisa kuota</option>
-                </select>
-              </label>
-            </div>
-            <article className="rounded-[20px] border border-border bg-brand p-4 text-white md:grid md:grid-cols-[1fr_auto] md:items-center md:gap-8 md:p-7">
-              <div>
-                <h2 className="font-[Poppins] text-sm font-semibold leading-[22px]">Jajanmu bantu mereka bergerak.</h2>
-                <p className="mt-2 text-[11px] leading-4 text-white/80">Dukung Informatics Care 2026 lewat setiap pesanan.</p>
-              </div>
-              <Button variant="secondary" className="mt-3 min-h-9 w-full text-xs md:mt-0 md:min-w-60" onClick={() => setView("stand")}>
-                Kenali BEM Fasilkom →
-              </Button>
-            </article>
-
-            <div>
-              <h2 className="font-[Poppins] text-[17px] font-semibold leading-[24px]">Lagi dekat kamu</h2>
-              <p className="mt-1.5 text-[11px] leading-4 text-text-muted">Siap diambil di sekitar UPN Veteran Jatim</p>
-              <div className="mt-3 space-y-3 md:grid md:grid-cols-2 md:gap-4 md:space-y-0 xl:grid-cols-3">
-                {visibleProducts.map((product) => (
-                  <ProductCard key={`${product.id_sesi}-${product.id_sesi_produk}`} product={product} onClick={() => choose(product)} />
-                ))}
-                {!buyerLoading && visibleProducts.length === 0 && <p className="rounded-xl bg-surface p-4 text-sm text-text-muted">Belum ada sesi atau produk yang tersedia pada Radar.</p>}
-              </div>
+            <div className="mt-3 rounded-xl bg-surface-low p-3.5 text-sm">
+              <p className="font-semibold text-text-primary">{activeSession.nama_spot}</p>
+              <p className="mt-0.5 text-xs text-text-secondary">{activeSession.patokan_lokasi}</p>
             </div>
           </section>
-        </>
-      )}
 
-      {view === "stand" && (
-        <>
-          <DeviceStatusBar />
-          <div className="mx-auto max-w-[390px] px-5 pt-3">
-            <header className="flex h-11 items-center gap-3">
-              <button type="button" onClick={() => setView("radar")} aria-label="Kembali ke Radar" className="flex h-10 w-10 items-center justify-center rounded-xl bg-surface text-lg shadow-sm">
-                ←
-              </button>
-              <h1 className="font-[Poppins] text-sm font-semibold">Detail stand</h1>
-            </header>
-
-            <section className="mt-6 rounded-[20px] bg-brand p-4 text-white">
-              <p className="text-[9px] font-semibold tracking-wide">BEM FASILKOM</p>
-              <h2 className="mt-3 font-[Poppins] text-[24px] font-bold leading-[29px] tracking-[-.4px]">
-                Jajan sambil
-                <br />
-                berbagi kebaikan.
-              </h2>
-              <p className="mt-2 text-xs leading-4 text-white/85">Informatics Care 2026</p>
-              <button type="button" onClick={() => setView("radar")} className="mt-3 rounded-full bg-[#DCF8DC] px-3 py-2 text-[9px] font-semibold text-[#1C2B27]">
-                Online Sekarang
-              </button>
-            </section>
-
-            <section className="mt-3.5 rounded-[20px] border border-border bg-surface p-4">
-              <h2 className="font-[Poppins] text-base font-semibold leading-5">BEM Fasilkom</h2>
-              <p className="mt-2.5 text-xs leading-4 text-text-muted">📍 Selasar GKB · UPN Veteran Jatim</p>
-              <div className="mt-3 flex items-center justify-between gap-3 text-[11px] leading-4 text-text-muted">
-                <span>Jam pengambilan</span>
-                <span className="font-medium text-text-primary">10.00–15.00</span>
-              </div>
-              <div className="mt-2 flex items-center justify-between gap-3 text-[11px] leading-4 text-text-muted">
-                <span>Dana terkumpul</span>
-                <span className="font-semibold text-text-primary">Rp1.248.000</span>
-              </div>
-              <p className="mt-2.5 text-[10px] leading-[15px] text-text-muted">Setiap pembelian membantu aksi sosial mahasiswa.</p>
-            </section>
-
-            <section className="mt-3.5 pb-5">
-              <h2 className="font-[Poppins] text-base font-semibold leading-6">Menu pilihanmu</h2>
-              <div className="mt-3 space-y-3">
-                {visibleProducts.map((product) => (
-                  <button
-                    type="button"
-                    key={product.name}
-                    onClick={() => choose(product)}
-                    className="flex min-h-[92px] w-full items-center gap-3 rounded-[20px] border border-border bg-surface p-3 text-left transition hover:shadow-[var(--shadow-card)]"
-                  >
-                    <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-lg ${product.tone}`}>{product.icon}</span>
-                    <span className="min-w-0 flex-1">
-                      <strong className="block font-[Poppins] text-sm font-semibold leading-5">{product.name}</strong>
-                      <span className="mt-0.5 block text-[10px] leading-4 text-text-muted">{product.detail}</span>
-                      <span className="mt-2 block text-xs font-semibold">{rupiah(product.price)}</span>
-                    </span>
-                    <span className="shrink-0 self-end pb-1 text-[9px] font-medium text-text-muted">{product.stock}</span>
-                  </button>
-                ))}
-              </div>
-            </section>
-          </div>
-        </>
-      )}
-
-      {view === "detail" && (
-        <>
-          <DeviceStatusBar />
-          <div className="mx-auto max-w-[390px] px-5 pt-3 pb-28">
-            <header className="flex h-11 items-center gap-3">
-              <button type="button" onClick={() => setView(detailReturn)} aria-label="Kembali" className="flex h-10 w-10 items-center justify-center rounded-xl bg-surface text-lg shadow-sm">
-                ←
-              </button>
-              <h1 className="font-[Poppins] text-sm font-semibold">Detail menu</h1>
-            </header>
-
-            <section className="mt-6 flex h-[152px] flex-col items-center justify-center rounded-[20px] bg-[#FFF0DD]">
-              <div className="text-[76px] leading-none">{selected.icon}</div>
-              <p className="mt-3 text-[9px] font-semibold tracking-wide text-[#5A4327]">HANGAT • FRESH SETIAP HARI</p>
-            </section>
-
-            <div className="mt-3 flex items-center gap-3">
-              <span className="rounded-full bg-[#DCF8DC] px-3 py-1.5 text-[9px] font-semibold text-[#1C2B27]">OPEN</span>
-              <span className="text-[10px] text-text-muted">Banyak &gt;50%</span>
-            </div>
-
-            <section className="mt-2">
-              <h2 className="font-[Poppins] text-[25px] font-bold leading-[31px] tracking-[-.5px]">{selected.name}</h2>
-              <p className="mt-2 font-[Poppins] text-base font-semibold">{rupiah(selected.price)} / porsi</p>
-              <p className="mt-3 text-xs leading-[18px] text-text-muted">
-                {selected.name === "Dimsum ayam"
-                  ? "4 dimsum ayam lembut dengan saus mentai gurih. Dibuat pagi ini oleh teman-teman BEM Fasilkom."
-                  : selected.name === "Rice bowl teriyaki"
-                    ? "Rice bowl dengan saus teriyaki, disiapkan oleh teman-teman BEM Fasilkom."
-                    : `${selected.name} disiapkan fresh oleh teman-teman BEM Fasilkom.`}
-              </p>
-            </section>
-
-            {selected.varian?.length ? (
-              <section className="mt-3 rounded-[20px] border border-border bg-surface p-4">
-                <h3 className="font-[Poppins] text-sm font-semibold">Pilih varian</h3>
-                <select value={selectedVariantId ?? ""} onChange={(e) => setSelectedVariantId(e.target.value ? Number(e.target.value) : undefined)} className="mt-2 min-h-10 w-full rounded-lg border border-border bg-white px-3 text-xs">
-                  {selected.varian.map((v) => (
-                    <option key={v.id_varian} value={v.id_varian}>
-                      {v.nama_varian}
-                    </option>
-                  ))}
-                </select>
-              </section>
-            ) : null}
-            <section className="mt-3 rounded-[20px] border border-border bg-surface p-4">
-              <h3 className="font-[Poppins] text-sm font-semibold">Ambil hari ini</h3>
-              <p className="mt-2 text-xs leading-4 text-text-muted">
-                {selected.nama_spot ?? "Lokasi pickup"} · {selected.detail.split(" · ").at(-1) ?? "Jam sesi"}
-              </p>
-              <p className="mt-2 text-[10px] leading-4 text-text-muted">
-                Kuota tersisa: {selected.kuota_sisa ?? "—"} · {selected.badge_kuota ?? "Status kuota"}
-              </p>
-            </section>
-          </div>
-
-          <div className="fixed bottom-0 left-1/2 z-50 w-full max-w-[390px] -translate-x-1/2 border-t border-border/60 bg-background px-5 py-4">
-            <Button
-              fullWidth
-              className="min-h-11"
-              onClick={() => {
-                const existing = cartItems.find((item) => item.product.id_sesi_produk === selected.id_sesi_produk && item.id_varian === selectedVariantId);
-                const cap = selected.kuota_sisa ?? 9999;
-                setCartItems(
-                  existing
-                    ? cartItems.map((item) => (item === existing ? { ...item, quantity: Math.min(cap, item.quantity + quantity) } : item))
-                    : [...cartItems, { product: selected, quantity: Math.min(cap, quantity), ...(selectedVariantId !== undefined ? { id_varian: selectedVariantId } : {}) }],
-                );
-                setView("cart");
-              }}
+          {cartSessionId !== null && cartSessionId !== activeSession.id_sesi ? (
+            <div
+              role="status"
+              className="mt-3 rounded-[16px] bg-mustard-container p-3.5 text-sm text-mustard-text"
             >
-              Tambah {quantity} · {rupiah(selected.price * quantity)}
-            </Button>
-          </div>
-        </>
-      )}
-
-      {view === "cart" && (
-        <>
-          <DeviceStatusBar />
-          <div className="mx-auto max-w-[390px] px-5 pt-3 pb-28">
-            <header className="flex h-11 items-center gap-3">
-              <button type="button" onClick={() => setView("detail")} aria-label="Kembali" className="flex h-10 w-10 items-center justify-center rounded-xl bg-surface text-lg shadow-sm">
-                ←
-              </button>
-              <h1 className="font-[Poppins] text-sm font-semibold">Keranjangmu</h1>
-            </header>
-
-            <div className="mt-6 flex items-center justify-between">
-              <h2 className="font-[Poppins] text-sm font-semibold">Sedikit jajan, banyak arti.</h2>
-              <span className="flex h-6 min-w-6 items-center justify-center rounded-full bg-[#C85A32] px-1.5 text-[10px] font-semibold text-white">{cartItems.reduce((n, item) => n + item.quantity, 0)}</span>
+              Keranjangmu saat ini berisi pesanan dari stand lain. Menambah menu di sini akan
+              mengganti keranjang sebelumnya.
             </div>
-            <section className="mt-3 rounded-[20px] border border-border bg-surface p-4">
-              <h3 className="font-[Poppins] text-sm font-semibold">{cartItems[0]?.product.nama_organisasi ?? "Organisasi"}</h3>
-              {cartItems.map((item, idx) => (
-                <article key={`${item.product.id_sesi_produk}-${item.id_varian ?? ""}`} className="mt-3 rounded-[18px] border border-border bg-white p-3">
-                  <div className="flex items-start gap-3">
-                    <span className={`flex h-10 w-10 items-center justify-center rounded-2xl text-lg ${item.product.tone}`}>{item.product.icon}</span>
-                    <div className="min-w-0 flex-1">
-                      <h4 className="font-[Poppins] text-sm font-semibold">{item.product.name}</h4>
-                      <p className="text-[10px] text-text-muted">
-                        {item.quantity} porsi · {item.product.nama_spot} · {item.product.jam_mulai?.slice(0, 5)}–{item.product.jam_selesai?.slice(0, 5)}
-                      </p>
+          ) : null}
+
+          {detailError ? (
+            <div
+              role="alert"
+              className="mt-3 flex items-center justify-between gap-3 rounded-[16px] border border-terracotta/30 bg-terracotta-container p-3.5 text-sm text-terracotta-text"
+            >
+              <span>{detailError}</span>
+              <button
+                type="button"
+                onClick={() => void loadStandDetail(activeSession.id_sesi)}
+                className="font-semibold underline"
+              >
+                Coba lagi
+              </button>
+            </div>
+          ) : null}
+
+          <div className="mt-5 flex items-center justify-between">
+            <h2 className="font-[Poppins] text-base font-semibold">
+              Daftar menu ({activeSession.produk.length})
+            </h2>
+            {detailLoading ? (
+              <span className="text-xs text-text-secondary">Memuat varian &amp; pickup…</span>
+            ) : null}
+          </div>
+
+          <div className="mt-3 space-y-3.5">
+            {activeSession.produk.map((product) => {
+              const currentVarian = product.varian?.length
+                ? (selectedVarian[product.id_sesi_produk] ?? product.varian[0].id_varian)
+                : undefined;
+              const currentPickup = product.pickup?.length
+                ? (selectedPickup[product.id_sesi_produk] ?? product.pickup[0].id_pickup)
+                : undefined;
+              const currentKey = buildItemKey(
+                product.id_sesi_produk,
+                currentVarian,
+                currentPickup,
+              );
+              const currentQty =
+                cart.find((item) => item.key === currentKey)?.quantity ?? 0;
+              const totalProductQty = cart
+                .filter((item) => item.id_sesi_produk === product.id_sesi_produk)
+                .reduce((sum, item) => sum + item.quantity, 0);
+
+              const poStatus = isPreOrderWindowOpen(product, nowMs);
+              const soldOut = product.kuota_sisa <= 0 || product.status_stok === "HABIS";
+              const canOrder = !soldOut && poStatus.open && !detailLoading;
+
+              return (
+                <article
+                  key={product.id_sesi_produk}
+                  className="rounded-[20px] border border-border bg-surface p-4 shadow-[var(--shadow-card)]"
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex min-w-0 items-start gap-3">
+                      <ProductThumb src={product.foto_url} alt={product.nama_produk} size="lg" expandable />
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="rounded-full bg-surface-low px-2.5 py-0.5 text-xs font-medium text-text-secondary">
+                            {CATEGORY_LABELS[product.kategori] ?? product.kategori}
+                          </span>
+                          {product.tipe_penjualan === "PRE_ORDER" ? (
+                            <span className="rounded-full bg-mustard-container px-2.5 py-0.5 text-xs font-semibold text-mustard-text">
+                              Pre-Order{poStatus.note ? ` · ${poStatus.note}` : ""}
+                            </span>
+                          ) : null}
+                        </div>
+                        <h3 className="mt-2 font-[Poppins] text-base font-semibold leading-6 text-text-primary">
+                          {product.nama_produk}
+                        </h3>
+                        <p className="mt-0.5 text-sm font-bold text-brand">
+                          {rupiah(product.harga_jual)}
+                        </p>
+                      </div>
                     </div>
+
+                    <Badge
+                      variant={quotaBadgeVariant(product.badge_kuota, product.kuota_sisa)}
+                      title={`Sisa ${product.kuota_sisa} (${product.badge_kuota})`}
+                      aria-label={`Sisa ${product.kuota_sisa}`}
+                      className="shrink-0 tabular-nums"
+                    >
+                      {product.kuota_sisa}
+                    </Badge>
                   </div>
-                  <div className="mt-2 flex items-center justify-between text-xs font-semibold">
-                    <span>{rupiah(item.product.price * item.quantity)}</span>
-                    <div className="flex items-center gap-2">
+
+                  {/* Variant Pills (>= 44px touch height) */}
+                  {product.varian && product.varian.length > 0 ? (
+                    <div className="mt-3.5">
+                      <p className="text-xs font-semibold text-text-secondary">Pilih varian</p>
+                      <div className="mt-2 flex flex-wrap gap-2">
+                        {product.varian.map((v) => {
+                          const isSelected = currentVarian === v.id_varian;
+                          return (
+                            <button
+                              key={v.id_varian}
+                              type="button"
+                              onClick={() =>
+                                setSelectedVarian((prev) => ({
+                                  ...prev,
+                                  [product.id_sesi_produk]: v.id_varian,
+                                }))
+                              }
+                              className={`min-h-11 rounded-full border px-4 text-sm font-medium transition focus-visible:outline-2 focus-visible:outline-brand ${
+                                isSelected
+                                  ? "border-brand bg-brand text-white"
+                                  : "border-border bg-background text-text-primary hover:bg-surface-low"
+                              }`}
+                            >
+                              {v.nama_varian}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  ) : null}
+
+                  {/* Pickup Method Chips (>= 44px touch height) */}
+                  {product.pickup && product.pickup.length > 0 ? (
+                    <div className="mt-3.5">
+                      <p className="text-xs font-semibold text-text-secondary">
+                        Metode pengambilan
+                      </p>
+                      <div className="mt-2 flex flex-wrap gap-2">
+                        {product.pickup.map((p) => {
+                          const isSelected = currentPickup === p.id_pickup;
+                          return (
+                            <button
+                              key={p.id_pickup}
+                              type="button"
+                              onClick={() =>
+                                setSelectedPickup((prev) => ({
+                                  ...prev,
+                                  [product.id_sesi_produk]: p.id_pickup,
+                                }))
+                              }
+                              className={`min-h-11 rounded-xl border px-3.5 text-sm font-medium transition focus-visible:outline-2 focus-visible:outline-brand ${
+                                isSelected
+                                  ? "border-brand bg-brand-container font-semibold text-brand"
+                                  : "border-border bg-background text-text-secondary hover:bg-surface-low"
+                              }`}
+                            >
+                              {p.metode_pickup}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  ) : null}
+
+                  {/* Quantity Stepper (44px × 44px buttons) */}
+                  <div className="mt-4 flex items-center justify-between border-t border-border/70 pt-3">
+                    <div className="text-xs text-text-secondary">
+                      {!poStatus.open ? (
+                        <span className="font-semibold text-terracotta-text">
+                          {poStatus.note ?? "Di luar jam pre-order"}
+                        </span>
+                      ) : soldOut ? (
+                        <span className="font-semibold text-terracotta-text">Stok habis</span>
+                      ) : totalProductQty > currentQty ? (
+                        <span>Total di keranjang: {totalProductQty}</span>
+                      ) : (
+                        <span>Atur jumlah</span>
+                      )}
+                    </div>
+
+                    <div className="flex items-center gap-2.5">
                       <button
                         type="button"
-                        aria-label="Kurangi jumlah"
-                        onClick={() => setCartItems(cartItems.flatMap((entry, i) => (i !== idx ? [entry] : entry.quantity > 1 ? [{ ...entry, quantity: entry.quantity - 1 }] : [])))}
-                        className="rounded-md border px-2 py-1"
+                        aria-label={`Kurangi ${product.nama_produk}`}
+                        disabled={currentQty <= 0}
+                        onClick={() => updateProductQuantity(activeSession, product, -1)}
+                        className="flex h-11 w-11 items-center justify-center rounded-xl border border-border bg-surface text-base font-bold text-text-primary transition hover:bg-surface-low disabled:opacity-40"
                       >
                         −
                       </button>
-                      <span>{item.quantity}</span>
+                      <span
+                        aria-live="polite"
+                        className="min-w-7 text-center font-[Poppins] text-base font-semibold text-text-primary"
+                      >
+                        {currentQty}
+                      </span>
                       <button
                         type="button"
-                        aria-label="Tambah jumlah"
-                        disabled={item.quantity >= (item.product.kuota_sisa ?? 9999)}
-                        onClick={() => setCartItems(cartItems.map((entry, i) => (i === idx ? { ...entry, quantity: entry.quantity + 1 } : entry)))}
-                        className="rounded-md border px-2 py-1 disabled:opacity-40"
+                        aria-label={`Tambah ${product.nama_produk}`}
+                        disabled={!canOrder || currentQty >= product.kuota_sisa}
+                        onClick={() => updateProductQuantity(activeSession, product, 1)}
+                        className="flex h-11 w-11 items-center justify-center rounded-xl bg-brand text-base font-bold text-white transition hover:bg-brand/90 disabled:opacity-40"
                       >
                         +
                       </button>
-                      <button type="button" onClick={() => setCartItems(cartItems.filter((_, i) => i !== idx))} className="ml-1 text-red-600">
-                        Hapus
-                      </button>
                     </div>
                   </div>
                 </article>
-              ))}
-              <button type="button" onClick={() => setView("radar")} className="mt-4 flex w-full justify-center py-1 text-xs font-semibold">
-                + Cari menu lain di Radar
-              </button>
-            </section>
-            {cartItems[0] && (
-              <section className="mt-3 rounded-[20px] bg-[#D5E6E0] p-4">
-                <h3 className="font-[Poppins] text-sm font-semibold">Ambil sendiri</h3>
-                <p className="mt-2 text-xs text-[#52625D]">
-                  {cartItems[0].product.nama_spot} · {cartItems[0].product.tanggal_jualan} · {cartItems[0].product.jam_mulai?.slice(0, 5)}–{cartItems[0].product.jam_selesai?.slice(0, 5)}
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Sticky Checkout Bar */}
+        {standCartCount > 0 ? (
+          <div className="fixed bottom-0 left-1/2 z-40 w-full max-w-[420px] -translate-x-1/2 border-t border-border bg-surface/95 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-lg backdrop-blur">
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <p className="text-xs font-medium text-text-secondary">
+                  {standCartCount} item dipilih
                 </p>
-              </section>
-            )}
-            <section className="mt-3 rounded-[20px] border border-border bg-surface p-4">
-              <div className="flex justify-between text-xs text-text-muted">
-                <span>Subtotal menu</span>
-                <span className="font-medium text-text-primary">{rupiah(cartSubtotal)}</span>
+                <p className="font-[Poppins] text-base font-bold text-brand">
+                  {rupiah(standCartTotal)}
+                </p>
               </div>
-              <div className="mt-3 flex justify-between text-xs text-text-muted">
-                <span>Biaya layanan</span>
-                <span className="font-medium text-text-primary">Rp1.000</span>
-              </div>
-              <hr className="my-3 border-border" />
-              <div className="flex justify-between text-xs font-semibold">
-                <span>Total pembayaran</span>
-                <span>{rupiah(cartTotal)}</span>
-              </div>
-            </section>
+              <Button
+                size="lg"
+                className="min-h-12 px-5 text-sm"
+                onClick={() => {
+                  setCheckoutError("");
+                  setView("checkout");
+                }}
+              >
+                <span>Lanjut Checkout</span>
+                <Icon name="arrowRight" size={16} />
+              </Button>
+            </div>
           </div>
+        ) : null}
 
-          <div className="fixed bottom-0 left-1/2 z-50 w-full max-w-[390px] -translate-x-1/2 border-t border-border/60 bg-background px-5 py-4">
-            <Button fullWidth className="min-h-11" disabled={!cartItems.length} onClick={() => setView("checkout")}>
-              Lanjut checkout · {rupiah(cartTotal)}
+        <ConfirmDialog
+          open={pendingSwitchEntry !== null}
+          title="Ganti stand di keranjang?"
+          description="Keranjangmu masih berisi pesanan dari stand lain. Kosongkan keranjang sebelumnya dan pesan dari stand ini?"
+          confirmLabel="Ya, ganti stand"
+          cancelLabel="Batal"
+          onCancel={() => setPendingSwitchEntry(null)}
+          onConfirm={() => {
+            if (pendingSwitchEntry) {
+              setCart([pendingSwitchEntry]);
+              showToast("Keranjang diperbarui untuk stand ini.", "info");
+            }
+            setPendingSwitchEntry(null);
+          }}
+        />
+      </main>
+    );
+  }
+
+  // ==========================
+  // VIEW: PESANAN SAYA (Buyer 6)
+  // ==========================
+  if (view === "orders") {
+    const displayedOrders = orderTab === "active" ? activeOrders : historyOrders;
+
+    return (
+      <main className="min-h-screen bg-background pb-24 text-text-primary">
+        <div className="mx-auto max-w-[420px] px-4 pt-5">
+          <header className="flex items-start justify-between gap-3">
+            <div>
+              <h1 className="font-[Poppins] text-2xl font-bold leading-[30px] text-text-primary">
+                Pesanan saya
+              </h1>
+              <p className="mt-1 text-sm text-text-secondary">
+                Pantau pembayaran &amp; kode pengambilan stand
+              </p>
+            </div>
+            <Button
+              variant="outline"
+              size="sm"
+              aria-label="Muat ulang pesanan"
+              title="Muat ulang"
+              className="w-9 px-0"
+              onClick={() => {
+                setOrdersLoading(true);
+                void reloadOrders();
+              }}
+              disabled={ordersLoading}
+            >
+              <Icon name="refresh" size={15} className={ordersLoading ? "animate-spin" : ""} />
             </Button>
+          </header>
+
+          {/* Subtabs: Aktif vs Riwayat (44px touch height) */}
+          <div className="mt-4 grid grid-cols-2 gap-1.5 rounded-[14px] bg-surface-low p-1">
+            <button
+              type="button"
+              onClick={() => setOrderTab("active")}
+              className={`min-h-11 rounded-[10px] px-3 text-sm font-semibold transition ${
+                orderTab === "active"
+                  ? "bg-surface text-brand shadow-sm"
+                  : "text-text-secondary hover:text-text-primary"
+              }`}
+            >
+              Aktif ({activeOrders.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setOrderTab("history")}
+              className={`min-h-11 rounded-[10px] px-3 text-sm font-semibold transition ${
+                orderTab === "history"
+                  ? "bg-surface text-brand shadow-sm"
+                  : "text-text-secondary hover:text-text-primary"
+              }`}
+            >
+              Riwayat ({historyOrders.length})
+            </button>
           </div>
-        </>
-      )}
 
-      {view === "checkout" && <CheckoutPage items={cartItems} user={user} total={cartTotal} onBack={() => setView("cart")} onPay={(method, pickupMap) => void handleCreateOrder(method, pickupMap)} />}
-
-      {view === "ticket" && (
-        <section className="mx-auto max-w-3xl p-5 text-center md:pt-10">
-          <h1 className="font-[Poppins] text-2xl font-semibold">Kode pengambilan</h1>
-          <article className="mt-5 rounded-[20px] bg-surface p-5">
-            <Badge variant={createdOrder?.status_pesanan === "PAID" ? "success" : "warning"}>{createdOrder?.status_pesanan ?? "PENDING"}</Badge>
-            <p className="mt-6 text-sm text-text-muted">Tunjukkan kode ini ke panitia</p>
-            <p className="mt-2 font-mono text-4xl font-bold tracking-[.12em]">{createdOrder?.kode_pengambilan ?? "—"}</p>
-            <p className="mt-6 text-sm">
-              {cartItems.length ? `${cartItems.length} item` : "Pesanan"} · Pesanan #{createdOrder?.id_pesanan ?? "—"}
-            </p>
-          </article>
-          <Button fullWidth className="mt-5" onClick={() => setView("orders")}>
-            Lihat pesanan saya
-          </Button>
-        </section>
-      )}
-
-      {view === "orders" && (
-        <>
-          <DeviceStatusBar />
-          <div className="mx-auto max-w-[390px] px-5 pt-3 pb-24">
-            <header className="flex h-11 items-center gap-3">
-              <button type="button" onClick={() => setView("radar")} aria-label="Kembali ke radar" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-lg shadow-sm">
-                ←
-              </button>
-              <h1 className="font-[Poppins] text-sm font-semibold">Pesanan saya</h1>
-            </header>
-
-            <p className="mt-5 text-xs leading-5 text-[#52625D]">Kebaikanmu tercatat di sini.</p>
-
-            <div className="mt-3 grid grid-cols-2 gap-2">
-              <button type="button" onClick={() => setOrdersTab("latest")} className={`min-h-9 rounded-xl px-3 text-[11px] font-semibold ${ordersTab === "latest" ? "bg-[#D5E6E0] text-[#1C2B27]" : "bg-white text-[#1C2B27]"}`}>
-                Pesanan terbaru
-              </button>
-              <button type="button" onClick={() => setOrdersTab("completed")} className={`min-h-9 rounded-xl px-3 text-[11px] font-semibold ${ordersTab === "completed" ? "bg-[#D5E6E0] text-[#1C2B27]" : "bg-white text-[#1C2B27]"}`}>
-                Selesai
+          {ordersError ? (
+            <div
+              role="alert"
+              className="mt-4 flex items-center justify-between gap-2 rounded-[14px] border border-terracotta/30 bg-terracotta-container px-3.5 py-3 text-sm font-medium text-terracotta-text"
+            >
+              <span>{ordersError}</span>
+              <button
+                type="button"
+                aria-label="Tutup pesan error"
+                onClick={() => setOrdersError("")}
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg hover:bg-black/5"
+              >
+                <Icon name="close" size={16} />
               </button>
             </div>
+          ) : null}
 
-            {buyerError && (
-              <p role="alert" className="mt-3 rounded-lg bg-red-50 p-3 text-xs text-red-700">
-                {buyerError}
-              </p>
-            )}
-            {(ordersTab === "latest" ? buyerOrders.filter((order) => !["COMPLETED", "CANCELLED"].includes(order.status_pesanan)) : buyerOrders.filter((order) => order.status_pesanan === "COMPLETED")).map((order) => (
-              <article key={order.id_pesanan} className="mt-3 rounded-[20px] border border-[#E5E2DD] bg-white p-4">
-                <div className="flex items-center justify-between gap-2">
-                  <p className="text-xs font-semibold">Pesanan #{order.id_pesanan}</p>
-                  <Badge variant={order.status_pesanan === "COMPLETED" ? "success" : order.status_pesanan === "CANCELLED" ? "danger" : "warning"}>{order.status_pesanan}</Badge>
-                </div>
-                <p className="mt-2 text-xs text-[#52625D]">
-                  {new Date(order.waktu_pesan).toLocaleString("id-ID")} · {order.metode_bayar}
+          <div className="mt-4 space-y-3.5">
+            {ordersLoading && orders.length === 0 ? (
+              <div className="rounded-[20px] border border-border bg-surface p-6 text-center text-sm text-text-secondary">
+                Memuat daftar pesanan…
+              </div>
+            ) : displayedOrders.length === 0 ? (
+              <div className="rounded-[20px] border border-border bg-surface p-6 text-center">
+                <p className="font-[Poppins] text-base font-semibold text-text-primary">
+                  {orderTab === "active" ? "Belum ada pesanan aktif" : "Belum ada riwayat pesanan"}
                 </p>
-                <div className="mt-3 flex items-center justify-between text-xs font-semibold">
-                  <span>Total pembayaran</span>
-                  <span>{rupiah(order.total_bayar)}</span>
-                </div>
-                <p className="mt-2 font-mono text-lg font-bold tracking-wider">Kode pickup: {order.kode_pengambilan}</p>
-                <Button fullWidth variant="secondary" className="mt-3 min-h-9" onClick={() => void handleOpenOrderDetail(order.id_pesanan)}>
-                  Buka halaman detail pesanan
-                </Button>
-                {order.status_pesanan === "PENDING" && (
+                <p className="mt-1.5 text-sm text-text-secondary">
+                  {orderTab === "active"
+                    ? "Temukan jajanan danusan yang sedang buka di Radar Jajanan."
+                    : "Pesanan yang selesai atau dibatalkan akan muncul di sini."}
+                </p>
+                {orderTab === "active" ? (
                   <Button
-                    fullWidth
-                    variant="secondary"
-                    className="mt-3 min-h-9"
-                    onClick={async () => {
-                      if (!token) return;
-                      try {
-                        await cancelBuyerOrder(token, order.id_pesanan);
-                        await refreshBuyerData();
-                      } catch (err) {
-                        setBuyerError(err instanceof Error ? err.message : "Pembatalan gagal.");
-                      }
-                    }}
+                    size="md"
+                    className="mt-4"
+                    onClick={() => switchMainTab("radar")}
                   >
-                    Batalkan pesanan
+                    Jelajahi Radar Jajanan
                   </Button>
-                )}
-              </article>
-            ))}
-            {!buyerLoading && (ordersTab === "latest" ? buyerOrders.filter((order) => !["COMPLETED", "CANCELLED"].includes(order.status_pesanan)) : buyerOrders.filter((order) => order.status_pesanan === "COMPLETED")).length === 0 && (
-              <article className="mt-3 rounded-[20px] border border-[#E5E2DD] bg-white p-4">
-                <p className="text-center text-xs leading-5 text-[#52625D]">Tidak ada pesanan pada kategori ini.</p>
-              </article>
+                ) : null}
+              </div>
+            ) : (
+              displayedOrders.map((order) => {
+                const statusMeta = ORDER_STATUS_META[order.status_pesanan];
+                const expiryText =
+                  order.status_pesanan === "PENDING"
+                    ? formatExpiryCountdown(order.kedaluwarsa_pada, nowMs)
+                    : null;
+
+                return (
+                  <article
+                    key={order.id_pesanan}
+                    className="rounded-[20px] border border-border bg-surface p-4 shadow-[var(--shadow-card)]"
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div>
+                        <p className="text-xs font-medium text-text-secondary">
+                          Pesanan #{order.id_pesanan} · {formatOrderTimestamp(order.waktu_pesan)}
+                        </p>
+                        <p className="mt-1 font-mono text-xl font-bold tracking-[2px] text-brand">
+                          {order.kode_pengambilan}
+                        </p>
+                      </div>
+                      <Badge
+                        variant={
+                          order.status_pesanan === "PENDING" && order.buyer_konfirmasi_bayar_pada
+                            ? "info"
+                            : statusMeta.variant
+                        }
+                      >
+                        {order.status_pesanan === "PENDING" && order.buyer_konfirmasi_bayar_pada
+                          ? "Menunggu Konfirmasi"
+                          : statusMeta.label}
+                      </Badge>
+                    </div>
+
+                    {expiryText ? (
+                      <div className="mt-3 flex items-center gap-2 rounded-xl bg-mustard-container px-3 py-2.5 text-xs font-semibold text-mustard-text">
+                        <Icon name="clock" size={16} />
+                        <span>{expiryText}</span>
+                      </div>
+                    ) : null}
+
+                    <div className="mt-3 flex items-center justify-between border-t border-border/70 pt-3">
+                      <span className="text-sm text-text-secondary">
+                        {order.metode_bayar === "CASH_COD" ? "Cash / COD" : "QRIS"}
+                      </span>
+                      <span className="font-[Poppins] text-base font-bold text-text-primary">
+                        {rupiah(order.total_bayar)}
+                      </span>
+                    </div>
+
+                    <div className="mt-3.5 flex flex-wrap gap-2">
+                      <Button
+                        size="md"
+                        variant={order.status_pesanan === "READY_TO_PICKUP" ? "primary" : "secondary"}
+                        className="flex-1"
+                        onClick={() => navigate(`/pesanan/${order.id_pesanan}`)}
+                      >
+                        {order.status_pesanan === "READY_TO_PICKUP"
+                          ? "Tampilkan kode"
+                          : "Lihat detail"}
+                      </Button>
+                      {order.status_pesanan === "PENDING" ? (
+                        <Button
+                          size="md"
+                          variant="danger"
+                          disabled={cancellingId === order.id_pesanan}
+                          onClick={() => setCancelTargetId(order.id_pesanan)}
+                        >
+                          {cancellingId === order.id_pesanan ? "Membatalkan…" : "Batalkan"}
+                        </Button>
+                      ) : null}
+                    </div>
+                  </article>
+                );
+              })
             )}
+          </div>
+        </div>
 
-            <section className="mt-3 rounded-[20px] bg-[#D5E6E0] p-4">
-              <h2 className="font-[Poppins] text-base font-semibold">Jajanmu punya dampak.</h2>
-              <p className="mt-2 text-xs leading-[17px] text-[#52625D]">Pesanan ini mendukung Informatics Care 2026. Satu langkah kecil untuk kampus yang lebih peduli.</p>
-            </section>
+        <ConfirmDialog
+          open={cancelTargetId !== null}
+          title={`Batalkan pesanan #${cancelTargetId ?? ""}?`}
+          description="Kuota produk akan langsung dikembalikan ke stand."
+          confirmLabel="Ya, batalkan"
+          cancelLabel="Kembali"
+          variant="danger"
+          busy={cancellingId !== null}
+          onCancel={() => setCancelTargetId(null)}
+          onConfirm={() => {
+            void confirmCancelOrder();
+          }}
+        />
 
-            <button type="button" onClick={() => setView("radar")} className="mt-3 flex min-h-9 w-full items-center justify-center rounded-xl bg-white text-xs font-semibold text-[#1C2B27]">
-              Cari jajanan lagi
+        <BuyerNav
+          active="orders"
+          activeOrderCount={activeOrders.length}
+          onSelectTab={(tab) => {
+            if (tab === "radar" || tab === "orders") switchMainTab(tab);
+          }}
+        />
+      </main>
+    );
+  }
+
+  // ==========================
+  // VIEW: RADAR JAJANAN (Buyer 2)
+  // ==========================
+  return (
+    <main className="min-h-screen bg-background pb-24 text-text-primary">
+      <div className="mx-auto max-w-[420px] px-4 pt-5">
+        {/* Top Greeting & Hero Title matching Figma Buyer 2 */}
+        <header className="flex items-start justify-between gap-3">
+          <div>
+            <p className="text-sm text-text-secondary">Hai, {firstName}</p>
+            <h1 className="mt-0.5 font-[Poppins] text-[30px] font-bold leading-[38px] tracking-[-0.25px] text-brand">
+              Mau nyemil apa?
+            </h1>
+          </div>
+
+          <div className="flex shrink-0 items-center gap-2 pt-1">
+            {user?.role === "SELLER" ? (
+              <Button size="sm" variant="secondary" onClick={() => navigate("/seller")}>
+                <Icon name="store" size={16} />
+                <span>Seller</span>
+              </Button>
+            ) : null}
+            {cartCount > 0 && selectedSessionSummary ? (
+              <Button size="sm" variant="primary" onClick={() => openStand(selectedSessionSummary)}>
+                Keranjang ({cartCount})
+              </Button>
+            ) : null}
+          </div>
+        </header>
+
+        {/* Search & Filter Row (48px height, 15px input text to avoid iOS zoom) */}
+        <div className="mt-4 flex items-center gap-2">
+          <div className="relative flex-1">
+            <Icon
+              name="search"
+              size={18}
+              className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-text-secondary"
+            />
+            <input
+              type="search"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Cari jajanan, spot, atau HMJ/BEM…"
+              aria-label="Cari jajanan, spot, atau organisasi"
+              className="min-h-12 w-full rounded-[14px] border border-border bg-surface pl-10 pr-10 text-[15px] text-text-primary placeholder:text-text-secondary/75 outline-none focus:border-brand focus:ring-2 focus:ring-brand-container"
+            />
+            {searchQuery ? (
+              <button
+                type="button"
+                aria-label="Hapus pencarian"
+                onClick={() => setSearchQuery("")}
+                className="absolute right-0.5 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full text-text-secondary hover:bg-surface-low"
+              >
+                <Icon name="close" size={16} />
+              </button>
+            ) : null}
+          </div>
+
+          <button
+            type="button"
+            aria-expanded={showFilters}
+            aria-label="Filter dan urutkan"
+            onClick={() => setShowFilters((prev) => !prev)}
+            className={`relative flex h-12 min-w-12 items-center justify-center gap-1.5 rounded-[14px] border px-3 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-brand ${
+              showFilters || activeFilterCount > 0
+                ? "border-brand bg-brand-container text-brand"
+                : "border-border bg-surface text-text-primary hover:bg-surface-low"
+            }`}
+          >
+            <Icon name="sliders" size={18} />
+            {activeFilterCount > 0 ? (
+              <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-brand px-1 text-xs font-bold text-white">
+                {activeFilterCount}
+              </span>
+            ) : null}
+          </button>
+        </div>
+
+        {/* Collapsible Filter Panel */}
+        {showFilters ? (
+          <section
+            aria-label="Filter dan urutkan radar"
+            className="mt-3 rounded-[20px] border border-border bg-surface p-4 shadow-[var(--shadow-card)]"
+          >
+            <div className="grid gap-3">
+              <label className="block">
+                <span className="mb-1 block text-xs font-semibold text-text-secondary">
+                  Fakultas
+                </span>
+                <select
+                  value={fakultasId}
+                  onChange={(e) => setFakultasId(e.target.value)}
+                  className="min-h-11 w-full rounded-[12px] border border-border bg-background px-3 text-sm font-medium text-text-primary outline-none focus:border-brand"
+                >
+                  <option value="">Semua fakultas</option>
+                  {fakultasOptions.map((opt) => (
+                    <option key={opt.id} value={opt.id}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <label className="block">
+                <span className="mb-1 block text-xs font-semibold text-text-secondary">
+                  Spot Lokasi
+                </span>
+                <select
+                  value={spotId}
+                  onChange={(e) => setSpotId(e.target.value)}
+                  className="min-h-11 w-full rounded-[12px] border border-border bg-background px-3 text-sm font-medium text-text-primary outline-none focus:border-brand"
+                >
+                  <option value="">Semua spot</option>
+                  {spotOptions.map((opt) => (
+                    <option key={opt.id} value={opt.id}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <div className="grid grid-cols-2 gap-2.5">
+                <label className="block">
+                  <span className="mb-1 block text-xs font-semibold text-text-secondary">
+                    Harga Min (Rp)
+                  </span>
+                  <input
+                    type="number"
+                    min={0}
+                    step={1000}
+                    value={hargaMin}
+                    onChange={(e) => setHargaMin(e.target.value)}
+                    placeholder="5000"
+                    className="min-h-11 w-full rounded-[12px] border border-border bg-background px-3 text-sm text-text-primary outline-none focus:border-brand"
+                  />
+                </label>
+
+                <label className="block">
+                  <span className="mb-1 block text-xs font-semibold text-text-secondary">
+                    Harga Max (Rp)
+                  </span>
+                  <input
+                    type="number"
+                    min={0}
+                    step={1000}
+                    value={hargaMax}
+                    onChange={(e) => setHargaMax(e.target.value)}
+                    placeholder="25000"
+                    className="min-h-11 w-full rounded-[12px] border border-border bg-background px-3 text-sm text-text-primary outline-none focus:border-brand"
+                  />
+                </label>
+              </div>
+            </div>
+
+            <div className="mt-3 flex items-end gap-2.5">
+              <label className="flex-1">
+                <span className="mb-1 block text-xs font-semibold text-text-secondary">
+                  Urutkan
+                </span>
+                <select
+                  value={sortBy}
+                  onChange={(e) => setSortBy(e.target.value === "kuota" ? "kuota" : "tutup")}
+                  className="min-h-11 w-full rounded-[12px] border border-border bg-background px-3 text-sm font-medium text-text-primary outline-none focus:border-brand"
+                >
+                  <option value="tutup">Segera tutup</option>
+                  <option value="kuota">Kuota terbanyak</option>
+                </select>
+              </label>
+
+              <Button
+                size="md"
+                variant="outline"
+                onClick={() => {
+                  setFakultasId("");
+                  setSpotId("");
+                  setHargaMin("");
+                  setHargaMax("");
+                  setSortBy("tutup");
+                }}
+              >
+                Reset
+              </Button>
+            </div>
+          </section>
+        ) : null}
+
+        {/* Category Chips (min-h-11 = 44px touch height) */}
+        <div
+          role="tablist"
+          aria-label="Filter kategori jajanan"
+          className="mt-3.5 flex gap-2 overflow-x-auto pb-1"
+        >
+          {CATEGORY_TABS.map((cat) => {
+            const selected = selectedCategory === cat.value;
+            return (
+              <button
+                key={cat.label}
+                type="button"
+                role="tab"
+                aria-selected={selected}
+                onClick={() => setSelectedCategory(cat.value)}
+                className={`min-h-11 shrink-0 rounded-[12px] px-4 text-xs font-semibold tracking-[0.2px] transition focus-visible:outline-2 focus-visible:outline-brand ${
+                  selected
+                    ? "bg-brand text-white"
+                    : "border border-border bg-surface text-text-secondary hover:bg-surface-low hover:text-text-primary"
+                }`}
+              >
+                {cat.label}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Live Status Strip */}
+        <div className="mt-3 flex items-center justify-between gap-2 rounded-xl bg-sage px-3 py-2 text-xs font-semibold text-brand">
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-2 w-2 rounded-full bg-brand" />
+            OPEN · {filteredSessions.length} stand · Live 10 dtk
+          </span>
+          <button
+            type="button"
+            aria-label="Muat ulang radar"
+            title="Muat ulang"
+            onClick={() => {
+              setRadarLoading(true);
+              void reloadRadar();
+            }}
+            disabled={radarLoading}
+            className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-brand transition hover:bg-black/5 focus-visible:outline-2 focus-visible:outline-brand disabled:opacity-50"
+          >
+            <Icon name="refresh" size={16} className={radarLoading ? "animate-spin" : ""} />
+          </button>
+        </div>
+
+        <h2 className="mt-5 font-[Poppins] text-[20px] font-semibold leading-[26px] text-text-primary">
+          Sedang buka hari ini
+        </h2>
+
+        {radarError ? (
+          <div
+            role="alert"
+            className="mt-3 flex items-center justify-between gap-2 rounded-[16px] border border-terracotta/30 bg-terracotta-container p-3.5 text-sm text-terracotta-text"
+          >
+            <span>{radarError}</span>
+            <button
+              type="button"
+              onClick={() => {
+                setRadarLoading(true);
+                void reloadRadar();
+              }}
+              className="font-semibold underline"
+            >
+              Coba lagi
             </button>
           </div>
-        </>
-      )}
+        ) : null}
 
-      {(view === "favorites" || view === "account") && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-[#1C2B27]/35 px-5 py-6">
-          <section
-            role="dialog"
-            aria-modal="true"
-            aria-label={view === "favorites" ? "Favoritmu" : view === "account" ? "Akun" : "Riwayat pesanan"}
-            className="relative w-full max-w-[350px] max-h-[calc(100dvh-48px)] overflow-y-auto rounded-[24px] bg-white p-6 text-[#1C2B27] shadow-[0_20px_60px_rgba(28,43,38,.18)]"
-          >
-            <button type="button" onClick={() => setView("radar")} className="mx-auto flex min-h-8 items-center justify-center text-xs font-semibold">
-              Tutup ×
-            </button>
+        {/* Stand Cards List */}
+        <div className="mt-3.5 space-y-4">
+          {radarLoading && sessions.length === 0 ? (
+            <div className="rounded-[20px] border border-border bg-surface p-6 text-center text-sm text-text-secondary">
+              Memuat stand jajanan hari ini…
+            </div>
+          ) : filteredSessions.length === 0 ? (
+            <div className="rounded-[20px] border border-border bg-surface p-6 text-center">
+              <p className="font-[Poppins] text-base font-semibold text-text-primary">
+                Belum ada stand yang sesuai
+              </p>
+              <p className="mt-1.5 text-sm text-text-secondary">
+                Coba ubah kata kunci pencarian atau reset filter kategori dan fakultas.
+              </p>
+              {searchQuery || selectedCategory || activeFilterCount > 0 ? (
+                <Button
+                  size="md"
+                  variant="secondary"
+                  className="mt-4"
+                  onClick={() => {
+                    setSearchQuery("");
+                    setSelectedCategory("");
+                    setFakultasId("");
+                    setSpotId("");
+                    setHargaMin("");
+                    setHargaMax("");
+                    setSortBy("tutup");
+                  }}
+                >
+                  Tampilkan semua stand
+                </Button>
+              ) : null}
+            </div>
+          ) : (
+            filteredSessions.map((session) => {
+              const visibleProducts = session.produk.slice(0, 4);
+              const extraCount = session.produk.length - visibleProducts.length;
 
-            {view === "favorites" && (
-              <>
-                <h1 className="mt-3 font-[Poppins] text-[20px] font-semibold leading-7">Favoritmu</h1>
-                <p className="mt-2 text-xs leading-[18px] text-[#52625D]">Simpan rasa favorit, dukung organisasi pilihan.</p>
-                <article className="mt-4 rounded-[20px] border border-[#E5E2DD] bg-white p-3.5">
-                  <div className="flex items-start gap-3">
-                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#FFF0DD] text-xl">🥟</span>
-                    <div className="min-w-0 flex-1">
-                      <h2 className="font-[Poppins] text-sm font-semibold leading-5">Dimsum ayam</h2>
-                      <p className="mt-0.5 text-[10px] leading-4 text-[#52625D]">BEM Fasilkom · 4 pcs</p>
+              return (
+                <article
+                  key={session.id_sesi}
+                  className="rounded-[20px] border border-border bg-surface p-4 shadow-[var(--shadow-card)] transition hover:border-brand/35"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <Badge variant="info">{session.nama_fakultas}</Badge>
+                        <span className="text-xs font-semibold text-mustard-text">
+                          {formatClosingCountdown(
+                            session.tanggal_jualan,
+                            session.jam_selesai,
+                            nowMs,
+                          )}
+                        </span>
+                      </div>
+                      <h3 className="mt-2 font-[Poppins] text-base font-bold leading-6 text-text-primary">
+                        {session.nama_organisasi}
+                      </h3>
+                      <p className="mt-0.5 text-xs text-text-secondary">
+                        {session.nama_spot} · {session.patokan_lokasi}
+                      </p>
+                    </div>
+
+                    <div className="shrink-0 text-right">
+                      <span className="rounded-lg bg-surface-low px-2.5 py-1 text-xs font-semibold text-text-primary">
+                        {session.total_kuota_sisa} porsi
+                      </span>
+                      <p className="mt-1 text-xs text-text-secondary">
+                        {session.jam_mulai.slice(0, 5)}–{session.jam_selesai.slice(0, 5)}
+                      </p>
                     </div>
                   </div>
-                  <div className="mt-2 flex items-center justify-between gap-2 text-xs font-semibold">
-                    <span>Rp12.000</span>
-                    <span className="text-[9px] font-medium text-[#52625D]">OPEN · 32 porsi</span>
-                  </div>
+
+                  {/* Product Preview List */}
+                  <ul className="mt-3 divide-y divide-border/70 rounded-xl bg-background px-3.5">
+                    {visibleProducts.map((product) => {
+                      const poInfo = isPreOrderWindowOpen(product, nowMs);
+                      return (
+                        <li
+                          key={product.id_sesi_produk}
+                          className="flex items-center justify-between gap-2.5 py-3"
+                        >
+                          <div className="flex min-w-0 items-center gap-2.5">
+                            <ProductThumb src={product.foto_url} alt={product.nama_produk} size="sm" expandable />
+                            <div className="min-w-0">
+                              <p className="line-clamp-2 text-sm font-semibold leading-snug text-text-primary">
+                                {product.nama_produk}
+                              </p>
+                              <p className="mt-0.5 text-sm font-semibold text-brand">
+                                {rupiah(product.harga_jual)}
+                                {product.tipe_penjualan === "PRE_ORDER" ? (
+                                  <span className="ml-1.5 text-xs font-medium text-text-secondary">
+                                    · {poInfo.note ?? "Pre-Order"}
+                                  </span>
+                                ) : null}
+                              </p>
+                            </div>
+                          </div>
+                          <Badge
+                            variant={quotaBadgeVariant(product.badge_kuota, product.kuota_sisa)}
+                            title={`Sisa ${product.kuota_sisa} (${product.badge_kuota})`}
+                            aria-label={`Sisa ${product.kuota_sisa}`}
+                            className="shrink-0 tabular-nums"
+                          >
+                            {product.kuota_sisa}
+                          </Badge>
+                        </li>
+                      );
+                    })}
+                  </ul>
+
+                  {extraCount > 0 ? (
+                    <p className="mt-2 text-center text-xs font-medium text-text-secondary">
+                      +{extraCount} menu lainnya di stand ini
+                    </p>
+                  ) : null}
+
+                  <Button
+                    fullWidth
+                    size="md"
+                    variant="secondary"
+                    className="mt-3"
+                    onClick={() => openStand(session)}
+                  >
+                    <span>Buka Stand &amp; Pesan</span>
+                    <Icon name="arrowRight" size={16} />
+                  </Button>
                 </article>
-                <Button fullWidth className="mt-4 min-h-9 text-xs" onClick={() => setView("radar")}>
-                  Lihat menu favorit
-                </Button>
-              </>
-            )}
-
-            {view === "account" && (
-              <>
-                <h1 className="mt-4 font-[Poppins] text-[20px] font-semibold leading-7">Hai, {user?.nama ?? "Mahasiswa"}</h1>
-                <p className="mt-2 text-xs leading-5 text-[#52625D]">{user?.nim ?? "NIM"} · UPN Veteran Jatim</p>
-                <Button fullWidth className="mt-3 min-h-9 text-xs" onClick={() => setView("radar")}>
-                  Lanjut sebagai pembeli
-                </Button>
-                <Button fullWidth variant="secondary" className="mt-3 min-h-9 text-xs" onClick={() => navigate("/profil")}>
-                  Profil saya
-                </Button>
-                <Button fullWidth variant="secondary" className="mt-3 min-h-9 text-xs" onClick={() => navigate("/ajukan-seller")}>
-                  Ajukan jadi seller
-                </Button>
-                <Button fullWidth variant="secondary" className="mt-3 min-h-9 text-xs" onClick={() => navigate("/seller")}>
-                  Portal panitia
-                </Button>
-                <Button fullWidth variant="secondary" className="mt-3 min-h-9 text-xs" onClick={() => navigate("/admin/olap")}>
-                  Portal admin
-                </Button>
-                <div className="mt-4 rounded-xl bg-[#D5E6E0] p-3 text-[10px] leading-[15px] text-[#52625D]">Perpindahan peran tersedia untuk menjelajahi prototipe. Akses nyata mengikuti izin akun.</div>
-                <button type="button" onClick={handleLogout} className="mt-4 flex min-h-9 w-full items-center justify-center text-xs font-semibold">
-                  Keluar akun
-                </button>
-              </>
-            )}
-          </section>
+              );
+            })
+          )}
         </div>
-      )}
+      </div>
 
-
-      {view !== "detail" && view !== "cart" && view !== "checkout" && view !== "favorites" && view !== "account" && view !== "orders" && <MobileNav active={view} navigate={setView} />}
+      <BuyerNav
+        active="radar"
+        activeOrderCount={activeOrders.length}
+        onSelectTab={(tab) => {
+          if (tab === "radar" || tab === "orders") switchMainTab(tab);
+        }}
+      />
     </main>
   );
 }

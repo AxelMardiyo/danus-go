@@ -1,3 +1,5 @@
+import { readJsonError, safeFetch } from "./apiClient";
+
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8000/api/v1";
 
 export type PaymentMethod = "QRIS" | "CASH_COD";
@@ -11,10 +13,13 @@ export interface RadarProduct {
   kategori: string;
   harga_jual: number;
   tipe_penjualan: "READY_STOCK" | "PRE_ORDER";
+  foto_url?: string | null;
   kuota_awal: number;
   kuota_sisa: number;
   status_stok: string;
   badge_kuota: string;
+  buka_pesan_pada?: string | null;
+  tutup_pesan_pada?: string | null;
   varian?: {
     id_varian: number;
     nama_varian: string;
@@ -29,6 +34,7 @@ export interface RadarSession {
   id_sesi: number;
   id_organisasi: number;
   nama_organisasi: string;
+  qris_url?: string | null;
   id_spot: number;
   nama_spot: string;
   patokan_lokasi: string;
@@ -42,6 +48,11 @@ export interface RadarSession {
   produk: RadarProduct[];
 }
 
+export interface RadarSessionDetail extends Omit<RadarSession, "total_kuota_sisa"> {
+  nama_proker?: string | null;
+  total_kuota_sisa?: number;
+}
+
 export interface BuyerOrder {
   id_pesanan: number;
   id_sesi: number;
@@ -51,6 +62,7 @@ export interface BuyerOrder {
   kode_pengambilan: string;
   kedaluwarsa_pada: string | null;
   total_bayar: number;
+  buyer_konfirmasi_bayar_pada?: string | null;
   dibayar_pada?: string | null;
   siap_pada?: string | null;
   selesai_pada?: string | null;
@@ -70,6 +82,7 @@ export interface BuyerOrderDetailItem {
   harga_modal_satuan: number;
   subtotal: number;
   nama_produk: string;
+  foto_url?: string | null;
   nama_varian: string | null;
   metode_pickup: string | null;
 }
@@ -81,6 +94,8 @@ export interface BuyerOrderDetailItem {
 export interface BuyerOrderDetail extends BuyerOrder {
   id_mahasiswa: number;
   nama_organisasi: string;
+  qris_url?: string | null;
+  rekening_tujuan?: string | null;
   nama_spot: string;
   patokan_lokasi: string;
   tanggal_jualan: string;
@@ -109,18 +124,16 @@ async function request<T>(path: string, token: string, init: RequestInit = {}): 
     headers.set("Content-Type", "application/json");
   }
 
-  const response = await fetch(`${API_BASE_URL}${path}`, {
+  const response = await safeFetch(`${API_BASE_URL}${path}`, {
     ...init,
     headers,
   });
 
-  const body = await response.json().catch(() => null);
-
   if (!response.ok) {
-    throw new Error(body?.error?.message ?? `Request gagal (${response.status})`);
+    throw new Error(await readJsonError(response, "Request gagal"));
   }
 
-  return body as T;
+  return (await response.json()) as T;
 }
 
 export function getRadar(
@@ -145,6 +158,13 @@ export function getRadar(
   });
 
   return request<Paginated<RadarSession>>(`/radar${query.size ? `?${query}` : ""}`, token);
+}
+
+/**
+ * Mengambil detail lengkap satu sesi jualan beserta varian dan metode pickup produk.
+ */
+export function getRadarSessionDetail(token: string, idSesi: number) {
+  return request<RadarSessionDetail>(`/sesi/${idSesi}`, token);
 }
 
 export function getBuyerOrders(
@@ -197,6 +217,16 @@ export function cancelBuyerOrder(token: string, idPesanan: number) {
     id_pesanan: number;
     status_pesanan: BuyerOrderStatus;
   }>(`/pesanan/${idPesanan}/batal`, token, {
+    method: "POST",
+  });
+}
+
+export function confirmBuyerQrisPayment(token: string, idPesanan: number) {
+  return request<{
+    id_pesanan: number;
+    status_pesanan: BuyerOrderStatus;
+    buyer_konfirmasi_bayar_pada: string;
+  }>(`/pesanan/${idPesanan}/konfirmasi-bayar`, token, {
     method: "POST",
   });
 }

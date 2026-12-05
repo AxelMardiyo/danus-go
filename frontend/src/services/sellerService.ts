@@ -11,6 +11,7 @@ export interface SellerOrder {
   metode_bayar: string;
   kode_pengambilan: string;
   kedaluwarsa_pada: string | null;
+  buyer_konfirmasi_bayar_pada?: string | null;
   id_sesi: number;
   nama_buyer: string;
   nim: string;
@@ -122,10 +123,11 @@ export interface SellerProductVariant { id_varian: number; nama_varian: string }
 export interface SellerProductPickup { id_pickup: number; metode_pickup: string }
 export interface SellerProduct {
   id_produk: number; nama_produk: string; kategori: ProductCategory; harga_modal: number; harga_jual: number;
-  tipe_penjualan: ProductType; varian?: SellerProductVariant[]; pickup?: SellerProductPickup[];
+  tipe_penjualan: ProductType; foto_url?: string | null; varian?: SellerProductVariant[]; pickup?: SellerProductPickup[];
 }
 export interface SellerProductPayload {
   nama_produk: string; kategori: ProductCategory; harga_modal: number; harga_jual: number; tipe_penjualan: ProductType;
+  foto_url?: string | null;
 }
 export interface SellerSessionProduct {
   id_sesi_produk: number; id_produk: number; nama_produk?: string; kuota_awal: number; kuota_sisa: number;
@@ -143,15 +145,40 @@ export interface SellerSessionPayload {
   id_spot: number; tanggal_jualan: string; jam_mulai: string; jam_selesai: string; items: SellerSessionItemPayload[];
 }
 export interface SellerSessionUpdatePayload {
-  jam_mulai?: string; jam_selesai?: string; tambah_kuota?: { id_sesi_produk: number; jumlah: number }[];
+  jam_mulai?: string; jam_selesai?: string; tambah_kuota?: { id_sesi_produk: number; tambahan: number }[];
 }
 export interface SellerCashRow {
-  tanggal?: string; nama_produk?: string; nama_sesi?: string; jumlah_item?: number; omzet: number; modal: number; laba: number;
+  tanggal?: string;
+  id_produk?: number;
+  nama_produk?: string;
+  id_sesi?: number;
+  tanggal_jualan?: string;
+  jam_mulai?: string;
+  jam_selesai?: string;
+  nama_sesi?: string;
+  jumlah_item?: number;
+  kuantitas?: number;
+  jumlah_transaksi?: number;
+  omzet: number;
+  modal: number;
+  laba: number;
 }
 export interface SellerCashFilter { dari: string; sampai: string; group: "hari" | "produk" | "sesi" }
 
 export async function getSellerProducts(accessToken: string, organisasiId: number, page = 1, limit = 50): Promise<PaginatedResponse<SellerProduct>> {
-  return sellerRequest<PaginatedResponse<SellerProduct>>(`/seller/produk?page=${page}&limit=${limit}`, accessToken, organisasiId);
+  const result = await sellerRequest<PaginatedResponse<SellerProduct> | SellerProduct[]>(
+    `/seller/produk?page=${page}&limit=${limit}`,
+    accessToken,
+    organisasiId,
+  );
+  if (Array.isArray(result)) {
+    return { data: result, page, total: result.length };
+  }
+  return {
+    data: Array.isArray(result?.data) ? result.data : [],
+    page: result?.page ?? page,
+    total: result?.total ?? 0,
+  };
 }
 export async function createSellerProduct(accessToken: string, organisasiId: number, payload: SellerProductPayload): Promise<SellerProduct> {
   const result = await sellerRequest<{ data?: SellerProduct } | SellerProduct>(`/seller/produk`, accessToken, organisasiId, { method: "POST", body: JSON.stringify(payload) });
@@ -159,6 +186,24 @@ export async function createSellerProduct(accessToken: string, organisasiId: num
 }
 export async function updateSellerProduct(accessToken: string, organisasiId: number, idProduk: number, payload: Partial<SellerProductPayload>) {
   return sellerRequest(`/seller/produk/${idProduk}`, accessToken, organisasiId, { method: "PATCH", body: JSON.stringify(payload) });
+}
+export async function uploadSellerProductPhoto(accessToken: string, organisasiId: number, file: File): Promise<{ foto_url: string }> {
+  const form = new FormData();
+  form.append("file", file);
+  const response = await fetch(`${API_BASE_URL}/seller/produk/upload-foto`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+      Accept: "application/json",
+      "X-Organisasi-Id": String(organisasiId),
+    },
+    body: form,
+  });
+  const result = await response.json().catch(() => null);
+  if (!response.ok) {
+    throw new Error(result?.error?.message ?? `Upload foto gagal: ${response.status}`);
+  }
+  return result as { foto_url: string };
 }
 export async function addProductVariant(accessToken: string, organisasiId: number, idProduk: number, namaVarian: string) {
   return sellerRequest(`/seller/produk/${idProduk}/varian`, accessToken, organisasiId, { method: "POST", body: JSON.stringify({ nama_varian: namaVarian }) });
@@ -190,13 +235,25 @@ export async function closeSellerSession(accessToken: string, organisasiId: numb
 export async function deleteSellerSession(accessToken: string, organisasiId: number, idSesi: number) {
   return sellerRequest(`/seller/sesi/${idSesi}`, accessToken, organisasiId, { method: "DELETE" });
 }
-export async function getSellerCash(accessToken: string, organisasiId: number, filter: SellerCashFilter): Promise<{ data: SellerCashRow[] }> {
-  const query = new URLSearchParams({ dari: filter.dari, sampai: filter.sampai, group: filter.group });
-  return sellerRequest<{ data: SellerCashRow[] }>(`/seller/kas?${query.toString()}`, accessToken, organisasiId);
+function buildCashQuery(filter: SellerCashFilter): string {
+  const query = new URLSearchParams({ group: filter.group });
+  if (filter.dari.trim()) {
+    query.set("dari", filter.dari.trim());
+  }
+  if (filter.sampai.trim()) {
+    query.set("sampai", filter.sampai.trim());
+  }
+  return query.toString();
+}
+export async function getSellerCash(accessToken: string, organisasiId: number, filter: SellerCashFilter): Promise<{ data: SellerCashRow[]; dari?: string; sampai?: string; ringkasan?: { omzet: number; modal: number; laba: number } }> {
+  return sellerRequest<{ data: SellerCashRow[]; dari?: string; sampai?: string; ringkasan?: { omzet: number; modal: number; laba: number } }>(
+    `/seller/kas?${buildCashQuery(filter)}`,
+    accessToken,
+    organisasiId,
+  );
 }
 export async function exportSellerCashCsv(accessToken: string, organisasiId: number, filter: SellerCashFilter): Promise<Blob> {
-  const query = new URLSearchParams({ dari: filter.dari, sampai: filter.sampai, group: filter.group });
-  const response = await fetch(`${API_BASE_URL}/seller/kas/export.csv?${query.toString()}`, {
+  const response = await fetch(`${API_BASE_URL}/seller/kas/export.csv?${buildCashQuery(filter)}`, {
     headers: { Authorization: `Bearer ${accessToken}`, Accept: "text/csv", "X-Organisasi-Id": String(organisasiId) },
   });
   if (!response.ok) {
@@ -204,4 +261,25 @@ export async function exportSellerCashCsv(accessToken: string, organisasiId: num
     throw new Error(result?.error?.message ?? `Ekspor kas gagal: ${response.status}`);
   }
   return response.blob();
+}
+export async function uploadSellerQris(accessToken: string, organisasiId: number, file: File): Promise<{ id_organisasi: number; qris_url: string }> {
+  const form = new FormData();
+  form.append("file", file);
+  const response = await fetch(`${API_BASE_URL}/seller/organisasi/qris`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+      Accept: "application/json",
+      "X-Organisasi-Id": String(organisasiId),
+    },
+    body: form,
+  });
+  const result = await response.json().catch(() => null);
+  if (!response.ok) {
+    throw new Error(result?.error?.message ?? `Upload QRIS gagal: ${response.status}`);
+  }
+  return result as { id_organisasi: number; qris_url: string };
+}
+export async function removeSellerQris(accessToken: string, organisasiId: number): Promise<{ id_organisasi: number; qris_url: null }> {
+  return sellerRequest<{ id_organisasi: number; qris_url: null }>(`/seller/organisasi/qris`, accessToken, organisasiId, { method: "DELETE" });
 }

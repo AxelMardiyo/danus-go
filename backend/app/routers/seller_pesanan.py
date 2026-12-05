@@ -83,7 +83,7 @@ def antrean_pesanan(
     rows = fetch_all(
         f"""
         SELECT p.id_pesanan, p.waktu_pesan, p.status_pesanan, p.metode_bayar,
-               p.kode_pengambilan, p.kedaluwarsa_pada, p.id_sesi,
+               p.kode_pengambilan, p.kedaluwarsa_pada, p.buyer_konfirmasi_bayar_pada, p.id_sesi,
                u.nama AS nama_buyer, u.nim,
                s.tanggal_jualan, s.jam_mulai, s.jam_selesai,
                COALESCE(v.total_bayar, 0) AS total_bayar,

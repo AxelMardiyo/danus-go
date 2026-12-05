@@ -72,6 +72,7 @@ class ProdukCreate(BaseModel):
     harga_modal: float = Field(gt=0)
     harga_jual: float = Field(gt=0)
     tipe_penjualan: TipePenjualan
+    foto_url: str | None = Field(default=None, max_length=500)
     varian: list[str] = Field(default_factory=list)
     pickup: list[str] = Field(default_factory=list)
 
@@ -82,6 +83,7 @@ class ProdukUpdate(BaseModel):
     harga_modal: float | None = Field(default=None, gt=0)
     harga_jual: float | None = Field(default=None, gt=0)
     tipe_penjualan: TipePenjualan | None = None
+    foto_url: str | None = Field(default=None, max_length=500)
 
 
 class VarianCreate(BaseModel):

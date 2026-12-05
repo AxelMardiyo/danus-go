@@ -1,9 +1,51 @@
+# Environment & secrets
 .env
+.env.local
+.env.*.local
+backend/.env
+frontend/.env
+frontend/.env.local
+
+# Python / Backend
 __pycache__/
-*.pyc
+*.py[cod]
 .venv/
+venv/
+uploads/
+backend/uploads/
+
+# Node / Frontend
 node_modules/
 dist/
 .next/
+/package-lock.json
+
+# IDE & OS
+.vscode/
+.idea/
 .DS_Store
-docs/hasil/*.mp4
+Thumbs.db
+*.log
+
+# Laporan, presentasi, HKI & aset dokumen
+reports/
+projects/
+docs/hki-diagrams/
+docs/hki-screens/
+docs/hki-screens-opt/
+docs/hasil/
+*.docx
+*.pptx
+*.pdf
+
+# Pengujian & benchmark
+backend/scripts/
+.pytest_cache/
+coverage/
+htmlcov/
+
+# Tooling AI, skills & data lokal
+.agents/
+skills/
+data/
+danus-db/

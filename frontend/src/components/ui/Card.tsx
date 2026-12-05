@@ -15,7 +15,7 @@ const paddingStyles = {
 
 function Card({ children, padding = "md", shadow = true, className = "", ...props }: CardProps) {
   return (
-    <div className={["rounded-xl border border-border bg-surface", paddingStyles[padding], shadow ? "shadow-[var(--shadow-card)]" : "", className].join(" ")} {...props}>
+    <div className={["rounded-[20px] border border-border bg-surface", paddingStyles[padding], shadow ? "shadow-[var(--shadow-card)]" : "", className].join(" ")} {...props}>
       {children}
     </div>
   );

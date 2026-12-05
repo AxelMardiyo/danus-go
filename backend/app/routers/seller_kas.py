@@ -4,12 +4,13 @@ from __future__ import annotations
 
 from datetime import date, timedelta
 
-from fastapi import APIRouter, Depends, Query, Response
+from fastapi import APIRouter, Depends, File, Query, Response, UploadFile, status
 
-from ..db import fetch_all, fetch_one
+from ..config import settings
+from ..db import fetch_all, fetch_one, transaction
 from ..deps import seller_context
 from ..errors import validation_error
-from ..utils import to_csv
+from ..utils import save_uploaded_image, to_csv
 
 router = APIRouter(prefix="/seller", tags=["Seller - Kas"])
 
@@ -178,3 +179,38 @@ def rekomendasi_kuota(
             "catatan": "Belum ada penjualan COMPLETED pada 4 minggu terakhir",
         }
     return {"id_produk": id_produk, **rows[0]}
+
+
+@router.post("/organisasi/qris", status_code=status.HTTP_201_CREATED)
+async def upload_qris_organisasi(
+    file: UploadFile = File(...),
+    ctx: dict = Depends(seller_context),
+):
+    raw = await file.read(settings.max_upload_bytes + 1)
+    qris_url = save_uploaded_image(raw, "qris", settings.upload_dir, settings.max_upload_bytes)
+    with transaction() as conn:
+        row = conn.execute(
+            """
+            UPDATE organisasi_danus
+               SET qris_url = %s
+             WHERE id_organisasi = %s
+            RETURNING id_organisasi, qris_url
+            """,
+            (qris_url, ctx["id_organisasi"]),
+        ).fetchone()
+    return row
+
+
+@router.delete("/organisasi/qris")
+def hapus_qris_organisasi(ctx: dict = Depends(seller_context)):
+    with transaction() as conn:
+        row = conn.execute(
+            """
+            UPDATE organisasi_danus
+               SET qris_url = NULL
+             WHERE id_organisasi = %s
+            RETURNING id_organisasi, qris_url
+            """,
+            (ctx["id_organisasi"],),
+        ).fetchone()
+    return row

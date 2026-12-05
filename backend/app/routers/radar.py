@@ -39,7 +39,7 @@ def radar(
     page, limit = parse_pagination(page, limit)
 
     sql = """
-        SELECT s.id_sesi, s.id_organisasi, o.nama_organisasi,
+        SELECT s.id_sesi, s.id_organisasi, o.nama_organisasi, o.qris_url,
                s.id_spot, sp.nama_spot, sp.patokan_lokasi,
                f.id_fakultas, f.nama_fakultas,
                s.tanggal_jualan, s.jam_mulai, s.jam_selesai, s.status_sesi
@@ -79,7 +79,7 @@ def radar(
     sesi_ids = [s["id_sesi"] for s in sessions]
     produk_sql = """
         SELECT x.id_sesi, x.id_sesi_produk, x.id_produk, p.nama_produk, p.kategori,
-               p.harga_jual, p.tipe_penjualan, x.kuota_awal, x.kuota_sisa,
+               p.harga_jual, p.tipe_penjualan, p.foto_url, x.kuota_awal, x.kuota_sisa,
                x.status_stok, x.buka_pesan_pada, x.tutup_pesan_pada
           FROM sesi_produk x
           JOIN produk_danus p ON p.id_produk = x.id_produk
@@ -124,7 +124,7 @@ def radar(
 def detail_sesi(id_sesi: int, _user: dict = Depends(require_buyer_or_seller)):
     sesi = fetch_one(
         """
-        SELECT s.id_sesi, s.id_organisasi, o.nama_organisasi, o.nama_proker,
+        SELECT s.id_sesi, s.id_organisasi, o.nama_organisasi, o.nama_proker, o.qris_url,
                s.id_spot, sp.nama_spot, sp.patokan_lokasi,
                f.id_fakultas, f.nama_fakultas,
                s.tanggal_jualan, s.jam_mulai, s.jam_selesai, s.status_sesi
@@ -142,7 +142,7 @@ def detail_sesi(id_sesi: int, _user: dict = Depends(require_buyer_or_seller)):
     produk = fetch_all(
         """
         SELECT x.id_sesi_produk, x.id_produk, p.nama_produk, p.kategori,
-               p.harga_jual, p.tipe_penjualan, x.kuota_awal, x.kuota_sisa,
+               p.harga_jual, p.tipe_penjualan, p.foto_url, x.kuota_awal, x.kuota_sisa,
                x.status_stok, x.buka_pesan_pada, x.tutup_pesan_pada
           FROM sesi_produk x
           JOIN produk_danus p ON p.id_produk = x.id_produk

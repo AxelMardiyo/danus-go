@@ -39,6 +39,20 @@ class Settings:
     scheduler_enabled: bool
     scheduler_interval: int
     app_name: str
+    upload_dir: str
+    max_upload_bytes: int
+    cors_origins: tuple[str, ...]
+    supabase_url: str
+    supabase_service_key: str
+    supabase_storage_bucket: str
+
+
+def _env_list(name: str, default: tuple[str, ...]) -> tuple[str, ...]:
+    raw = os.getenv(name)
+    if raw is None or not raw.strip():
+        return default
+    items = tuple(part.strip() for part in raw.split(",") if part.strip())
+    return items or default
 
 
 settings = Settings(
@@ -55,4 +69,10 @@ settings = Settings(
     scheduler_enabled=_env_bool("SCHEDULER_ENABLED", True),
     scheduler_interval=_env_int("SCHEDULER_INTERVAL", 60),
     app_name=os.getenv("APP_NAME", "DanusGo API"),
+    upload_dir=os.getenv("UPLOAD_DIR", os.path.abspath("uploads")),
+    max_upload_bytes=_env_int("MAX_UPLOAD_BYTES", 5 * 1024 * 1024),
+    cors_origins=_env_list("CORS_ORIGINS", ("*",)),
+    supabase_url=os.getenv("SUPABASE_URL", "").strip().rstrip("/"),
+    supabase_service_key=os.getenv("SUPABASE_SERVICE_KEY", "").strip(),
+    supabase_storage_bucket=os.getenv("SUPABASE_STORAGE_BUCKET", "danusgo-uploads").strip() or "danusgo-uploads",
 )

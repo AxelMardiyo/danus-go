@@ -112,7 +112,7 @@ Respons `200`: data pengguna terbaru. Error `400` bila tidak ada field yang diub
 
 ## 3. Master (read-only)
 
-Semua butuh login. Respons berupa array JSON.
+`GET /master/fakultas` dan `GET /master/prodi` bersifat publik (dipakai formulir registrasi); `/spot` dan `/organisasi` butuh login. Respons berupa array JSON.
 
 | Endpoint | Filter opsional | Kolom |
 | --- | --- | --- |
