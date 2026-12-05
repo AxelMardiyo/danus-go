@@ -29,10 +29,11 @@ pool = ConnectionPool(
     kwargs={
         "row_factory": dict_row,
         "prepare_threshold": None,
+        "connect_timeout": 5,
     },
     configure=_configure_connection,
     open=False,
-    timeout=15,
+    timeout=10,
 )
 
 
@@ -42,7 +43,7 @@ _pool_open = False
 def open_pool() -> None:
     global _pool_open
     if not _pool_open:
-        pool.open(wait=True, timeout=30)
+        pool.open(wait=not settings.is_vercel, timeout=10)
         _pool_open = True
 
 

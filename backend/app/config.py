@@ -46,6 +46,7 @@ class Settings:
     supabase_service_key: str
     supabase_storage_bucket: str
     cron_secret: str
+    is_vercel: bool
 
 
 def _env_list(name: str, default: tuple[str, ...]) -> tuple[str, ...]:
@@ -79,4 +80,5 @@ settings = Settings(
     supabase_service_key=os.getenv("SUPABASE_SERVICE_KEY", "").strip(),
     supabase_storage_bucket=os.getenv("SUPABASE_STORAGE_BUCKET", "danusgo-uploads").strip() or "danusgo-uploads",
     cron_secret=os.getenv("CRON_SECRET", "").strip(),
+    is_vercel=_IS_VERCEL,
 )
