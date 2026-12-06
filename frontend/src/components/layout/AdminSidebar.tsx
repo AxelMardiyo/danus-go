@@ -53,9 +53,11 @@ export default function AdminSidebar({
             <p className="mt-1 text-xs font-semibold uppercase tracking-wider text-text-muted">Admin Control Center</p>
           </div>
           {collapsed ? (
-            <span className="hidden h-9 w-9 items-center justify-center rounded-xl bg-brand font-[Poppins] text-base font-bold text-white md:flex">
-              D
-            </span>
+            <img
+              src="/logo-icon.png"
+              alt="DanusGo"
+              className="hidden h-9 w-9 object-contain md:block"
+            />
           ) : null}
           {onToggleCollapse ? (
             <button

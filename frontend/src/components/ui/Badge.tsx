@@ -17,7 +17,7 @@ const variantStyles: Record<BadgeVariant, string> = {
 
 function Badge({ variant = "neutral", children, className = "", ...props }: BadgeProps) {
   return (
-    <span className={["inline-flex items-center justify-center", "rounded-full px-3 py-1", "text-xs font-semibold leading-5", "whitespace-nowrap", variantStyles[variant], className].join(" ")} {...props}>
+    <span className={["inline-flex items-center justify-center", "rounded-full px-2.5 py-0.5", "text-[11px] font-semibold leading-4", "whitespace-nowrap", variantStyles[variant], className].join(" ")} {...props}>
       {children}
     </span>
   );

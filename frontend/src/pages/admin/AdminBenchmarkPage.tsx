@@ -144,7 +144,7 @@ export default function AdminBenchmarkPage() {
           </Button>
         </div>
         {error && (
-          <p role="alert" className="mt-4 rounded-[12px] bg-terracotta-container p-3 text-sm font-medium text-terracotta-text">
+          <p role="alert" className="mt-3 rounded-xl bg-terracotta-container px-3 py-2 text-xs font-medium text-terracotta-text sm:text-sm">
             {error}
           </p>
         )}
@@ -268,7 +268,7 @@ export default function AdminBenchmarkPage() {
           </div>
 
           {copiedMode && (
-            <p role="status" className="rounded-[12px] bg-sage p-3 text-xs font-semibold text-brand">
+            <p role="status" className="rounded-xl bg-sage px-3 py-2 text-xs font-semibold text-brand">
               Query plan tersalin ke clipboard.
             </p>
           )}

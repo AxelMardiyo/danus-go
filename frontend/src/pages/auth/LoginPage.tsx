@@ -19,7 +19,7 @@ const inputClass =
   "h-12 w-full rounded-[12px] border border-border bg-background/70 px-3.5 text-base text-text-primary placeholder:text-text-secondary/60 outline-none transition focus:border-brand focus:bg-surface focus:ring-2 focus:ring-brand-container disabled:opacity-55 md:text-sm";
 
 export default function LoginPage() {
-  const { login, isLoading } = useAuth();
+  const { login } = useAuth();
   const { showToast } = useToast();
   const navigate = useNavigate();
 
@@ -36,6 +36,7 @@ export default function LoginPage() {
   const [programs, setPrograms] = useState<StudyProgram[]>([]);
   const [loadingMasters, setLoadingMasters] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
@@ -91,6 +92,7 @@ export default function LoginPage() {
     event.preventDefault();
     setError("");
     setNotice("");
+    setSubmitting(true);
 
     try {
       if (mode === "daftar") {
@@ -132,6 +134,8 @@ export default function LoginPage() {
             ? "Pendaftaran gagal."
             : "Login gagal. Periksa email dan kata sandi.",
       );
+    } finally {
+      setSubmitting(false);
     }
   }
 
@@ -147,18 +151,12 @@ export default function LoginPage() {
       <div className="mx-auto flex min-h-[calc(100svh-3rem)] w-full max-w-[400px] flex-col justify-between">
         <div>
           {/* Brand Header */}
-          <header className="flex items-center gap-3 pt-1">
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-brand text-white shadow-sm">
-              <Icon name="store" size={22} />
-            </div>
-            <div>
-              <h1 className="font-[Poppins] text-[28px] font-bold leading-8 tracking-[-0.25px] text-brand">
-                DanusGo
-              </h1>
-              <p className="text-sm font-medium text-text-secondary">
-                Jajan enak. Dukung gerak.
-              </p>
-            </div>
+          <header className="pt-1">
+            <img
+              src="/logo-horizontal.png"
+              alt="DanusGo — Jajan enak. Dukung gerak."
+              className="h-14 w-auto object-contain"
+            />
           </header>
 
           {/* Compact Value Banner */}
@@ -363,14 +361,14 @@ export default function LoginPage() {
               {error ? (
                 <div
                   role="alert"
-                  className="flex items-center justify-between gap-2 rounded-[12px] border border-terracotta/30 bg-terracotta-container px-3.5 py-2.5 text-xs font-medium text-terracotta-text"
+                  className="flex items-center justify-between gap-2 rounded-xl border border-terracotta/30 bg-terracotta-container px-3 py-2 text-xs font-medium leading-4 text-terracotta-text"
                 >
                   <span>{error}</span>
                   <button
                     type="button"
                     aria-label="Tutup pesan error"
                     onClick={() => setError("")}
-                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl hover:bg-black/5"
+                    className="-mr-1 flex h-6 w-6 shrink-0 items-center justify-center rounded-lg hover:bg-black/5"
                   >
                     <Icon name="close" size={14} />
                   </button>
@@ -380,7 +378,7 @@ export default function LoginPage() {
               {notice ? (
                 <div
                   role="status"
-                  className="rounded-[12px] bg-sage px-3.5 py-2.5 text-xs font-medium text-sage-text"
+                  className="rounded-xl bg-sage px-3 py-2 text-xs font-medium leading-4 text-sage-text"
                 >
                   {notice}
                 </div>
@@ -388,10 +386,10 @@ export default function LoginPage() {
 
               <button
                 type="submit"
-                disabled={isLoading || loadingMasters}
+                disabled={submitting || (mode === "daftar" && loadingMasters)}
                 className="mt-1 min-h-12 w-full rounded-[12px] bg-brand px-4 text-sm font-semibold text-white transition hover:bg-brand/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:opacity-60"
               >
-                {isLoading
+                {submitting
                   ? "Memproses…"
                   : mode === "masuk"
                     ? "Masuk"

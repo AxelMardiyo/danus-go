@@ -817,7 +817,7 @@ export default function SellerPage() {
             </div>
 
             {error && (
-              <div role="alert" className="rounded-[12px] border border-terracotta/30 bg-terracotta-container p-3.5 text-sm font-medium text-terracotta-text">
+              <div role="alert" className="rounded-xl border border-terracotta/30 bg-terracotta-container px-3 py-2 text-xs font-medium text-terracotta-text sm:text-sm">
                 {error}
               </div>
             )}
@@ -1209,7 +1209,7 @@ export default function SellerPage() {
                     </div>
                     <label className="block text-xs font-semibold">Varian (pisahkan koma)<input value={productForm.varian} onChange={(e) => setProductForm((f) => ({ ...f, varian: e.target.value }))} placeholder="Original, Pedas" className="mt-1 h-9 w-full rounded-[10px] border border-border bg-surface px-3 text-xs font-normal outline-none focus:border-brand focus:ring-2 focus:ring-brand-container" /></label>
                     <label className="block text-xs font-semibold">Metode pickup (pisahkan koma)<input value={productForm.pickup} onChange={(e) => setProductForm((f) => ({ ...f, pickup: e.target.value }))} placeholder="Ambil di stand, Titip" className="mt-1 h-9 w-full rounded-[10px] border border-border bg-surface px-3 text-xs font-normal outline-none focus:border-brand focus:ring-2 focus:ring-brand-container" /></label>
-                    {productMessage && <p role="status" className="rounded-[10px] bg-surface-low p-2.5 text-xs font-medium">{productMessage}</p>}
+                    {productMessage && <p role="status" className="rounded-xl bg-surface-low px-3 py-2 text-xs font-medium">{productMessage}</p>}
                     <div className="flex gap-2">
                       <Button type="submit" size="sm" fullWidth disabled={productLoading || photoUploading}>{productLoading ? "Menyimpan…" : editingProductId !== null ? "Simpan perubahan" : "Tambah produk"}</Button>
                       {editingProductId !== null && <Button type="button" size="sm" variant="outline" onClick={() => { setEditingProductId(null); setProductForm({ nama_produk: "", kategori: "MAKANAN_BERAT", harga_modal: "", harga_jual: "", tipe_penjualan: "READY_STOCK", foto_url: "", varian: "", pickup: "" }); }}>Batal</Button>}
@@ -1250,7 +1250,7 @@ export default function SellerPage() {
                       </div>
                     </div>
                     <div className="md:col-span-2 xl:col-span-4">
-                      {sessionMessage && <p role="status" className="mb-3 rounded-[10px] bg-surface-low p-2.5 text-xs font-medium">{sessionMessage}</p>}
+                      {sessionMessage && <p role="status" className="mb-3 rounded-xl bg-surface-low px-3 py-2 text-xs font-medium">{sessionMessage}</p>}
                       <Button type="submit" size="sm" disabled={sessionLoading || !products.length}>{sessionLoading ? "Menyimpan…" : "Buat sesi"}</Button>
                     </div>
                   </form>
@@ -1574,7 +1574,7 @@ export default function SellerPage() {
               </label>
             </div>
             {modalFormError ? (
-              <p role="alert" className="mt-3 rounded-[12px] bg-terracotta-container p-3 text-xs font-medium text-terracotta-text">
+              <p role="alert" className="mt-3 rounded-xl bg-terracotta-container px-3 py-2 text-xs font-medium text-terracotta-text">
                 {modalFormError}
               </p>
             ) : null}
@@ -1659,7 +1659,7 @@ export default function SellerPage() {
               </label>
             </div>
             {modalFormError ? (
-              <p role="alert" className="mt-3 rounded-[12px] bg-terracotta-container p-3 text-xs font-medium text-terracotta-text">
+              <p role="alert" className="mt-3 rounded-xl bg-terracotta-container px-3 py-2 text-xs font-medium text-terracotta-text">
                 {modalFormError}
               </p>
             ) : null}

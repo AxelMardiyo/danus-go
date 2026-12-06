@@ -63,26 +63,20 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
   // Login dan simpan token beserta waktu kedaluwarsanya.
   async function handleLogin(credentials: LoginRequest): Promise<AuthUser> {
-    setIsLoading(true);
+    const result = await loginService(credentials);
 
-    try {
-      const result = await loginService(credentials);
+    const session: StoredSession = {
+      accessToken: result.access_token,
+      expiresAt: Date.now() + result.expires_in * 1000,
+    };
 
-      const session: StoredSession = {
-        accessToken: result.access_token,
-        expiresAt: Date.now() + result.expires_in * 1000,
-      };
+    localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(session));
 
-      localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(session));
+    const currentUser = await getMe(result.access_token);
+    setToken(result.access_token);
+    setUser(currentUser);
 
-      const currentUser = await getMe(result.access_token);
-      setToken(result.access_token);
-      setUser(currentUser);
-
-      return currentUser;
-    } finally {
-      setIsLoading(false);
-    }
+    return currentUser;
   }
 
   async function refreshUser() {

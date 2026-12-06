@@ -263,7 +263,7 @@ export default function BuyerOrderDetailPage() {
         {error ? (
           <div
             role="alert"
-            className="mt-4 flex items-center justify-between gap-3 rounded-[16px] border border-terracotta/30 bg-terracotta-container p-3.5 text-sm text-terracotta-text"
+            className="mt-3 flex items-center justify-between gap-2 rounded-xl border border-terracotta/30 bg-terracotta-container px-3 py-2 text-xs font-medium text-terracotta-text sm:text-sm"
           >
             <div>
               <span>{error}</span>
@@ -281,9 +281,9 @@ export default function BuyerOrderDetailPage() {
               type="button"
               aria-label="Tutup pesan error"
               onClick={() => setError("")}
-              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl hover:bg-black/5"
+              className="-mr-1 flex h-6 w-6 shrink-0 items-center justify-center rounded-lg hover:bg-black/5"
             >
-              <Icon name="close" size={16} />
+              <Icon name="close" size={14} />
             </button>
           </div>
         ) : null}

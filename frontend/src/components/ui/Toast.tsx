@@ -82,17 +82,17 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               key={toast.id}
               role={isError ? "alert" : "status"}
               aria-live={isError ? "assertive" : "polite"}
-              className={`pointer-events-auto flex items-start gap-2.5 rounded-[16px] border px-3.5 py-3 shadow-[var(--shadow-elevated)] backdrop-blur ${style.box}`}
+              className={`pointer-events-auto flex items-center gap-2 rounded-xl border px-3 py-2 shadow-[var(--shadow-elevated)] backdrop-blur ${style.box}`}
             >
-              <Icon name={style.icon} size={18} className="mt-0.5 shrink-0" />
-              <p className="min-w-0 flex-1 text-sm font-medium leading-5">{toast.message}</p>
+              <Icon name={style.icon} size={16} className="shrink-0" />
+              <p className="min-w-0 flex-1 text-xs font-medium leading-4 sm:text-sm sm:leading-5">{toast.message}</p>
               <button
                 type="button"
                 aria-label="Tutup notifikasi"
                 onClick={() => dismiss(toast.id)}
-                className="-my-1 -mr-1.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl hover:bg-black/5 focus-visible:outline-2 focus-visible:outline-brand"
+                className="-mr-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg hover:bg-black/5 focus-visible:outline-2 focus-visible:outline-brand"
               >
-                <Icon name="close" size={16} />
+                <Icon name="close" size={14} />
               </button>
             </div>
           );

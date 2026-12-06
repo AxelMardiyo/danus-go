@@ -17,9 +17,11 @@ function LoadingScreen() {
             aria-hidden="true"
             className="absolute inset-0 animate-spin rounded-full border-[3px] border-brand-container border-t-brand"
           />
-          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand font-[Poppins] text-base font-bold text-white shadow-sm">
-            D
-          </span>
+          <img
+            src="/logo-icon.png"
+            alt="DanusGo"
+            className="h-10 w-10 object-contain"
+          />
         </div>
         <div className="text-center">
           <p className="font-[Poppins] text-sm font-semibold text-brand">DanusGo</p>

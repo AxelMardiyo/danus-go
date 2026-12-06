@@ -47,9 +47,7 @@ export function BuyerNav({ active, activeOrderCount = 0, onSelectTab }: BuyerNav
             onClick={() => handlePress(NAV_ITEMS[0])}
             className="flex items-center gap-2.5 rounded-xl px-1 py-1 text-left focus-visible:outline-2 focus-visible:outline-brand"
           >
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand font-[Poppins] text-base font-bold text-white">
-              D
-            </span>
+            <img src="/logo-icon.png" alt="" className="h-9 w-9 object-contain" />
             <span>
               <span className="block font-[Poppins] text-lg font-bold leading-5 text-brand">DanusGo</span>
               <span className="block text-[11px] font-medium text-text-secondary">Campus Food Hub</span>

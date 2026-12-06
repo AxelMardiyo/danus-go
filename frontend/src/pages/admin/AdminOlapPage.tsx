@@ -300,8 +300,8 @@ function AdminOlapPage() {
           <div><h2 className="font-semibold text-text-primary">ETL Data Warehouse</h2><p className="mt-1 text-sm text-text-muted">Jalankan pemuatan data COMPLETED secara manual ke skema dw sesuai FR-D05.</p></div>
           <Button variant="primary" size="sm" onClick={async () => { if (!token) { setEtlError("Sesi admin tidak tersedia."); return; } setEtlLoading(true); setEtlError(null); setEtlResult(null); try { const result = await runManualEtl(token); setEtlResult(result); await Promise.all([fetchOlap(), fetchHeatmap()]); } catch (err) { setEtlError(err instanceof Error ? err.message : "ETL gagal dijalankan."); } finally { setEtlLoading(false); } }} disabled={etlLoading || authLoading || !token}>{etlLoading ? "Menjalankan ETL…" : "Jalankan ETL"}</Button>
         </div>
-        {etlError && <p role="alert" className="mt-3 rounded-[12px] bg-terracotta-container p-3 text-sm font-medium text-terracotta-text">{etlError}</p>}
-        {etlResult && <p role="status" className="mt-3 rounded-[12px] bg-sage p-3 text-sm font-medium text-brand">ETL selesai. Jumlah baris: {etlResult.jumlah_baris_dimuat ?? etlResult.jumlah_baris ?? "—"}; durasi: {etlResult.durasi_ms != null ? `${etlResult.durasi_ms} ms` : etlResult.durasi_detik != null ? `${etlResult.durasi_detik} detik` : "—"}. {etlResult.message ?? "Dashboard dimuat ulang."}</p>}
+        {etlError && <p role="alert" className="mt-3 rounded-xl bg-terracotta-container px-3 py-2 text-xs font-medium text-terracotta-text sm:text-sm">{etlError}</p>}
+        {etlResult && <p role="status" className="mt-3 rounded-xl bg-sage px-3 py-2 text-xs font-medium text-brand sm:text-sm">ETL selesai. Jumlah baris: {etlResult.jumlah_baris_dimuat ?? etlResult.jumlah_baris ?? "—"}; durasi: {etlResult.durasi_ms != null ? `${etlResult.durasi_ms} ms` : etlResult.durasi_detik != null ? `${etlResult.durasi_detik} detik` : "—"}. {etlResult.message ?? "Dashboard dimuat ulang."}</p>}
       </Card>
 
       {/* Filter OLAP */}

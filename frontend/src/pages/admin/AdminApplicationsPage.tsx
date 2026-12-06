@@ -203,7 +203,7 @@ export default function AdminApplicationsPage() {
       {error ? (
         <div
           role="alert"
-          className="rounded-[12px] border border-terracotta/30 bg-terracotta-container p-3.5 text-sm font-medium text-terracotta-text"
+          className="rounded-xl border border-terracotta/30 bg-terracotta-container px-3 py-2 text-xs font-medium text-terracotta-text sm:text-sm"
         >
           {error}
           <button type="button" className="ml-3 underline" onClick={() => void load()}>
@@ -382,7 +382,7 @@ export default function AdminApplicationsPage() {
             {modalError ? (
               <div
                 role="alert"
-                className="mt-4 rounded-[12px] border border-terracotta/30 bg-terracotta-container p-3 text-sm font-medium text-terracotta-text"
+                className="mt-3 rounded-xl border border-terracotta/30 bg-terracotta-container px-3 py-2 text-xs font-medium text-terracotta-text sm:text-sm"
               >
                 {modalError}
               </div>

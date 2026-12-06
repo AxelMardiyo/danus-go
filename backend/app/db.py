@@ -33,8 +33,8 @@ pool = ConnectionPool(
     },
     configure=_configure_connection,
     check=ConnectionPool.check_connection,
-    max_idle=60,
-    max_lifetime=300,
+    max_idle=5 if settings.is_vercel else 60,
+    max_lifetime=60 if settings.is_vercel else 300,
     open=False,
     timeout=10,
 )

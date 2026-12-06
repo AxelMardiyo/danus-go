@@ -669,7 +669,7 @@ export default function BuyerPage() {
             ) : null}
 
             <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-sage px-3 py-1 text-xs font-semibold text-sage-text">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-sage px-2.5 py-0.5 text-[11px] font-semibold leading-4 text-sage-text">
                 <span className="h-2 w-2 rounded-full bg-sage-text" />
                 {activeSession.status_sesi} ·{" "}
                 {formatClosingCountdown(
@@ -692,7 +692,7 @@ export default function BuyerPage() {
           {cartSessionId !== null && cartSessionId !== activeSession.id_sesi ? (
             <div
               role="status"
-              className="mt-3 rounded-[16px] bg-mustard-container p-3.5 text-sm text-mustard-text"
+              className="mt-3 rounded-xl bg-mustard-container px-3 py-2 text-xs font-medium leading-5 text-mustard-text sm:text-sm"
             >
               Keranjangmu saat ini berisi pesanan dari stand lain. Menambah menu di sini akan
               mengganti keranjang sebelumnya.
@@ -702,7 +702,7 @@ export default function BuyerPage() {
           {detailError ? (
             <div
               role="alert"
-              className="mt-3 flex items-center justify-between gap-3 rounded-[16px] border border-terracotta/30 bg-terracotta-container p-3.5 text-sm text-terracotta-text"
+              className="mt-3 flex items-center justify-between gap-2 rounded-xl border border-terracotta/30 bg-terracotta-container px-3 py-2 text-xs font-medium text-terracotta-text sm:text-sm"
             >
               <span>{detailError}</span>
               <button
@@ -757,11 +757,11 @@ export default function BuyerPage() {
                       <ProductThumb src={product.foto_url} alt={product.nama_produk} size="lg" expandable />
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="rounded-full bg-surface-low px-2.5 py-0.5 text-xs font-medium text-text-secondary">
+                          <span className="rounded-full bg-surface-low px-2 py-0.5 text-[11px] font-medium leading-4 text-text-secondary">
                             {CATEGORY_LABELS[product.kategori] ?? product.kategori}
                           </span>
                           {product.tipe_penjualan === "PRE_ORDER" ? (
-                            <span className="rounded-full bg-mustard-container px-2.5 py-0.5 text-xs font-semibold text-mustard-text">
+                            <span className="rounded-full bg-mustard-container px-2 py-0.5 text-[11px] font-semibold leading-4 text-mustard-text">
                               Pre-Order{poStatus.note ? ` · ${poStatus.note}` : ""}
                             </span>
                           ) : null}
@@ -1014,16 +1014,16 @@ export default function BuyerPage() {
           {ordersError ? (
             <div
               role="alert"
-              className="mt-4 flex items-center justify-between gap-2 rounded-[14px] border border-terracotta/30 bg-terracotta-container px-3.5 py-3 text-sm font-medium text-terracotta-text"
+              className="mt-3 flex items-center justify-between gap-2 rounded-xl border border-terracotta/30 bg-terracotta-container px-3 py-2 text-xs font-medium text-terracotta-text sm:text-sm"
             >
               <span>{ordersError}</span>
               <button
                 type="button"
                 aria-label="Tutup pesan error"
                 onClick={() => setOrdersError("")}
-                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl hover:bg-black/5"
+                className="-mr-1 flex h-6 w-6 shrink-0 items-center justify-center rounded-lg hover:bg-black/5"
               >
-                <Icon name="close" size={16} />
+                <Icon name="close" size={14} />
               </button>
             </div>
           ) : null}
@@ -1421,7 +1421,7 @@ export default function BuyerPage() {
         {radarError ? (
           <div
             role="alert"
-            className="mt-3 flex items-center justify-between gap-2 rounded-[16px] border border-terracotta/30 bg-terracotta-container p-3.5 text-sm text-terracotta-text"
+            className="mt-3 flex items-center justify-between gap-2 rounded-xl border border-terracotta/30 bg-terracotta-container px-3 py-2 text-xs font-medium text-terracotta-text sm:text-sm"
           >
             <span>{radarError}</span>
             <button

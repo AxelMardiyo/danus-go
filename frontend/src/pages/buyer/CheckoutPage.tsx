@@ -119,7 +119,7 @@ export default function CheckoutPage({
             01 Detail Stand
           </button>
           <Icon name="arrowRight" size={14} />
-          <span className="rounded-full bg-brand-container px-3 py-1 text-brand">
+          <span className="rounded-full bg-brand-container px-2.5 py-0.5 text-brand">
             02 Checkout
           </span>
           <Icon name="arrowRight" size={14} />
@@ -129,7 +129,7 @@ export default function CheckoutPage({
         {error ? (
           <div
             role="alert"
-            className="mt-4 rounded-[16px] border border-terracotta/30 bg-terracotta-container p-3.5 text-sm font-medium text-terracotta-text"
+            className="mt-3 rounded-xl border border-terracotta/30 bg-terracotta-container px-3 py-2 text-xs font-medium text-terracotta-text sm:text-sm"
           >
             {error}
           </div>

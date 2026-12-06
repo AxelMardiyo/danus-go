@@ -351,7 +351,7 @@ export function AdminOverviewPage() {
       </div>
 
       {error && (
-        <div role="alert" className="flex items-center justify-between gap-3 rounded-[12px] border border-terracotta/30 bg-terracotta-container p-3.5 text-sm font-medium text-terracotta-text">
+        <div role="alert" className="flex items-center justify-between gap-2 rounded-xl border border-terracotta/30 bg-terracotta-container px-3 py-2 text-xs font-medium text-terracotta-text sm:text-sm">
           <span>{error}</span>
           <Button size="xs" variant="outline" onClick={() => void loadOverview()}>
             Coba lagi
