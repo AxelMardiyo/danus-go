@@ -43,8 +43,14 @@
   /* Typography */
   --font-mono: "Source Code Pro", ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  /* Shadows */
+  /* Shadows & Z-Index Scale */
   --shadow-card: 0 2px 12px rgba(28, 43, 39, 0.06);
+  --shadow-elevated: 0 12px 32px rgba(28, 43, 39, 0.14);
+  --z-sticky: 20;
+  --z-nav: 30;
+  --z-drawer: 40;
+  --z-modal: 50;
+  --z-toast: 60;
 }
 
 /* Tailwind CSS 4 theme mapping */
@@ -110,6 +116,12 @@ input,
 select,
 textarea {
   font: inherit;
+  touch-action: manipulation;
+}
+
+button,
+a {
+  touch-action: manipulation;
 }
 
 button {
@@ -134,4 +146,17 @@ img {
 :focus-visible {
   outline: 2px solid var(--brand-primary);
   outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

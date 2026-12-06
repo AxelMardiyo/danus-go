@@ -5,6 +5,7 @@ import Card from "../../components/ui/Card";
 import ExportButtons from "../../components/ui/ExportButtons";
 import Icon from "../../components/ui/Icon";
 import PaginationBar from "../../components/ui/PaginationBar";
+import { SkeletonTableRows } from "../../components/ui/Skeleton";
 import { useToast } from "../../components/ui/toastContext";
 import { useAuth } from "../../contexts/AuthContext";
 import { exportToCsv, exportToXlsx } from "../../utils/exportData";
@@ -214,7 +215,7 @@ export default function AdminApplicationsPage() {
       <Card padding="none">
         <div className="overflow-x-auto">
           <table className="w-full min-w-[900px] text-left text-sm">
-            <thead className="bg-surface-low text-xs text-text-muted">
+            <thead className="sticky top-0 z-10 bg-surface-low text-xs text-text-muted">
               <tr>
                 {["Mahasiswa", "Program studi", "Organisasi", "Alasan", "Bukti", "Status", "Aksi"].map(
                   (h) => (
@@ -226,13 +227,7 @@ export default function AdminApplicationsPage() {
               </tr>
             </thead>
             <tbody>
-              {loading && (
-                <tr>
-                  <td colSpan={7} className="px-4 py-10 text-center text-text-muted">
-                    Memuat antrean…
-                  </td>
-                </tr>
-              )}
+              {loading && <SkeletonTableRows cols={7} rows={5} />}
               {!loading && rows.length === 0 && (
                 <tr>
                   <td colSpan={7} className="px-4 py-10 text-center text-text-muted">
@@ -242,7 +237,7 @@ export default function AdminApplicationsPage() {
               )}
               {!loading &&
                 rows.map((row) => (
-                  <tr key={row.id_pengajuan} className="border-t border-border">
+                  <tr key={row.id_pengajuan} className="border-t border-border transition-colors hover:bg-surface-low/60">
                     <td className="px-4 py-3">
                       <div className="font-semibold">{row.nama}</div>
                       <div className="text-xs text-text-muted">NIM {row.nim}</div>

@@ -11,9 +11,21 @@ interface ProtectedRouteProps {
 function LoadingScreen() {
   return (
     <main className="grid min-h-[100svh] place-items-center bg-background px-5 text-text-primary">
-      <p role="status" aria-live="polite" className="text-sm font-medium">
-        Memeriksa sesi DanusGo...
-      </p>
+      <div role="status" aria-live="polite" className="flex flex-col items-center gap-4">
+        <div className="relative flex h-16 w-16 items-center justify-center">
+          <span
+            aria-hidden="true"
+            className="absolute inset-0 animate-spin rounded-full border-[3px] border-brand-container border-t-brand"
+          />
+          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand font-[Poppins] text-base font-bold text-white shadow-sm">
+            D
+          </span>
+        </div>
+        <div className="text-center">
+          <p className="font-[Poppins] text-sm font-semibold text-brand">DanusGo</p>
+          <p className="mt-0.5 text-xs text-text-secondary">Menyiapkan sesi kamu…</p>
+        </div>
+      </div>
     </main>
   );
 }

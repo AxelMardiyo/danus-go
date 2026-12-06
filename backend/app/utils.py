@@ -81,16 +81,18 @@ _EXT_MIME = {
 def _upload_to_supabase(raw: bytes, object_path: str, content_type: str) -> str:
     bucket = settings.supabase_storage_bucket
     upload_url = f"{settings.supabase_url}/storage/v1/object/{bucket}/{object_path}"
+    headers = {
+        "apikey": settings.supabase_service_key,
+        "Content-Type": content_type,
+        "x-upsert": "true",
+    }
+    if settings.supabase_service_key.startswith("eyJ"):
+        headers["Authorization"] = f"Bearer {settings.supabase_service_key}"
     req = Request(
         upload_url,
         data=raw,
         method="POST",
-        headers={
-            "Authorization": f"Bearer {settings.supabase_service_key}",
-            "apikey": settings.supabase_service_key,
-            "Content-Type": content_type,
-            "x-upsert": "true",
-        },
+        headers=headers,
     )
     try:
         with urlopen(req, timeout=20) as resp:

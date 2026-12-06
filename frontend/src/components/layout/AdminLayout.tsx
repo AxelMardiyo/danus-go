@@ -6,12 +6,18 @@ import AdminHeader from "./AdminHeader";
 
 function AdminLayout() {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const [isCollapsed, setIsCollapsed] = useState(false);
 
   const closeSidebar = () => setIsSidebarOpen(false);
 
   return (
     <div className="flex min-h-screen bg-background text-text-primary">
-      <AdminSidebar isOpen={isSidebarOpen} onClose={closeSidebar} />
+      <AdminSidebar
+        isOpen={isSidebarOpen}
+        collapsed={isCollapsed}
+        onToggleCollapse={() => setIsCollapsed((c) => !c)}
+        onClose={closeSidebar}
+      />
 
       <div className="flex min-w-0 flex-1 flex-col">
         <AdminHeader onMenuClick={() => setIsSidebarOpen(true)} />

@@ -25,10 +25,10 @@ function Input({ label, hint, error, id, className = "", ...props }: InputProps)
         aria-invalid={Boolean(error)}
         aria-describedby={error ? errorId : hint ? hintId : undefined}
         className={[
-          "min-h-11 w-full rounded-lg border bg-surface px-4 py-2.5",
-          "text-sm text-text-primary placeholder:text-text-muted",
+          "min-h-11 w-full rounded-[12px] border bg-surface px-3.5 py-2.5",
+          "text-base text-text-primary placeholder:text-text-muted md:text-sm",
           "transition-colors duration-200",
-          "focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/10",
+          "focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand-container",
           "disabled:cursor-not-allowed disabled:bg-surface-low disabled:opacity-60",
           error ? "border-terracotta" : "border-border hover:border-text-muted",
           className,

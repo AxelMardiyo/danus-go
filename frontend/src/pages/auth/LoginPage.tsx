@@ -16,7 +16,7 @@ const unwrap = <T,>(value: unknown): T[] =>
 
 const labelClass = "mb-1.5 block text-xs font-semibold text-text-primary";
 const inputClass =
-  "h-12 w-full rounded-[12px] border border-border bg-background/70 px-3.5 text-[15px] text-text-primary placeholder:text-text-secondary/60 outline-none transition focus:border-brand focus:bg-surface focus:ring-2 focus:ring-brand-container disabled:opacity-55";
+  "h-12 w-full rounded-[12px] border border-border bg-background/70 px-3.5 text-base text-text-primary placeholder:text-text-secondary/60 outline-none transition focus:border-brand focus:bg-surface focus:ring-2 focus:ring-brand-container disabled:opacity-55 md:text-sm";
 
 export default function LoginPage() {
   const { login, isLoading } = useAuth();
@@ -353,7 +353,7 @@ export default function LoginPage() {
                     type="button"
                     onClick={() => setShowPassword((v) => !v)}
                     aria-label={showPassword ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"}
-                    className="absolute right-1 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-xl text-text-secondary transition hover:bg-surface-low hover:text-brand focus-visible:outline-2 focus-visible:outline-brand"
+                    className="absolute right-0.5 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-xl text-text-secondary transition hover:bg-surface-low hover:text-brand focus-visible:outline-2 focus-visible:outline-brand"
                   >
                     <Icon name={showPassword ? "eyeOff" : "eye"} size={18} />
                   </button>
@@ -370,7 +370,7 @@ export default function LoginPage() {
                     type="button"
                     aria-label="Tutup pesan error"
                     onClick={() => setError("")}
-                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg hover:bg-black/5"
+                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl hover:bg-black/5"
                   >
                     <Icon name="close" size={14} />
                   </button>

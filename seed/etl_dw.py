@@ -9,9 +9,11 @@ Mengisi:
 5. REFRESH MATERIALIZED VIEW dw.mv_omzet_bulanan
 """
 
+import os
 import time
 import psycopg
 
+DATABASE_URL = os.getenv("DATABASE_URL")
 DB_PARAMS = {
     "host": "127.0.0.1",
     "port": 5432,
@@ -26,7 +28,8 @@ def run_etl():
     print("="*70)
     t0 = time.time()
     
-    with psycopg.connect(**DB_PARAMS) as conn:
+    conn_ctx = psycopg.connect(DATABASE_URL) if DATABASE_URL else psycopg.connect(**DB_PARAMS)
+    with conn_ctx as conn:
         cur = conn.cursor()
         
         # -------------------------------------------------------------

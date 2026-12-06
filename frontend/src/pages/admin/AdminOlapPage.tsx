@@ -5,6 +5,7 @@ import Card from "../../components/ui/Card";
 import ExportButtons from "../../components/ui/ExportButtons";
 import Icon from "../../components/ui/Icon";
 import PaginationBar from "../../components/ui/PaginationBar";
+import { Skeleton, SkeletonChart } from "../../components/ui/Skeleton";
 import { exportToCsv, exportToXlsx } from "../../utils/exportData";
 import { Fragment, useCallback, useEffect, useState } from "react";
 import { NavLink } from "react-router-dom";
@@ -437,7 +438,9 @@ function AdminOlapPage() {
         {cards.map((card) => (
           <Card key={card.label} padding="lg">
             <p className="text-sm text-text-muted">{card.label}</p>
-            <p className="mt-3 text-xl font-bold text-text-primary">{authLoading || loading ? "Memuat..." : card.value}</p>
+            <div className="mt-3 text-xl font-bold text-text-primary">
+              {authLoading || loading ? <Skeleton className="h-7 w-28" /> : card.value}
+            </div>
           </Card>
         ))}
       </div>
@@ -450,7 +453,7 @@ function AdminOlapPage() {
         </div>
 
         {authLoading || loading ? (
-          <p className="text-sm text-text-muted">Memuat grafik...</p>
+          <SkeletonChart bars={6} />
         ) : !error && summary ? (
           <div className="space-y-6">
             {chartRows.map((item) => {
@@ -508,7 +511,12 @@ function AdminOlapPage() {
         </div>
 
         {authLoading || heatmapLoading ? (
-          <p className="text-sm text-text-muted">Memuat data Heatmap...</p>
+          <div className="space-y-2.5 py-2">
+            <Skeleton className="h-8 w-full" />
+            <Skeleton className="h-8 w-full" />
+            <Skeleton className="h-8 w-full" />
+            <Skeleton className="h-8 w-full" />
+          </div>
         ) : heatmapError ? (
           <div className="rounded-[12px] border border-terracotta/30 bg-terracotta-container p-3">
             <p className="text-sm font-medium text-terracotta-text">{heatmapError}</p>

@@ -32,6 +32,9 @@ pool = ConnectionPool(
         "connect_timeout": 5,
     },
     configure=_configure_connection,
+    check=ConnectionPool.check_connection,
+    max_idle=60,
+    max_lifetime=300,
     open=False,
     timeout=10,
 )

@@ -69,10 +69,10 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     <ToastContext.Provider value={value}>
       {children}
 
-      {/* Posisi toast di atas bottom nav mobile (bottom-24) dan kanan-atas desktop */}
+      {/* Posisi toast di atas viewport pada mobile agar tidak menutupi sticky CTA bawah, dan kanan-atas pada desktop */}
       <div
         aria-label="Notifikasi"
-        className="pointer-events-none fixed inset-x-4 bottom-24 z-[80] mx-auto flex max-w-[400px] flex-col gap-2 md:inset-x-auto md:top-20 md:bottom-auto md:right-6 md:w-[360px]"
+        className="pointer-events-none fixed inset-x-4 top-4 z-[var(--z-toast)] mx-auto flex max-w-[420px] flex-col gap-2 md:inset-x-auto md:top-20 md:right-6 md:w-[360px]"
       >
         {toasts.map((toast) => {
           const style = VARIANT_STYLES[toast.variant];
@@ -82,7 +82,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               key={toast.id}
               role={isError ? "alert" : "status"}
               aria-live={isError ? "assertive" : "polite"}
-              className={`pointer-events-auto flex items-start gap-2.5 rounded-[16px] border px-3.5 py-3 shadow-lg backdrop-blur ${style.box}`}
+              className={`pointer-events-auto flex items-start gap-2.5 rounded-[16px] border px-3.5 py-3 shadow-[var(--shadow-elevated)] backdrop-blur ${style.box}`}
             >
               <Icon name={style.icon} size={18} className="mt-0.5 shrink-0" />
               <p className="min-w-0 flex-1 text-sm font-medium leading-5">{toast.message}</p>
@@ -90,9 +90,9 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                 type="button"
                 aria-label="Tutup notifikasi"
                 onClick={() => dismiss(toast.id)}
-                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg hover:bg-black/5 focus-visible:outline-2 focus-visible:outline-brand"
+                className="-my-1 -mr-1.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl hover:bg-black/5 focus-visible:outline-2 focus-visible:outline-brand"
               >
-                <Icon name="close" size={15} />
+                <Icon name="close" size={16} />
               </button>
             </div>
           );

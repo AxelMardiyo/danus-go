@@ -7,6 +7,7 @@ import Card from "../../components/ui/Card";
 import { ConfirmDialog } from "../../components/ui/ConfirmDialog";
 import Icon from "../../components/ui/Icon";
 import ProductThumb from "../../components/ui/ProductThumb";
+import { SkeletonCard } from "../../components/ui/Skeleton";
 import { useToast } from "../../components/ui/toastContext";
 import { useAuth } from "../../contexts/AuthContext";
 import {
@@ -223,8 +224,9 @@ export default function BuyerOrderDetailPage() {
     : [];
 
   return (
-    <main className="min-h-screen bg-background pb-28 text-text-primary">
-      <div className="mx-auto max-w-[420px] px-4 pt-4">
+    <main className="min-h-screen bg-background pb-28 text-text-primary md:pb-12">
+      <BuyerNav active="orders" />
+      <div className="mx-auto max-w-3xl px-4 pt-4 md:px-6 md:pt-7">
         <header className="flex min-h-11 items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-3">
             <button
@@ -247,14 +249,14 @@ export default function BuyerOrderDetailPage() {
 
           <Button
             variant="outline"
-            size="sm"
+            size="md"
             aria-label="Muat ulang detail pesanan"
             title="Muat ulang"
-            className="w-9 px-0"
+            className="h-11 w-11 px-0"
             onClick={() => void load()}
             disabled={loading}
           >
-            <Icon name="refresh" size={15} className={loading ? "animate-spin" : ""} />
+            <Icon name="refresh" size={16} className={loading ? "animate-spin" : ""} />
           </Button>
         </header>
 
@@ -279,7 +281,7 @@ export default function BuyerOrderDetailPage() {
               type="button"
               aria-label="Tutup pesan error"
               onClick={() => setError("")}
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg hover:bg-black/5"
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl hover:bg-black/5"
             >
               <Icon name="close" size={16} />
             </button>
@@ -287,9 +289,9 @@ export default function BuyerOrderDetailPage() {
         ) : null}
 
         {loading && !order ? (
-          <Card className="mt-4">
-            <p className="text-sm text-text-secondary">Memuat detail pesanan…</p>
-          </Card>
+          <div className="mt-4 space-y-3.5">
+            <SkeletonCard />
+          </div>
         ) : null}
 
         {order && statusMeta ? (
@@ -520,8 +522,6 @@ export default function BuyerOrderDetailPage() {
           void confirmCancel();
         }}
       />
-
-      <BuyerNav active="orders" />
     </main>
   );
 }

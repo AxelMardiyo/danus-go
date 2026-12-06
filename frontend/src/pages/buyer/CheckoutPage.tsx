@@ -81,8 +81,8 @@ export default function CheckoutPage({
   const session = items[0]?.product;
 
   return (
-    <main className="min-h-screen bg-background pb-32 text-text-primary">
-      <div className="mx-auto max-w-[420px] px-4 pt-4">
+    <main className="min-h-screen bg-background pb-28 text-text-primary md:pb-12">
+      <div className="mx-auto max-w-4xl px-4 pt-4 md:px-6 md:pt-7">
         <header className="flex min-h-11 items-center gap-3">
           <button
             type="button"
@@ -135,7 +135,9 @@ export default function CheckoutPage({
           </div>
         ) : null}
 
-        <section className="mt-4 rounded-[20px] border border-border bg-surface p-4 shadow-[var(--shadow-card)]">
+        <div className="mt-4 grid gap-4 md:grid-cols-12 md:items-start">
+          <div className="space-y-3.5 md:col-span-7">
+            <section className="rounded-[20px] border border-border bg-surface p-4 shadow-[var(--shadow-card)]">
           <h2 className="font-[Poppins] text-base font-semibold">Data pemesan</h2>
           <p className="mt-2 text-sm font-medium text-text-primary">
             {user?.nama ?? "Nama tidak tersedia"} · {user?.nim ?? "NIM tidak tersedia"}
@@ -223,7 +225,7 @@ export default function CheckoutPage({
           </div>
         </section>
 
-        <section className="mt-3.5 rounded-[20px] border border-border bg-surface p-4 shadow-[var(--shadow-card)]">
+        <section className="rounded-[20px] border border-border bg-surface p-4 shadow-[var(--shadow-card)]">
           <h2 className="font-[Poppins] text-base font-semibold">Metode pembayaran</h2>
           <div className="mt-3 space-y-2.5">
             <button
@@ -283,8 +285,9 @@ export default function CheckoutPage({
             </p>
           </div>
         </section>
+          </div>
 
-        <section className="mt-3.5 rounded-[20px] border border-border bg-surface p-4 shadow-[var(--shadow-card)]">
+        <section className="rounded-[20px] border border-border bg-surface p-4 shadow-[var(--shadow-card)] md:sticky md:top-6 md:col-span-5">
           <h2 className="font-[Poppins] text-base font-semibold">Rincian pembayaran</h2>
           <div className="mt-3 space-y-2">
             {items.map((item) => (
@@ -316,10 +319,20 @@ export default function CheckoutPage({
             </span>
             <span className="font-[Poppins] text-lg font-bold text-brand">{rupiah(total)}</span>
           </div>
+          <Button
+            fullWidth
+            size="lg"
+            className="mt-4 hidden min-h-12 text-sm md:inline-flex"
+            disabled={!items.length || pickupMissing || busy}
+            onClick={() => onPay(effectiveMethod, pickupMap)}
+          >
+            {busy ? "Memproses pesanan…" : `Pesan Sekarang · ${rupiah(total)}`}
+          </Button>
         </section>
+        </div>
       </div>
 
-      <div className="fixed bottom-0 left-1/2 z-50 w-full max-w-[420px] -translate-x-1/2 border-t border-border bg-surface/95 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur">
+      <div className="fixed bottom-0 left-0 right-0 z-[var(--z-modal)] border-t border-border bg-surface/95 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur md:hidden">
         <Button
           fullWidth
           size="lg"

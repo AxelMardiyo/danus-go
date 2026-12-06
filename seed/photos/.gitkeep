@@ -1,0 +1,2 @@
+# Taruh foto produk real (00.jpg s.d. 31.jpg / .png / .webp) di folder ini,
+# lalu jalankan: python seed/seed_photos.py --force

@@ -6,6 +6,7 @@ import Card from "../../components/ui/Card";
 import ExportButtons from "../../components/ui/ExportButtons";
 import Icon from "../../components/ui/Icon";
 import Select from "../../components/ui/Select";
+import { Skeleton, SkeletonCard } from "../../components/ui/Skeleton";
 import { useToast } from "../../components/ui/toastContext";
 import { useAuth } from "../../contexts/AuthContext";
 import { exportToCsv, exportToXlsx } from "../../utils/exportData";
@@ -148,6 +149,16 @@ export default function AdminBenchmarkPage() {
           </p>
         )}
       </Card>
+
+      {loading && (
+        <div className="space-y-4">
+          <div className="grid gap-4 md:grid-cols-2">
+            <SkeletonCard />
+            <SkeletonCard />
+          </div>
+          <Skeleton className="h-24 w-full rounded-[20px]" />
+        </div>
+      )}
 
       {!withIndexResult && !noIndexResult && !loading && (
         <Card padding="lg" className="text-center">

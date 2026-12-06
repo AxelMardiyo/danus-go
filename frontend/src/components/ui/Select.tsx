@@ -1,4 +1,4 @@
-import type { SelectHTMLAttributes, ReactNode } from "react";
+import { useId, type SelectHTMLAttributes, type ReactNode } from "react";
 
 interface SelectProps extends SelectHTMLAttributes<HTMLSelectElement> {
   label?: string;
@@ -8,31 +8,44 @@ interface SelectProps extends SelectHTMLAttributes<HTMLSelectElement> {
 }
 
 function Select({ label, hint, error, id, className = "", children, ...props }: SelectProps) {
-  const selectId = id ?? label?.toLowerCase().replace(/\s+/g, "-");
+  const generatedId = useId();
+  const selectId = id ?? generatedId;
+  const hintId = `${selectId}-hint`;
+  const errorId = `${selectId}-error`;
 
   return (
-    <div className="w-full">
+    <div className="flex w-full flex-col gap-2">
       {label && (
-        <label htmlFor={selectId} className="mb-2 block text-sm font-medium text-text-secondary">
+        <label htmlFor={selectId} className="text-sm font-semibold text-text-primary">
           {label}
         </label>
       )}
       <select
         id={selectId}
+        aria-invalid={Boolean(error)}
+        aria-describedby={error ? errorId : hint ? hintId : undefined}
         className={[
-          "min-h-11 w-full rounded-lg border bg-surface px-3 py-2.5",
-          "text-sm text-text-primary outline-none",
+          "min-h-11 w-full rounded-[12px] border bg-surface px-3.5 py-2.5",
+          "text-base text-text-primary outline-none transition-colors duration-200 md:text-sm",
           "focus:border-brand focus:ring-2 focus:ring-brand-container",
-          error ? "border-terracotta" : "border-border",
+          "disabled:cursor-not-allowed disabled:bg-surface-low disabled:opacity-60",
+          error ? "border-terracotta" : "border-border hover:border-text-muted",
           className,
         ].join(" ")}
-        aria-invalid={Boolean(error)}
         {...props}
       >
         {children}
       </select>
-      {error && <p className="mt-1 text-xs text-terracotta">{error}</p>}
-      {hint && !error && <p className="mt-1 text-xs text-text-muted">{hint}</p>}
+      {error && (
+        <p id={errorId} role="alert" className="text-xs text-terracotta-text">
+          {error}
+        </p>
+      )}
+      {hint && !error && (
+        <p id={hintId} className="text-xs text-text-muted">
+          {hint}
+        </p>
+      )}
     </div>
   );
 }

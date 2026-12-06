@@ -6,6 +6,7 @@ import Card from "../../components/ui/Card";
 import ExportButtons from "../../components/ui/ExportButtons";
 import Icon from "../../components/ui/Icon";
 import PaginationBar from "../../components/ui/PaginationBar";
+import { Skeleton, SkeletonChart, SkeletonTableRows } from "../../components/ui/Skeleton";
 import { useAuth } from "../../contexts/AuthContext";
 import { getSellerApplications } from "../../services/adminService";
 import { safeFetch, readJsonError } from "../../services/apiClient";
@@ -366,9 +367,9 @@ export function AdminOverviewPage() {
               DW Aktif
             </span>
           </div>
-          <p className="mt-2 font-[Poppins] text-xl font-semibold text-text-primary tabular-nums">
-            {loading && !summary ? "Memuat…" : compactIdr(summary?.total_omzet ?? 0)}
-          </p>
+          <div className="mt-2 font-[Poppins] text-xl font-semibold text-text-primary tabular-nums">
+            {loading && !summary ? <Skeleton className="h-7 w-24" /> : compactIdr(summary?.total_omzet ?? 0)}
+          </div>
           <p className="mt-1 text-xs text-text-muted">
             Laba bersih {summary ? compactIdr(summary.laba) : "—"}
           </p>
@@ -376,9 +377,9 @@ export function AdminOverviewPage() {
 
         <Card className="border border-border bg-surface" padding="md">
           <p className="text-xs font-medium text-text-muted">Total transaksi</p>
-          <p className="mt-2 font-[Poppins] text-xl font-semibold text-text-primary tabular-nums">
-            {loading && !summary ? "Memuat…" : fmtNum(summary?.jumlah_transaksi ?? 0)}
-          </p>
+          <div className="mt-2 font-[Poppins] text-xl font-semibold text-text-primary tabular-nums">
+            {loading && !summary ? <Skeleton className="h-7 w-20" /> : fmtNum(summary?.jumlah_transaksi ?? 0)}
+          </div>
           <p className="mt-1 text-xs text-text-muted">
             {summary ? `${fmtNum(summary.kuantitas)} porsi terjual` : "—"}
           </p>
@@ -386,9 +387,9 @@ export function AdminOverviewPage() {
 
         <Card className="border border-border bg-surface" padding="md">
           <p className="text-xs font-medium text-text-muted">Organisasi terdaftar</p>
-          <p className="mt-2 font-[Poppins] text-xl font-semibold text-text-primary tabular-nums">
-            {loading && !orgList.length ? "Memuat…" : fmtNum(orgList.length)}
-          </p>
+          <div className="mt-2 font-[Poppins] text-xl font-semibold text-text-primary tabular-nums">
+            {loading && !orgList.length ? <Skeleton className="h-7 w-16" /> : fmtNum(orgList.length)}
+          </div>
           <p className="mt-1 text-xs text-text-muted">
             {pendingApps > 0 ? `${pendingApps} pengajuan menunggu` : "Semua pengajuan ditinjau"}
           </p>
@@ -396,9 +397,9 @@ export function AdminOverviewPage() {
 
         <Card className="border border-border bg-surface" padding="md">
           <p className="text-xs font-medium text-text-muted">Pengguna terdaftar</p>
-          <p className="mt-2 font-[Poppins] text-xl font-semibold text-text-primary tabular-nums">
-            {loading && !usersTotal ? "Memuat…" : fmtNum(usersTotal)}
-          </p>
+          <div className="mt-2 font-[Poppins] text-xl font-semibold text-text-primary tabular-nums">
+            {loading && !usersTotal ? <Skeleton className="h-7 w-20" /> : fmtNum(usersTotal)}
+          </div>
           <p className="mt-1 line-clamp-1 text-xs text-text-muted" title={summary?.produk_terlaris?.nama_produk ?? ""}>
             Terlaris: {summary?.produk_terlaris?.nama_produk ?? "—"}
           </p>
@@ -419,9 +420,7 @@ export function AdminOverviewPage() {
           </div>
 
           {loading && !weekly.length ? (
-            <div className="flex flex-1 items-center justify-center py-14 text-sm text-text-muted">
-              Memuat grafik transaksi…
-            </div>
+            <SkeletonChart bars={7} />
           ) : weekly.length === 0 ? (
             <div className="flex flex-1 items-center justify-center py-14 text-sm text-text-muted">
               Belum ada data transaksi harian di Data Warehouse.
@@ -572,11 +571,7 @@ export function AdminOverviewPage() {
             </thead>
             <tbody>
               {loading && pagedOrgRows.length === 0 ? (
-                <tr>
-                  <td colSpan={7} className="px-5 py-8 text-center text-text-muted">
-                    Memuat data organisasi…
-                  </td>
-                </tr>
+                <SkeletonTableRows cols={7} rows={5} />
               ) : pagedOrgRows.length === 0 ? (
                 <tr>
                   <td colSpan={7} className="px-5 py-8 text-center text-text-muted">

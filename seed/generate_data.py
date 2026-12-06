@@ -16,6 +16,49 @@ from datetime import datetime, date, time, timedelta, timezone
 from faker import Faker
 import psycopg
 
+if os.path.dirname(__file__) not in sys.path:
+    sys.path.insert(0, os.path.dirname(__file__))
+from seed_photos import ensure_catalog_photos
+
+PRODUCT_CATALOGS = [
+    # MAKANAN_BERAT
+    ("Nasi Ayam Geprek Sambal Bawang", "MAKANAN_BERAT", 10000, 15000, "READY_STOCK", ["Level 1", "Level 2", "Level 3", "Level 5"]),
+    ("Nasi Katsu Saus Teriyaki", "MAKANAN_BERAT", 12000, 18000, "READY_STOCK", ["Original", "Pedas Manis", "Blackpepper"]),
+    ("Nasi Kuning Komplit Telur", "MAKANAN_BERAT", 8000, 13000, "READY_STOCK", ["Biasa", "Pedas"]),
+    ("Nasi Uduk Betawi Semur Tahu", "MAKANAN_BERAT", 8000, 12000, "READY_STOCK", ["Biasa", "Ekstra Kerupuk"]),
+    ("Mie Dok-dok Spesial Sosis Telur", "MAKANAN_BERAT", 9000, 14000, "READY_STOCK", ["Sedang", "Pedas Gila"]),
+    ("Rice Bowl Ayam Mentai", "MAKANAN_BERAT", 13000, 20000, "PRE_ORDER", ["Original Mentai", "Spicy Mentai"]),
+    ("Rice Bowl Daging Sapi Lada Hitam", "MAKANAN_BERAT", 15000, 24000, "PRE_ORDER", ["Porsi Normal", "Jumbo"]),
+    ("Spaghetti Brulee Bolognese", "MAKANAN_BERAT", 12000, 18000, "PRE_ORDER", ["Keju Lumer", "Double Cheese"]),
+    ("Nasi Liwet Solo Ayam Suwir", "MAKANAN_BERAT", 10000, 15000, "READY_STOCK", ["Biasa", "Pedas"]),
+    ("Burger Daging Sapi Special Cheese", "MAKANAN_BERAT", 11000, 17000, "READY_STOCK", ["Single Patty", "Double Cheese"]),
+    # SNACK
+    ("Risoles Mayo Beef Keju (Isi 3)", "SNACK", 6000, 10000, "READY_STOCK", ["Original", "Ekstra Pedas"]),
+    ("Tahu Bakso Ungaran Kukus/Goreng", "SNACK", 7000, 12000, "READY_STOCK", ["Goreng Crispy", "Kukus Lembut"]),
+    ("Pastel Ayam Telur Spesial", "SNACK", 5000, 8000, "READY_STOCK", ["Original", "Cabai Rawit"]),
+    ("Cireng Isi Ayam Suwir Pedas", "SNACK", 6000, 10000, "READY_STOCK", ["Pedas Daun Jeruk", "Pedas Manis"]),
+    ("Dimsum Ayam Udang Premium (Isi 4)", "SNACK", 10000, 16000, "READY_STOCK", ["Saus Mentai", "Chili Oil"]),
+    ("Donat Kentang Tabur Gula Halus", "SNACK", 4000, 7000, "READY_STOCK", ["Gula Halus", "Cokelat Meses", "Keju"]),
+    ("Fudgy Brownies Panggang Potong", "SNACK", 8000, 14000, "READY_STOCK", ["Almond", "Chocochip", "Keju"]),
+    ("Churros Saus Cokelat Belgia", "SNACK", 7000, 12000, "READY_STOCK", ["Cinnamon Sugar", "Dark Chocolate"]),
+    ("Banana Nugget Crispy Topping", "SNACK", 8000, 13000, "READY_STOCK", ["Choco Matcha", "Tiramisu Cheese"]),
+    ("Pangsit Goreng Viral Le Gino", "SNACK", 8000, 13000, "READY_STOCK", ["Biasa", "Pedas Nampol"]),
+    # MINUMAN
+    ("Kopi Susu Gula Aren Senja", "MINUMAN", 7000, 13000, "READY_STOCK", ["Normal Sugar", "Less Sugar", "Extra Shot"]),
+    ("Es Matcha Latte Creamy", "MINUMAN", 8000, 15000, "READY_STOCK", ["Normal Sweet", "Less Sweet"]),
+    ("Signature Thai Tea Jelly", "MINUMAN", 6000, 11000, "READY_STOCK", ["Normal Ice", "Less Ice"]),
+    ("Es Cokelat Klasik Roti Sobek", "MINUMAN", 7000, 12000, "READY_STOCK", ["Original", "Choco Hazelnut"]),
+    ("Lemon Tea Segar Selasih", "MINUMAN", 4000, 8000, "READY_STOCK", ["Dingin", "Hangat"]),
+    ("Taro Milk Cheese Foam", "MINUMAN", 8000, 14000, "READY_STOCK", ["Boba Pearl", "Grass Jelly"]),
+    ("Es Kopi Susu Pandan Wangi", "MINUMAN", 7000, 13000, "READY_STOCK", ["Normal", "Less Sugar"]),
+    ("Manggo Sticky Milk Cheese", "MINUMAN", 9000, 16000, "READY_STOCK", ["Jelly Mangga", "Nata de Coco"]),
+    # MERCHANDISE
+    ("Gantungan Kunci Akrilik Karakter", "MERCHANDISE", 5000, 10000, "READY_STOCK", ["Maskot Kampus", "Logo Fakultas"]),
+    ("Tote Bag Kanvas Desain Dies Natalis", "MERCHANDISE", 18000, 30000, "PRE_ORDER", ["Hitam", "Broken White"]),
+    ("Sticker Pack Waterproof Anti-Air", "MERCHANDISE", 4000, 8000, "READY_STOCK", ["Varian Ilustrasi", "Varian Tipografi"]),
+    ("Lanyard ID Card Kampus Premium", "MERCHANDISE", 10000, 18000, "READY_STOCK", ["Navy Blue", "Maroon", "Emerald Green"])
+]
+
 def run_seeder():
     print("=== DANUSGO DATABASE SEEDER (100k+ DATASET) ===")
     start_time = datetime.now()
@@ -31,6 +74,7 @@ def run_seeder():
     print(f"Connecting to database: {db_url}...")
     conn = psycopg.connect(db_url, autocommit=False)
     cur = conn.cursor()
+    cur.execute("SET search_path TO public, extensions;")
 
     # -------------------------------------------------------------
     # 1. FETCH MASTER AKADEMIK (fakultas, prodi)
@@ -217,47 +261,11 @@ def run_seeder():
     print(f"Total spot_lokasi now: {len(id_spot_list)} spots.")
 
     # -------------------------------------------------------------
-    # 5. SEED PRODUK DANUS (200 products), VARIAN & METODE PICKUP
+    # 5. SEED PRODUK DANUS (200 products), FOTO, VARIAN & METODE PICKUP
     # -------------------------------------------------------------
-    print("Generating 200 produk_danus...")
-    product_catalogs = [
-        # MAKANAN_BERAT
-        ("Nasi Ayam Geprek Sambal Bawang", "MAKANAN_BERAT", 10000, 15000, "READY_STOCK", ["Level 1", "Level 2", "Level 3", "Level 5"]),
-        ("Nasi Katsu Saus Teriyaki", "MAKANAN_BERAT", 12000, 18000, "READY_STOCK", ["Original", "Pedas Manis", "Blackpepper"]),
-        ("Nasi Kuning Komplit Telur", "MAKANAN_BERAT", 8000, 13000, "READY_STOCK", ["Biasa", "Pedas"]),
-        ("Nasi Uduk Betawi Semur Tahu", "MAKANAN_BERAT", 8000, 12000, "READY_STOCK", ["Biasa", "Ekstra Kerupuk"]),
-        ("Mie Dok-dok Spesial Sosis Telur", "MAKANAN_BERAT", 9000, 14000, "READY_STOCK", ["Sedang", "Pedas Gila"]),
-        ("Rice Bowl Ayam Mentai", "MAKANAN_BERAT", 13000, 20000, "PRE_ORDER", ["Original Mentai", "Spicy Mentai"]),
-        ("Rice Bowl Daging Sapi Lada Hitam", "MAKANAN_BERAT", 15000, 24000, "PRE_ORDER", ["Porsi Normal", "Jumbo"]),
-        ("Spaghetti Brulee Bolognese", "MAKANAN_BERAT", 12000, 18000, "PRE_ORDER", ["Keju Lumer", "Double Cheese"]),
-        ("Nasi Liwet Solo Ayam Suwir", "MAKANAN_BERAT", 10000, 15000, "READY_STOCK", ["Biasa", "Pedas"]),
-        ("Burger Daging Sapi Special Cheese", "MAKANAN_BERAT", 11000, 17000, "READY_STOCK", ["Single Patty", "Double Cheese"]),
-        # SNACK
-        ("Risoles Mayo Beef Keju (Isi 3)", "SNACK", 6000, 10000, "READY_STOCK", ["Original", "Ekstra Pedas"]),
-        ("Tahu Bakso Ungaran Kukus/Goreng", "SNACK", 7000, 12000, "READY_STOCK", ["Goreng Crispy", "Kukus Lembut"]),
-        ("Pastel Ayam Telur Spesial", "SNACK", 5000, 8000, "READY_STOCK", ["Original", "Cabai Rawit"]),
-        ("Cireng Isi Ayam Suwir Pedas", "SNACK", 6000, 10000, "READY_STOCK", ["Pedas Daun Jeruk", "Pedas Manis"]),
-        ("Dimsum Ayam Udang Premium (Isi 4)", "SNACK", 10000, 16000, "READY_STOCK", ["Saus Mentai", "Chili Oil"]),
-        ("Donat Kentang Tabur Gula Halus", "SNACK", 4000, 7000, "READY_STOCK", ["Gula Halus", "Cokelat Meses", "Keju"]),
-        ("Fudgy Brownies Panggang Potong", "SNACK", 8000, 14000, "READY_STOCK", ["Almond", "Chocochip", "Keju"]),
-        ("Churros Saus Cokelat Belgia", "SNACK", 7000, 12000, "READY_STOCK", ["Cinnamon Sugar", "Dark Chocolate"]),
-        ("Banana Nugget Crispy Topping", "SNACK", 8000, 13000, "READY_STOCK", ["Choco Matcha", "Tiramisu Cheese"]),
-        ("Pangsit Goreng Viral Le Gino", "SNACK", 8000, 13000, "READY_STOCK", ["Biasa", "Pedas Nampol"]),
-        # MINUMAN
-        ("Kopi Susu Gula Aren Senja", "MINUMAN", 7000, 13000, "READY_STOCK", ["Normal Sugar", "Less Sugar", "Extra Shot"]),
-        ("Es Matcha Latte Creamy", "MINUMAN", 8000, 15000, "READY_STOCK", ["Normal Sweet", "Less Sweet"]),
-        ("Signature Thai Tea Jelly", "MINUMAN", 6000, 11000, "READY_STOCK", ["Normal Ice", "Less Ice"]),
-        ("Es Cokelat Klasik Roti Sobek", "MINUMAN", 7000, 12000, "READY_STOCK", ["Original", "Choco Hazelnut"]),
-        ("Lemon Tea Segar Selasih", "MINUMAN", 4000, 8000, "READY_STOCK", ["Dingin", "Hangat"]),
-        ("Taro Milk Cheese Foam", "MINUMAN", 8000, 14000, "READY_STOCK", ["Boba Pearl", "Grass Jelly"]),
-        ("Es Kopi Susu Pandan Wangi", "MINUMAN", 7000, 13000, "READY_STOCK", ["Normal", "Less Sugar"]),
-        ("Manggo Sticky Milk Cheese", "MINUMAN", 9000, 16000, "READY_STOCK", ["Jelly Mangga", "Nata de Coco"]),
-        # MERCHANDISE
-        ("Gantungan Kunci Akrilik Karakter", "MERCHANDISE", 5000, 10000, "READY_STOCK", ["Maskot Kampus", "Logo Fakultas"]),
-        ("Tote Bag Kanvas Desain Dies Natalis", "MERCHANDISE", 18000, 30000, "PRE_ORDER", ["Hitam", "Broken White"]),
-        ("Sticker Pack Waterproof Anti-Air", "MERCHANDISE", 4000, 8000, "READY_STOCK", ["Varian Ilustrasi", "Varian Tipografi"]),
-        ("Lanyard ID Card Kampus Premium", "MERCHANDISE", 10000, 18000, "READY_STOCK", ["Navy Blue", "Maroon", "Emerald Green"])
-    ]
+    print("Generating 200 produk_danus & foto produk...")
+    product_catalogs = PRODUCT_CATALOGS
+    catalog_photos = ensure_catalog_photos(product_catalogs)
 
     # Generate 200 distinct products across the 40 organizations
     products_data = []
@@ -266,7 +274,8 @@ def run_seeder():
 
     prod_counter = 0
     while prod_counter < 200:
-        base = product_catalogs[prod_counter % len(product_catalogs)]
+        idx_cat = prod_counter % len(product_catalogs)
+        base = product_catalogs[idx_cat]
         org_id = id_org_list[prod_counter % len(id_org_list)]
 
         suffix = f" Batch {(prod_counter // len(product_catalogs)) + 1}" if prod_counter >= len(product_catalogs) else ""
@@ -275,12 +284,13 @@ def run_seeder():
         harga_modal = base[2]
         harga_jual = base[3]
         tipe_penjualan = base[4]
+        foto_url = catalog_photos[idx_cat]
 
-        products_data.append((org_id, prod_name, kategori, harga_modal, harga_jual, tipe_penjualan))
+        products_data.append((org_id, prod_name, kategori, harga_modal, harga_jual, tipe_penjualan, foto_url))
         prod_counter += 1
 
     with cur.copy(
-        "COPY produk_danus (id_organisasi, nama_produk, kategori, harga_modal, harga_jual, tipe_penjualan) FROM STDIN"
+        "COPY produk_danus (id_organisasi, nama_produk, kategori, harga_modal, harga_jual, tipe_penjualan, foto_url) FROM STDIN"
     ) as copy:
         for p in products_data:
             copy.write_row(p)

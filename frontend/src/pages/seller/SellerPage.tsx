@@ -1,13 +1,15 @@
-import { useCallback, useEffect, useMemo, useState, type ChangeEvent, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useState, type ChangeEvent, type DragEvent, type FormEvent } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import Badge from "../../components/ui/Badge";
 import Button from "../../components/ui/Button";
 import Card from "../../components/ui/Card";
 import { ConfirmDialog } from "../../components/ui/ConfirmDialog";
+import Drawer from "../../components/ui/Drawer";
 import ExportButtons from "../../components/ui/ExportButtons";
 import Icon, { type IconName } from "../../components/ui/Icon";
 import PaginationBar from "../../components/ui/PaginationBar";
 import ProductThumb from "../../components/ui/ProductThumb";
+import { SkeletonTableRows } from "../../components/ui/Skeleton";
 import { useToast } from "../../components/ui/toastContext";
 import { useAuth } from "../../contexts/AuthContext";
 import { downloadBlob, exportToCsv, exportToXlsx } from "../../utils/exportData";
@@ -149,7 +151,11 @@ export default function SellerPage() {
   const [spotOptions, setSpotOptions] = useState<{ id_spot: number; nama_spot: string; patokan_lokasi?: string }[]>([]);
   const [productForm, setProductForm] = useState({ nama_produk: "", kategori: "MAKANAN_BERAT" as SellerProduct["kategori"], harga_modal: "", harga_jual: "", tipe_penjualan: "READY_STOCK" as SellerProduct["tipe_penjualan"], foto_url: "", varian: "", pickup: "" });
   const [photoUploading, setPhotoUploading] = useState(false);
+  const [photoDragActive, setPhotoDragActive] = useState(false);
   const [qrisBusy, setQrisBusy] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [selectedOrder, setSelectedOrder] = useState<SellerOrder | null>(null);
   const [productMessage, setProductMessage] = useState("");
   const [editingProductId, setEditingProductId] = useState<number | null>(null);
   const [sessionForm, setSessionForm] = useState({ id_spot: "", tanggal_jualan: "", jam_mulai: "", jam_selesai: "" });
@@ -301,6 +307,9 @@ export default function SellerPage() {
         })
         .catch((err: Error) => {
           if (active) setError(err.message || "Gagal memuat produk.");
+        })
+        .finally(() => {
+          if (active) setProductLoading(false);
         });
     }
     if (view === "sessions") {
@@ -313,6 +322,9 @@ export default function SellerPage() {
         })
         .catch((err: Error) => {
           if (active) setError(err.message || "Gagal memuat sesi jualan.");
+        })
+        .finally(() => {
+          if (active) setSessionLoading(false);
         });
     }
     if (view === "cash") {
@@ -326,6 +338,9 @@ export default function SellerPage() {
         })
         .catch((err: Error) => {
           if (active) setError(err.message || "Gagal memuat kas Danus.");
+        })
+        .finally(() => {
+          if (active) setCashLoading(false);
         });
     }
     return () => {
@@ -333,9 +348,7 @@ export default function SellerPage() {
     };
   }, [token, organisasiId, view, cashFilter, sessionsPage]);
 
-  async function handlePhotoUpload(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0];
-    event.target.value = "";
+  async function uploadProductFile(file: File | undefined) {
     if (!file || !token || !organisasiId) return;
     setPhotoUploading(true);
     setProductMessage("");
@@ -350,6 +363,19 @@ export default function SellerPage() {
     } finally {
       setPhotoUploading(false);
     }
+  }
+
+  async function handlePhotoUpload(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    await uploadProductFile(file);
+  }
+
+  async function handlePhotoDrop(event: DragEvent<HTMLDivElement>) {
+    event.preventDefault();
+    setPhotoDragActive(false);
+    if (photoUploading || productLoading) return;
+    await uploadProductFile(event.dataTransfer.files?.[0]);
   }
 
   async function submitProduct(event: FormEvent<HTMLFormElement>) {
@@ -565,31 +591,72 @@ export default function SellerPage() {
 
   return (
     <div className="flex min-h-screen bg-background text-text-primary">
-      <aside className="hidden w-[240px] shrink-0 flex-col border-r border-border bg-surface md:sticky md:top-0 md:flex md:h-screen">
-        <div className="border-b border-border px-5 py-5">
-          <h1 className="font-[Poppins] text-2xl font-semibold text-brand">DanusGo</h1>
-          <p className="mt-1 text-xs font-semibold uppercase tracking-wider text-text-muted">Seller Control Center</p>
+      {mobileMenuOpen ? (
+        <button
+          type="button"
+          aria-label="Tutup menu seller"
+          onClick={() => setMobileMenuOpen(false)}
+          className="fixed inset-0 z-[var(--z-nav)] bg-brand/40 md:hidden"
+        />
+      ) : null}
+
+      <aside
+        aria-label="Navigasi seller"
+        className={`fixed inset-y-0 left-0 z-[var(--z-drawer)] flex h-screen shrink-0 flex-col border-r border-border bg-surface transition-all duration-200 md:sticky md:top-0 md:z-auto md:translate-x-0 ${
+          mobileMenuOpen ? "translate-x-0" : "-translate-x-full"
+        } ${sidebarCollapsed ? "w-[240px] md:w-[76px]" : "w-[240px]"}`}
+      >
+        <div className={`flex items-center justify-between border-b border-border py-5 ${sidebarCollapsed ? "px-4 md:justify-center md:px-2" : "px-5"}`}>
+          <div className={sidebarCollapsed ? "md:hidden" : ""}>
+            <h1 className="font-[Poppins] text-2xl font-semibold text-brand">DanusGo</h1>
+            <p className="mt-1 text-xs font-semibold uppercase tracking-wider text-text-muted">Seller Control Center</p>
+          </div>
+          {sidebarCollapsed ? (
+            <span className="hidden h-9 w-9 items-center justify-center rounded-xl bg-brand font-[Poppins] text-base font-bold text-white md:flex">
+              D
+            </span>
+          ) : null}
+          <button
+            type="button"
+            aria-label={sidebarCollapsed ? "Perluas sidebar" : "Ciutkan sidebar"}
+            title={sidebarCollapsed ? "Perluas sidebar" : "Ciutkan sidebar"}
+            onClick={() => setSidebarCollapsed((c) => !c)}
+            className="hidden h-9 w-9 items-center justify-center rounded-lg border border-border text-text-secondary transition hover:bg-surface-low hover:text-brand md:inline-flex"
+          >
+            <Icon name={sidebarCollapsed ? "arrowRight" : "arrowLeft"} size={15} />
+          </button>
         </div>
 
-        <div className="mx-4 mt-4 rounded-[16px] bg-brand p-4 text-white">
+        <div className={`mx-4 mt-4 rounded-[16px] bg-brand p-4 text-white ${sidebarCollapsed ? "md:hidden" : ""}`}>
           <p className="text-[11px] font-semibold uppercase tracking-wider text-brand-container">Panitia Danus</p>
           <p className="mt-1 line-clamp-1 font-semibold">{activeOrg?.nama_organisasi ?? "Portal Seller"}</p>
           <p className="mt-1 line-clamp-1 text-xs text-white/75">{user?.nama ?? "Pengelola stand"}</p>
         </div>
 
-        <nav aria-label="Navigasi seller" className="mt-4 flex-1 space-y-1 overflow-y-auto px-3">
-          <p className="mb-2 px-3 text-[11px] font-bold uppercase tracking-wider text-text-muted">Operasional stand</p>
+        <nav aria-label="Menu operasional seller" className="mt-4 flex-1 space-y-1 overflow-y-auto px-3">
+          <p className={`mb-2 px-3 text-[11px] font-bold uppercase tracking-wider text-text-muted ${sidebarCollapsed ? "md:hidden" : ""}`}>
+            Operasional stand
+          </p>
           {nav.map((item) => (
             <button
               type="button"
               key={item.id}
-              onClick={() => setView(item.id)}
+              title={item.label}
+              onClick={() => {
+                if (item.id === "products" && !products.length) setProductLoading(true);
+                if (item.id === "sessions" && !sessions.length) setSessionLoading(true);
+                if (item.id === "cash" && !cashRows.length) setCashLoading(true);
+                setView(item.id);
+                setMobileMenuOpen(false);
+              }}
               className={`flex min-h-11 w-full items-center gap-3 rounded-[12px] px-3 text-left text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-brand ${
+                sidebarCollapsed ? "md:justify-center md:px-0" : ""
+              } ${
                 view === item.id ? "bg-brand-container text-brand" : "text-text-secondary hover:bg-surface-low hover:text-brand"
               }`}
             >
               <Icon name={item.icon} size={18} />
-              <span>{item.label}</span>
+              <span className={sidebarCollapsed ? "md:hidden" : ""}>{item.label}</span>
             </button>
           ))}
         </nav>
@@ -597,39 +664,74 @@ export default function SellerPage() {
         <div className="space-y-1 border-t border-border p-3">
           <button
             type="button"
-            onClick={() => navigate("/")}
-            className="flex min-h-11 w-full items-center gap-2 rounded-[12px] px-3 text-xs font-semibold text-text-secondary transition-colors hover:bg-surface-low hover:text-brand focus-visible:outline-2 focus-visible:outline-brand"
+            title="Mode Buyer"
+            onClick={() => {
+              setMobileMenuOpen(false);
+              navigate("/");
+            }}
+            className={`flex min-h-11 w-full items-center gap-2 rounded-[12px] px-3 text-xs font-semibold text-text-secondary transition-colors hover:bg-surface-low hover:text-brand focus-visible:outline-2 focus-visible:outline-brand ${
+              sidebarCollapsed ? "md:justify-center md:px-0" : ""
+            }`}
           >
             <Icon name="switch" size={16} />
-            <span>Mode Buyer</span>
+            <span className={sidebarCollapsed ? "md:hidden" : ""}>Mode Buyer</span>
           </button>
           <button
             type="button"
-            onClick={() => navigate("/profil")}
-            className="flex min-h-11 w-full items-center gap-2 rounded-[12px] px-3 text-xs font-semibold text-text-secondary transition-colors hover:bg-surface-low hover:text-brand focus-visible:outline-2 focus-visible:outline-brand"
+            title="Profil Akun"
+            onClick={() => {
+              setMobileMenuOpen(false);
+              navigate("/profil");
+            }}
+            className={`flex min-h-11 w-full items-center gap-2 rounded-[12px] px-3 text-xs font-semibold text-text-secondary transition-colors hover:bg-surface-low hover:text-brand focus-visible:outline-2 focus-visible:outline-brand ${
+              sidebarCollapsed ? "md:justify-center md:px-0" : ""
+            }`}
           >
             <Icon name="user" size={16} />
-            <span>Profil Akun</span>
+            <span className={sidebarCollapsed ? "md:hidden" : ""}>Profil Akun</span>
           </button>
           <button
             type="button"
+            title="Keluar"
             onClick={handleLogout}
-            className="flex min-h-11 w-full items-center gap-2 rounded-[12px] px-3 text-xs font-semibold text-terracotta-text transition-colors hover:bg-terracotta-container focus-visible:outline-2 focus-visible:outline-brand"
+            className={`flex min-h-11 w-full items-center gap-2 rounded-[12px] px-3 text-xs font-semibold text-terracotta-text transition-colors hover:bg-terracotta-container focus-visible:outline-2 focus-visible:outline-brand ${
+              sidebarCollapsed ? "md:justify-center md:px-0" : ""
+            }`}
           >
             <Icon name="arrowLeft" size={16} />
-            <span>Keluar</span>
+            <span className={sidebarCollapsed ? "md:hidden" : ""}>Keluar</span>
           </button>
         </div>
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-20 flex min-h-16 shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border bg-surface px-4 py-2 md:px-8">
-          <div>
-            <p className="text-sm font-semibold text-brand">Portal Panitia Seller</p>
-            <p className="hidden text-xs text-text-muted sm:block">{activeOrg?.nama_organisasi ?? "DanusGo Seller Center"}</p>
+        <header className="sticky top-0 z-[var(--z-sticky)] flex min-h-16 shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border bg-surface px-4 py-2 md:px-8">
+          <div className="flex items-center gap-2.5">
+            <button
+              type="button"
+              aria-label="Buka menu seller"
+              onClick={() => setMobileMenuOpen(true)}
+              className="flex h-11 w-11 items-center justify-center rounded-[12px] text-text-secondary transition hover:bg-surface-low md:hidden"
+            >
+              <Icon name="menu" size={20} />
+            </button>
+            <div>
+              <p className="text-sm font-semibold text-brand">Portal Panitia Seller</p>
+              <p className="hidden text-xs text-text-muted sm:block">{activeOrg?.nama_organisasi ?? "DanusGo Seller Center"}</p>
+            </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2 md:gap-3">
+            {pendingCount + paidCount > 0 ? (
+              <button
+                type="button"
+                onClick={() => setView("orders")}
+                className="inline-flex h-9 items-center gap-1.5 rounded-[10px] border border-mustard/30 bg-mustard-container px-2.5 text-xs font-semibold text-mustard-text transition hover:opacity-90"
+              >
+                <Icon name="orders" size={14} />
+                <span>{pendingCount + paidCount} antrean</span>
+              </button>
+            ) : null}
             {organizations.length > 0 && (
               <label className="text-xs">
                 <span className="sr-only">Organisasi aktif</span>
@@ -869,7 +971,7 @@ export default function SellerPage() {
                     </Button>
                   </div>
 
-                  <OrderTable orders={filteredOrders.slice(0, 5)} loading={loading} onAction={handleOrderAction} embedded />
+                  <OrderTable orders={filteredOrders.slice(0, 5)} loading={loading} onAction={handleOrderAction} onSelect={setSelectedOrder} embedded />
                 </Card>
               </>
             )}
@@ -923,7 +1025,7 @@ export default function SellerPage() {
                     />
                   </div>
 
-                  <OrderTable orders={filteredOrders} loading={loading} onAction={handleOrderAction} page={ordersPage} total={ordersTotal} onPageChange={setOrdersPage} embedded />
+                  <OrderTable orders={filteredOrders} loading={loading} onAction={handleOrderAction} onSelect={setSelectedOrder} page={ordersPage} total={ordersTotal} onPageChange={setOrdersPage} embedded />
                 </Card>
               </>
             )}
@@ -1019,7 +1121,7 @@ export default function SellerPage() {
                         </tr>
                       </thead>
                       <tbody>
-                        {productLoading && <tr><td colSpan={7} className="p-6 text-center text-text-muted">Memuat produk…</td></tr>}
+                        {productLoading && <SkeletonTableRows cols={7} rows={5} />}
                         {!productLoading && !products.length && <tr><td colSpan={7} className="p-6 text-center text-text-muted">Belum ada produk organisasi.</td></tr>}
                         {!productLoading && products.slice((productsPage - 1) * 20, productsPage * 20).map((p) => (
                           <tr key={p.id_produk} className="border-t border-border">
@@ -1085,10 +1187,21 @@ export default function SellerPage() {
                     <label className="block text-xs font-semibold">Tipe penjualan<select value={productForm.tipe_penjualan} onChange={(e) => setProductForm((f) => ({ ...f, tipe_penjualan: e.target.value as SellerProduct["tipe_penjualan"] }))} className="mt-1 h-9 w-full rounded-[10px] border border-border bg-surface px-3 text-xs font-normal outline-none focus:border-brand focus:ring-2 focus:ring-brand-container"><option value="READY_STOCK">Ready stock</option><option value="PRE_ORDER">Pre-order</option></select></label>
                     <div className="block text-xs font-semibold">
                       <span>Foto produk (opsional, maks. 5 MB)</span>
-                      <div className="mt-1.5 flex items-center gap-3 rounded-[12px] border border-border p-2.5">
-                        <ProductThumb src={productForm.foto_url} alt="Preview foto produk" size="lg" showPlaceholder />
+                      <div
+                        onDragOver={(e) => {
+                          e.preventDefault();
+                          setPhotoDragActive(true);
+                        }}
+                        onDragLeave={() => setPhotoDragActive(false)}
+                        onDrop={(e) => void handlePhotoDrop(e)}
+                        className={`mt-1.5 flex items-center gap-3 rounded-[12px] border border-dashed p-2.5 transition-colors ${
+                          photoDragActive ? "border-brand bg-brand-container/40" : "border-border"
+                        }`}
+                      >
+                        <ProductThumb src={productForm.foto_url} alt="Preview foto produk" size="lg" showPlaceholder expandable />
                         <div className="min-w-0 flex-1 space-y-1.5">
                           <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={(e) => void handlePhotoUpload(e)} disabled={photoUploading || productLoading} className="block w-full text-xs font-normal text-text-secondary file:mr-2 file:rounded-lg file:border-0 file:bg-brand-container file:px-2.5 file:py-1 file:text-xs file:font-semibold file:text-brand hover:file:bg-brand-container/80" />
+                          <p className="text-[11px] font-normal text-text-muted">Tarik &amp; lepas gambar di sini atau pilih file.</p>
                           {photoUploading && <p className="text-[11px] font-medium text-brand">Mengunggah foto…</p>}
                           {productForm.foto_url && !photoUploading && <Button type="button" size="xs" variant="outline" onClick={() => setProductForm((f) => ({ ...f, foto_url: "" }))}>Hapus foto</Button>}
                         </div>
@@ -1157,7 +1270,7 @@ export default function SellerPage() {
                         <tr>{["ID", "Spot", "Tanggal", "Waktu", "Produk / kuota", "Status", "Aksi"].map((h) => <th key={h} className="px-4 py-3 font-semibold">{h}</th>)}</tr>
                       </thead>
                       <tbody>
-                        {sessionLoading && <tr><td colSpan={7} className="p-6 text-center text-text-muted">Memuat sesi…</td></tr>}
+                        {sessionLoading && <SkeletonTableRows cols={7} rows={5} />}
                         {!sessionLoading && !sessions.length && <tr><td colSpan={7} className="p-6 text-center text-text-muted">Belum ada sesi jualan.</td></tr>}
                         {!sessionLoading && sessions.map((session) => (
                           <tr key={session.id_sesi} className="border-t border-border">
@@ -1272,7 +1385,7 @@ export default function SellerPage() {
                         <tr>{["Dimensi", "Jumlah item", "Omzet", "Modal", "Laba"].map((h) => <th key={h} className="px-4 py-3 font-semibold">{h}</th>)}</tr>
                       </thead>
                       <tbody>
-                        {cashLoading && <tr><td colSpan={5} className="p-6 text-center text-text-muted">Memuat rekap kas…</td></tr>}
+                        {cashLoading && <SkeletonTableRows cols={5} rows={5} />}
                         {!cashLoading && !cashRows.length && <tr><td colSpan={5} className="p-6 text-center text-text-muted">Belum ada transaksi COMPLETED pada filter ini.</td></tr>}
                         {!cashLoading && cashRows.slice((cashPage - 1) * 20, cashPage * 20).map((row, i) => (
                           <tr key={`${row.tanggal ?? row.nama_produk ?? row.nama_sesi ?? row.id_sesi}-${i}`} className="border-t border-border">
@@ -1561,6 +1674,120 @@ export default function SellerPage() {
           </form>
         </div>
       ) : null}
+      <Drawer
+        open={selectedOrder !== null}
+        onClose={() => setSelectedOrder(null)}
+        side="right"
+        title={selectedOrder ? `Detail Pesanan #${selectedOrder.id_pesanan}` : "Detail Pesanan"}
+        subtitle={selectedOrder ? `${selectedOrder.nama_buyer} · ${selectedOrder.nim}` : undefined}
+      >
+        {selectedOrder ? (
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-[14px] border border-border bg-surface-low p-3.5">
+              <div>
+                <p className="text-xs text-text-muted">Status saat ini</p>
+                <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                  <Badge variant={statusVariant(selectedOrder.status_pesanan)}>
+                    {statusLabel[selectedOrder.status_pesanan]}
+                  </Badge>
+                  {selectedOrder.status_pesanan === "PENDING" &&
+                  selectedOrder.metode_bayar === "QRIS" &&
+                  selectedOrder.buyer_konfirmasi_bayar_pada ? (
+                    <Badge variant="info">Buyer sudah bayar</Badge>
+                  ) : null}
+                </div>
+              </div>
+              <div className="text-right">
+                <p className="text-xs text-text-muted">Kode pickup</p>
+                <p className="mt-0.5 font-mono text-base font-bold tracking-wider text-brand">
+                  {selectedOrder.kode_pengambilan}
+                </p>
+              </div>
+            </div>
+
+            <div className="divide-y divide-border rounded-[14px] border border-border bg-surface px-4 text-sm">
+              <div className="flex justify-between py-2.5">
+                <span className="text-text-muted">Jadwal sesi</span>
+                <span className="font-medium">
+                  {selectedOrder.tanggal_jualan} · {selectedOrder.jam_mulai.slice(0, 5)}–{selectedOrder.jam_selesai.slice(0, 5)}
+                </span>
+              </div>
+              <div className="flex justify-between py-2.5">
+                <span className="text-text-muted">Metode bayar</span>
+                <span className="font-medium">{selectedOrder.metode_bayar === "CASH_COD" ? "Cash / COD" : "QRIS"}</span>
+              </div>
+              <div className="flex justify-between py-2.5">
+                <span className="text-text-muted">Jumlah item</span>
+                <span className="font-medium">{selectedOrder.jumlah_item} porsi</span>
+              </div>
+              <div className="flex justify-between py-2.5">
+                <span className="text-text-muted">Total bayar</span>
+                <span className="font-bold text-brand">{money(selectedOrder.total_bayar)}</span>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap gap-2 pt-2">
+              {selectedOrder.status_pesanan === "PENDING" ? (
+                <>
+                  <Button
+                    size="sm"
+                    onClick={async () => {
+                      const ok = await handleOrderAction(selectedOrder, "payment");
+                      if (ok) setSelectedOrder(null);
+                    }}
+                  >
+                    Konfirmasi bayar
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={async () => {
+                      const ok = await handleOrderAction(selectedOrder, "cancel");
+                      if (ok) setSelectedOrder(null);
+                    }}
+                  >
+                    Batalkan
+                  </Button>
+                </>
+              ) : null}
+              {selectedOrder.status_pesanan === "PAID" ? (
+                <>
+                  <Button
+                    size="sm"
+                    onClick={async () => {
+                      const ok = await handleOrderAction(selectedOrder, "ready");
+                      if (ok) setSelectedOrder(null);
+                    }}
+                  >
+                    Siapkan
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={async () => {
+                      const ok = await handleOrderAction(selectedOrder, "cancel");
+                      if (ok) setSelectedOrder(null);
+                    }}
+                  >
+                    Batalkan
+                  </Button>
+                </>
+              ) : null}
+              {selectedOrder.status_pesanan === "READY_TO_PICKUP" ? (
+                <Button
+                  size="sm"
+                  onClick={async () => {
+                    const ok = await handleOrderAction(selectedOrder, "complete");
+                    if (ok) setSelectedOrder(null);
+                  }}
+                >
+                  Selesaikan pickup
+                </Button>
+              ) : null}
+            </div>
+          </div>
+        ) : null}
+      </Drawer>
     </div>
   );
 }
@@ -1569,6 +1796,7 @@ function OrderTable({
   orders,
   loading,
   onAction,
+  onSelect,
   embedded = false,
   page = 1,
   total,
@@ -1577,36 +1805,70 @@ function OrderTable({
   orders: SellerOrder[];
   loading: boolean;
   onAction: (order: SellerOrder, action: "payment" | "ready" | "complete" | "cancel") => Promise<boolean>;
+  onSelect?: (order: SellerOrder) => void;
   embedded?: boolean;
   page?: number;
   total?: number;
   onPageChange?: (nextPage: number) => void;
 }) {
+  const [sortBy, setSortBy] = useState<{ field: "id" | "tanggal" | "total"; dir: "asc" | "desc" }>({
+    field: "id",
+    dir: "desc",
+  });
+
+  const sortedOrders = useMemo(() => {
+    const copy = [...orders];
+    copy.sort((a, b) => {
+      const cmp =
+        sortBy.field === "id"
+          ? a.id_pesanan - b.id_pesanan
+          : sortBy.field === "total"
+            ? a.total_bayar - b.total_bayar
+            : `${a.tanggal_jualan} ${a.jam_mulai}`.localeCompare(`${b.tanggal_jualan} ${b.jam_mulai}`);
+      return sortBy.dir === "asc" ? cmp : -cmp;
+    });
+    return copy;
+  }, [orders, sortBy]);
+
+  const toggleSort = (field: "id" | "tanggal" | "total") => {
+    setSortBy((prev) =>
+      prev.field === field
+        ? { field, dir: prev.dir === "asc" ? "desc" : "asc" }
+        : { field, dir: "desc" },
+    );
+  };
+
   return (
     <div className={embedded ? "" : "mt-5 overflow-hidden rounded-[20px] border border-border bg-surface"}>
       <div className="overflow-x-auto">
         <table className="min-w-[850px] w-full text-left text-sm">
-          <thead className="bg-surface-low text-xs text-text-muted">
+          <thead className="sticky top-0 z-10 bg-surface-low text-xs text-text-muted">
             <tr>
-              <th className="px-5 py-3">ID pesanan</th>
+              <th className="px-5 py-3">
+                <button type="button" onClick={() => toggleSort("id")} className="font-semibold hover:text-brand">
+                  ID pesanan {sortBy.field === "id" ? (sortBy.dir === "asc" ? "↑" : "↓") : ""}
+                </button>
+              </th>
               <th className="px-5 py-3">Pembeli</th>
-              <th className="px-5 py-3">Tanggal jualan</th>
-              <th className="px-5 py-3">Total</th>
+              <th className="px-5 py-3">
+                <button type="button" onClick={() => toggleSort("tanggal")} className="font-semibold hover:text-brand">
+                  Tanggal jualan {sortBy.field === "tanggal" ? (sortBy.dir === "asc" ? "↑" : "↓") : ""}
+                </button>
+              </th>
+              <th className="px-5 py-3">
+                <button type="button" onClick={() => toggleSort("total")} className="font-semibold hover:text-brand">
+                  Total {sortBy.field === "total" ? (sortBy.dir === "asc" ? "↑" : "↓") : ""}
+                </button>
+              </th>
               <th className="px-5 py-3">Status</th>
               <th className="px-5 py-3">Aksi</th>
             </tr>
           </thead>
 
           <tbody>
-            {loading && (
-              <tr>
-                <td colSpan={6} className="px-5 py-8 text-center text-text-muted">
-                  Memuat data pesanan...
-                </td>
-              </tr>
-            )}
+            {loading && <SkeletonTableRows cols={6} rows={5} />}
 
-            {!loading && orders.length === 0 && (
+            {!loading && sortedOrders.length === 0 && (
               <tr>
                 <td colSpan={6} className="px-5 py-8 text-center text-text-muted">
                   Tidak ada pesanan ditemukan.
@@ -1615,8 +1877,8 @@ function OrderTable({
             )}
 
             {!loading &&
-              orders.map((order) => (
-                <tr key={order.id_pesanan} className="border-t border-border">
+              sortedOrders.map((order) => (
+                <tr key={order.id_pesanan} className="border-t border-border transition-colors hover:bg-surface-low/60">
                   <td className="px-5 py-3 font-semibold">#{order.id_pesanan}</td>
 
                   <td className="px-5 py-3">
@@ -1684,6 +1946,12 @@ function OrderTable({
                       {order.status_pesanan === "COMPLETED" && <span className="text-xs text-text-muted">Selesai</span>}
 
                       {order.status_pesanan === "CANCELLED" && <span className="text-xs text-text-muted">Dibatalkan</span>}
+
+                      {onSelect ? (
+                        <Button variant="outline" size="xs" onClick={() => onSelect(order)}>
+                          Detail
+                        </Button>
+                      ) : null}
                     </div>
                   </td>
                 </tr>
