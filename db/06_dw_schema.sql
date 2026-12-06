@@ -23,7 +23,7 @@ CREATE TABLE dw.dim_waktu (
 );
 
 CREATE TABLE dw.dim_jam (
-  id_jam     INT PRIMARY KEY,                -- jam*100 + menit_slot, mis. 1130
+  id_jam     INT PRIMARY KEY,                -- jam*100 + menit_slot, mis. 11 30
   jam        INT NOT NULL CHECK (jam BETWEEN 0 AND 23),
   menit_slot INT NOT NULL CHECK (menit_slot IN (0, 30)),
   label      TEXT NOT NULL

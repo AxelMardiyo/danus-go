@@ -151,7 +151,7 @@ export default function LoginPage() {
       <div className="mx-auto flex min-h-[calc(100svh-3rem)] w-full max-w-[400px] flex-col justify-between">
         <div>
           {/* Brand Header */}
-          <header className="pt-1">
+          <header className="flex justify-center pt-1">
             <img
               src="/logo-horizontal.png"
               alt="DanusGo — Jajan enak. Dukung gerak."

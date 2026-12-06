@@ -48,9 +48,12 @@ export default function AdminSidebar({
         ].join(" ")}
       >
         <div className={`flex items-center justify-between border-b border-border py-5 ${collapsed ? "px-4 md:justify-center md:px-2" : "px-5"}`}>
-          <div className={collapsed ? "md:hidden" : ""}>
-            <h1 className="font-[Poppins] text-2xl font-semibold text-brand">DanusGo</h1>
-            <p className="mt-1 text-xs font-semibold uppercase tracking-wider text-text-muted">Admin Control Center</p>
+          <div className={`flex items-center gap-2.5 ${collapsed ? "md:hidden" : ""}`}>
+            <img src="/logo-icon.png" alt="" className="h-9 w-9 shrink-0 object-contain" />
+            <div className="min-w-0">
+              <h1 className="font-[Poppins] text-xl font-semibold leading-6 text-brand">DanusGo</h1>
+              <p className="mt-0.5 text-[11px] font-semibold uppercase tracking-wider text-text-muted">Admin Center</p>
+            </div>
           </div>
           {collapsed ? (
             <img

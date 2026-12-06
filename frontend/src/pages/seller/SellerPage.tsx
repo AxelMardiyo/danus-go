@@ -607,14 +607,19 @@ export default function SellerPage() {
         } ${sidebarCollapsed ? "w-[240px] md:w-[76px]" : "w-[240px]"}`}
       >
         <div className={`flex items-center justify-between border-b border-border py-5 ${sidebarCollapsed ? "px-4 md:justify-center md:px-2" : "px-5"}`}>
-          <div className={sidebarCollapsed ? "md:hidden" : ""}>
-            <h1 className="font-[Poppins] text-2xl font-semibold text-brand">DanusGo</h1>
-            <p className="mt-1 text-xs font-semibold uppercase tracking-wider text-text-muted">Seller Control Center</p>
+          <div className={`flex items-center gap-2.5 ${sidebarCollapsed ? "md:hidden" : ""}`}>
+            <img src="/logo-icon.png" alt="" className="h-9 w-9 shrink-0 object-contain" />
+            <div className="min-w-0">
+              <h1 className="font-[Poppins] text-xl font-semibold leading-6 text-brand">DanusGo</h1>
+              <p className="mt-0.5 text-[11px] font-semibold uppercase tracking-wider text-text-muted">Seller Center</p>
+            </div>
           </div>
           {sidebarCollapsed ? (
-            <span className="hidden h-9 w-9 items-center justify-center rounded-xl bg-brand font-[Poppins] text-base font-bold text-white md:flex">
-              D
-            </span>
+            <img
+              src="/logo-icon.png"
+              alt="DanusGo"
+              className="hidden h-9 w-9 object-contain md:block"
+            />
           ) : null}
           <button
             type="button"
