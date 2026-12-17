@@ -1,0 +1,105 @@
+<svg viewBox="0 0 1280 720" xmlns="http://www.w3.org/2000/svg">
+  <!-- P29 - Appendix: API Endpoint Summary -->
+  <rect width="1280" height="720" fill="#FFFFFF"/>
+  
+  <!-- Title band -->
+  <rect x="0" y="0" width="1280" height="100" fill="#757575"/>
+  
+  <text x="640" y="65" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="38" font-weight="bold" fill="#FFFFFF">
+    Appendix: API Endpoint Summary
+  </text>
+  
+  <!-- 3 columns for roles -->
+  <g transform="translate(60, 130)">
+    <!-- Buyer Endpoints -->
+    <g transform="translate(0, 0)">
+      <rect width="380" height="520" rx="12" fill="#E3F2FD" stroke="#1565C0" stroke-width="2"/>
+      <text x="190" y="40" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="26" font-weight="bold" fill="#1565C0">Buyer Endpoints</text>
+      
+      <g transform="translate(25, 80)">
+        <text x="0" y="0" font-family="Inter, Calibri, Arial" font-size="18" font-weight="bold" fill="#212121">Auth</text>
+        <text x="0" y="25" font-family="Courier New, monospace" font-size="14" fill="#757575">POST /auth/register</text>
+        <text x="0" y="45" font-family="Courier New, monospace" font-size="14" fill="#757575">POST /auth/login</text>
+        
+        <text x="0" y="80" font-family="Inter, Calibri, Arial" font-size="18" font-weight="bold" fill="#212121">Products</text>
+        <text x="0" y="105" font-family="Courier New, monospace" font-size="14" fill="#757575">GET /products</text>
+        <text x="0" y="125" font-family="Courier New, monospace" font-size="14" fill="#757575">GET /products/:id</text>
+        <text x="0" y="145" font-family="Courier New, monospace" font-size="14" fill="#757575">GET /categories</text>
+        
+        <text x="0" y="180" font-family="Inter, Calibri, Arial" font-size="18" font-weight="bold" fill="#212121">Cart</text>
+        <text x="0" y="205" font-family="Courier New, monospace" font-size="14" fill="#757575">GET /cart</text>
+        <text x="0" y="225" font-family="Courier New, monospace" font-size="14" fill="#757575">POST /cart/items</text>
+        <text x="0" y="245" font-family="Courier New, monospace" font-size="14" fill="#757575">DELETE /cart/items/:id</text>
+        
+        <text x="0" y="280" font-family="Inter, Calibri, Arial" font-size="18" font-weight="bold" fill="#212121">Orders</text>
+        <text x="0" y="305" font-family="Courier New, monospace" font-size="14" fill="#757575">POST /orders</text>
+        <text x="0" y="325" font-family="Courier New, monospace" font-size="14" fill="#757575">GET /orders</text>
+        <text x="0" y="345" font-family="Courier New, monospace" font-size="14" fill="#757575">GET /orders/:id</text>
+        
+        <text x="0" y="380" font-family="Inter, Calibri, Arial" font-size="18" font-weight="bold" fill="#212121">Payment</text>
+        <text x="0" y="405" font-family="Courier New, monospace" font-size="14" fill="#757575">POST /payments</text>
+        <text x="0" y="425" font-family="Courier New, monospace" font-size="14" fill="#757575">GET /payments/:id</text>
+      </g>
+    </g>
+    
+    <!-- Seller Endpoints -->
+    <g transform="translate(400, 0)">
+      <rect width="380" height="520" rx="12" fill="#E8F5E9" stroke="#43A047" stroke-width="2"/>
+      <text x="190" y="40" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="26" font-weight="bold" fill="#43A047">Seller Endpoints</text>
+      
+      <g transform="translate(25, 80)">
+        <text x="0" y="0" font-family="Inter, Calibri, Arial" font-size="18" font-weight="bold" fill="#212121">Auth</text>
+        <text x="0" y="25" font-family="Courier New, monospace" font-size="14" fill="#757575">POST /seller/register</text>
+        <text x="0" y="45" font-family="Courier New, monospace" font-size="14" fill="#757575">POST /seller/login</text>
+        
+        <text x="0" y="80" font-family="Inter, Calibri, Arial" font-size="18" font-weight="bold" fill="#212121">Products</text>
+        <text x="0" y="105" font-family="Courier New, monospace" font-size="14" fill="#757575">GET /seller/products</text>
+        <text x="0" y="125" font-family="Courier New, monospace" font-size="14" fill="#757575">POST /seller/products</text>
+        <text x="0" y="145" font-family="Courier New, monospace" font-size="14" fill="#757575">PUT /seller/products/:id</text>
+        <text x="0" y="165" font-family="Courier New, monospace" font-size="14" fill="#757575">DELETE /seller/products/:id</text>
+        
+        <text x="0" y="200" font-family="Inter, Calibri, Arial" font-size="18" font-weight="bold" fill="#212121">Sessions</text>
+        <text x="0" y="225" font-family="Courier New, monospace" font-size="14" fill="#757575">GET /seller/sessions</text>
+        <text x="0" y="245" font-family="Courier New, monospace" font-size="14" fill="#757575">POST /seller/sessions</text>
+        <text x="0" y="265" font-family="Courier New, monospace" font-size="14" fill="#757575">PUT /seller/sessions/:id</text>
+        <text x="0" y="285" font-family="Courier New, monospace" font-size="14" fill="#757575">DELETE /seller/sessions/:id</text>
+        
+        <text x="0" y="320" font-family="Inter, Calibri, Arial" font-size="18" font-weight="bold" fill="#212121">Kasir</text>
+        <text x="0" y="345" font-family="Courier New, monospace" font-size="14" fill="#757575">GET /seller/orders</text>
+        <text x="0" y="365" font-family="Courier New, monospace" font-size="14" fill="#757575">PUT /seller/orders/:id</text>
+      </g>
+    </g>
+    
+    <!-- Admin Endpoints -->
+    <g transform="translate(800, 0)">
+      <rect width="380" height="520" rx="12" fill="#FCE4EC" stroke="#E53935" stroke-width="2"/>
+      <text x="190" y="40" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="26" font-weight="bold" fill="#E53935">Admin Endpoints</text>
+      
+      <g transform="translate(25, 80)">
+        <text x="0" y="0" font-family="Inter, Calibri, Arial" font-size="18" font-weight="bold" fill="#212121">Auth</text>
+        <text x="0" y="25" font-family="Courier New, monospace" font-size="14" fill="#757575">POST /admin/login</text>
+        
+        <text x="0" y="60" font-family="Inter, Calibri, Arial" font-size="18" font-weight="bold" fill="#212121">Dashboard</text>
+        <text x="0" y="85" font-family="Courier New, monospace" font-size="14" fill="#757575">GET /admin/dashboard</text>
+        <text x="0" y="105" font-family="Courier New, monospace" font-size="14" fill="#757575">GET /admin/stats</text>
+        
+        <text x="0" y="140" font-family="Inter, Calibri, Arial" font-size="18" font-weight="bold" fill="#212121">Users</text>
+        <text x="0" y="165" font-family="Courier New, monospace" font-size="14" fill="#757575">GET /admin/users</text>
+        <text x="0" y="185" font-family="Courier New, monospace" font-size="14" fill="#757575">PUT /admin/users/:id</text>
+        <text x="0" y="205" font-family="Courier New, monospace" font-size="14" fill="#757575">DELETE /admin/users/:id</text>
+        
+        <text x="0" y="240" font-family="Inter, Calibri, Arial" font-size="18" font-weight="bold" fill="#212121">Products</text>
+        <text x="0" y="265" font-family="Courier New, monospace" font-size="14" fill="#757575">GET /admin/products</text>
+        <text x="0" y="285" font-family="Courier New, monospace" font-size="14" fill="#757575">PUT /admin/products/:id</text>
+        <text x="0" y="305" font-family="Courier New, monospace" font-size="14" fill="#757575">DELETE /admin/products/:id</text>
+        
+        <text x="0" y="340" font-family="Inter, Calibri, Arial" font-size="18" font-weight="bold" fill="#212121">Reports</text>
+        <text x="0" y="365" font-family="Courier New, monospace" font-size="14" fill="#757575">GET /admin/reports/sales</text>
+        <text x="0" y="385" font-family="Courier New, monospace" font-size="14" fill="#757575">GET /admin/reports/orders</text>
+        <text x="0" y="405" font-family="Courier New, monospace" font-size="14" fill="#757575">GET /admin/export/csv</text>
+      </g>
+    </g>
+  </g>
+  
+  <text x="1240" y="700" font-family="Inter, Calibri, Arial" font-size="18" fill="#757575" text-anchor="end">29</text>
+</svg>

@@ -1,0 +1,51 @@
+<svg viewBox="0 0 1280 720" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+  <!-- P01 - Cover Slide -->
+  <!-- Background -->
+  <rect width="1280" height="720" fill="#FFFFFF"/>
+  
+  <!-- Title band gradient -->
+  <defs>
+    <linearGradient id="titleGradient" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#1E88E5"/>
+      <stop offset="100%" stop-color="#1565C0"/>
+    </linearGradient>
+  </defs>
+  
+  <rect x="0" y="0" width="1280" height="180" fill="url(#titleGradient)"/>
+  
+  <!-- Logo placeholder -->
+  <g id="logo" transform="translate(640, 60)">
+    <circle r="40" fill="#FFFFFF" opacity="0.2"/>
+    <text x="0" y="15" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="24" fill="#FFFFFF" font-weight="bold">DANUSGO</text>
+  </g>
+  
+  <!-- Title -->
+  <g id="mainTitle" transform="translate(640, 320)">
+    <text x="0" y="0" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="48" font-weight="bold" fill="#212121">
+      <tspan x="0" dy="-36">DanusGo — Sistem E-commerce Modern</tspan>
+      <tspan x="0" dy="52">dengan Database Scaling</tspan>
+    </text>
+  </g>
+  
+  <!-- Subtitle -->
+  <g id="subtitle" transform="translate(640, 480)">
+    <text x="0" y="0" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="32" fill="#757575">
+      <tspan x="0" dy="0">Presentasi Final Project Basis Data Lanjut</tspan>
+    </text>
+  </g>
+  
+  <!-- Team info -->
+  <g id="teamInfo" transform="translate(640, 580)">
+    <text x="0" y="0" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="24" fill="#212121">
+      <tspan x="0" dy="-24">Tim: [Nama anggota]</tspan>
+      <tspan x="0" dy="32">Dosen Penguji: [Nama dosen]</tspan>
+      <tspan x="0" dy="32">Tanggal: 7 Desember 2026</tspan>
+    </text>
+  </g>
+  
+  <!-- Decorative divider -->
+  <rect x="140" y="660" width="1000" height="2" fill="#E0E0E0"/>
+  
+  <!-- Slide number -->
+  <text x="1240" y="700" font-family="Inter, Calibri, Arial" font-size="18" fill="#757575" text-anchor="end" id="page-number">01</text>
+</svg>

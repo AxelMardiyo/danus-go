@@ -1,0 +1,62 @@
+<svg viewBox="0 0 1280 720" xmlns="http://www.w3.org/2000/svg">
+  <!-- P22 - Query Kompleks: Heatmap Jam Sibuk -->
+  <rect width="1280" height="720" fill="#FFFFFF"/>
+  
+  <!-- Title band -->
+  <rect x="0" y="0" width="1280" height="120" fill="#FF6F00"/>
+  
+  <text x="640" y="60" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="38" font-weight="bold" fill="#FFFFFF">
+    Query Kompleks: Heatmap Jam Sibuk
+  </text>
+  <text x="640" y="100" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="20" fill="#FFFFFF" opacity="0.9">
+    Analisis jam sibuk transaksi
+  </text>
+  
+  <!-- Content -->
+  <g transform="translate(80, 160)">
+    <!-- Query box -->
+    <rect width="1120" height="130" rx="12" fill="#FFF3E0" stroke="#FF6F00" stroke-width="2"/>
+    <text x="560" y="35" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="24" font-weight="bold" fill="#FF6F00">SQL Query</text>
+    
+    <g transform="translate(40, 60)">
+      <text x="0" y="0" font-family="Courier New, monospace" font-size="16" fill="#212121">SELECT EXTRACT(hour FROM created_at) AS hour,</text>
+      <text x="0" y="25" font-family="Courier New, monospace" font-size="16" fill="#212121">       COUNT(*) AS order_count</text>
+      <text x="0" y="50" font-family="Courier New, monospace" font-size="16" fill="#212121">FROM orders GROUP BY hour ORDER BY order_count DESC;</text>
+    </g>
+  </g>
+  
+  <!-- Heatmap visualization -->
+  <g transform="translate(140, 330)">
+    <rect width="1000" height="300" rx="12" fill="#F5F9FF" stroke="#1E88E5" stroke-width="2"/>
+    <text x="500" y="35" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="24" font-weight="bold" fill="#1E88E5">Heatmap Result (Top Hours)</text>
+    
+    <g transform="translate(50, 70)">
+      <!-- Hour bars -->
+      <g transform="translate(0, 0)">
+        <rect width="750" height="45" rx="6" fill="#E53935" opacity="0.9"/>
+        <text x="20" y="30" font-family="Inter, Calibri, Arial" font-size="20" font-weight="bold" fill="#FFFFFF">12:00 - 13:00</text>
+        <text x="720" y="30" text-anchor="end" font-family="Inter, Calibri, Arial" font-size="20" font-weight="bold" fill="#FFFFFF">245</text>
+      </g>
+      
+      <g transform="translate(0, 60)">
+        <rect width="650" height="45" rx="6" fill="#FF6F00" opacity="0.9"/>
+        <text x="20" y="30" font-family="Inter, Calibri, Arial" font-size="20" font-weight="bold" fill="#FFFFFF">18:00 - 19:00</text>
+        <text x="620" y="30" text-anchor="end" font-family="Inter, Calibri, Arial" font-size="20" font-weight="bold" fill="#FFFFFF">198</text>
+      </g>
+      
+      <g transform="translate(0, 120)">
+        <rect width="550" height="45" rx="6" fill="#FFB300" opacity="0.9"/>
+        <text x="20" y="30" font-family="Inter, Calibri, Arial" font-size="20" font-weight="bold" fill="#212121">19:00 - 20:00</text>
+        <text x="520" y="30" text-anchor="end" font-family="Inter, Calibri, Arial" font-size="20" font-weight="bold" fill="#212121">167</text>
+      </g>
+      
+      <g transform="translate(0, 180)">
+        <rect width="380" height="45" rx="6" fill="#43A047" opacity="0.7"/>
+        <text x="20" y="30" font-family="Inter, Calibri, Arial" font-size="20" fill="#FFFFFF">08:00 - 09:00</text>
+        <text x="350" y="30" text-anchor="end" font-family="Inter, Calibri, Arial" font-size="20" fill="#FFFFFF">89</text>
+      </g>
+    </g>
+  </g>
+  
+  <text x="1240" y="700" font-family="Inter, Calibri, Arial" font-size="18" fill="#757575" text-anchor="end">22</text>
+</svg>

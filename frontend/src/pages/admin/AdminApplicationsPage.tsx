@@ -26,6 +26,7 @@ export default function AdminApplicationsPage() {
   const { token } = useAuth();
   const { showToast } = useToast();
   const [status, setStatus] = useState<SellerApplication["status"]>("PENDING");
+  const [searchQuery, setSearchQuery] = useState("");
   const [rows, setRows] = useState<SellerApplication[]>([]);
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
@@ -154,15 +155,22 @@ export default function AdminApplicationsPage() {
         <div className="flex flex-wrap items-center gap-1.5">
           <ExportButtons
             size="sm"
-            disabled={loading || rows.length === 0}
+            disabled={loading || rows.filter((r) => {
+              const q = searchQuery.trim().toLowerCase();
+              return !q || r.nama.toLowerCase().includes(q) || r.nim.toLowerCase().includes(q) || r.nama_organisasi.toLowerCase().includes(q) || r.nama_prodi.toLowerCase().includes(q);
+            }).length === 0}
             onExportCsv={() => {
+              const q = searchQuery.trim().toLowerCase();
+              const filtered = rows.filter((r) => !q || r.nama.toLowerCase().includes(q) || r.nim.toLowerCase().includes(q) || r.nama_organisasi.toLowerCase().includes(q) || r.nama_prodi.toLowerCase().includes(q));
               const headers = ["ID Pengajuan", "Nama Mahasiswa", "NIM", "Program Studi", "Organisasi", "Alasan", "Bukti URL", "Status", "Catatan Admin"];
-              const exportRows = rows.map((r) => [r.id_pengajuan, r.nama, r.nim, r.nama_prodi, r.nama_organisasi, r.alasan, r.bukti_url ?? "", r.status, r.catatan_admin ?? ""]);
+              const exportRows = filtered.map((r) => [r.id_pengajuan, r.nama, r.nim, r.nama_prodi, r.nama_organisasi, r.alasan, r.bukti_url ?? "", r.status, r.catatan_admin ?? ""]);
               exportToCsv(`pengajuan-seller-${status.toLowerCase()}`, headers, exportRows);
             }}
             onExportXlsx={() => {
+              const q = searchQuery.trim().toLowerCase();
+              const filtered = rows.filter((r) => !q || r.nama.toLowerCase().includes(q) || r.nim.toLowerCase().includes(q) || r.nama_organisasi.toLowerCase().includes(q) || r.nama_prodi.toLowerCase().includes(q));
               const headers = ["ID Pengajuan", "Nama Mahasiswa", "NIM", "Program Studi", "Organisasi", "Alasan", "Bukti URL", "Status", "Catatan Admin"];
-              const exportRows = rows.map((r) => [r.id_pengajuan, r.nama, r.nim, r.nama_prodi, r.nama_organisasi, r.alasan, r.bukti_url ?? "", r.status, r.catatan_admin ?? ""]);
+              const exportRows = filtered.map((r) => [r.id_pengajuan, r.nama, r.nim, r.nama_prodi, r.nama_organisasi, r.alasan, r.bukti_url ?? "", r.status, r.catatan_admin ?? ""]);
               exportToXlsx(`pengajuan-seller-${status.toLowerCase()}`, [{ name: `Pengajuan ${status}`, headers, rows: exportRows }]);
             }}
           />
@@ -180,24 +188,32 @@ export default function AdminApplicationsPage() {
         </div>
       </div>
 
-      <div className="flex flex-wrap gap-1.5">
-        {(["PENDING", "APPROVED", "REJECTED"] as const).map((value) => (
-          <button
-            type="button"
-            key={value}
-            onClick={() => {
-              setStatus(value);
-              setPage(1);
-            }}
-            className={`h-9 rounded-[10px] px-3.5 text-xs font-semibold focus-visible:outline-2 focus-visible:outline-brand ${
-              status === value
-                ? "bg-brand text-white"
-                : "border border-border bg-surface text-text-secondary hover:bg-surface-low"
-            }`}
-          >
-            {statusLabel[value]}
-          </button>
-        ))}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap gap-1.5">
+          {(["PENDING", "APPROVED", "REJECTED"] as const).map((value) => (
+            <button
+              type="button"
+              key={value}
+              onClick={() => {
+                setStatus(value);
+                setPage(1);
+              }}
+              className={`h-9 rounded-[10px] px-3.5 text-xs font-semibold focus-visible:outline-2 focus-visible:outline-brand ${
+                status === value
+                  ? "bg-brand text-white"
+                  : "border border-border bg-surface text-text-secondary hover:bg-surface-low"
+              }`}
+            >
+              {statusLabel[value]}
+            </button>
+          ))}
+        </div>
+        <input
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          placeholder="Cari nama, NIM, prodi, atau organisasi…"
+          className="h-9 min-w-[220px] flex-1 sm:max-w-xs rounded-[10px] border border-border bg-surface px-3 text-xs outline-none focus:border-brand focus:ring-2 focus:ring-brand-container"
+        />
       </div>
 
       {error ? (
@@ -228,15 +244,21 @@ export default function AdminApplicationsPage() {
             </thead>
             <tbody>
               {loading && <SkeletonTableRows cols={7} rows={5} />}
-              {!loading && rows.length === 0 && (
+              {!loading && rows.filter((r) => {
+                const q = searchQuery.trim().toLowerCase();
+                return !q || r.nama.toLowerCase().includes(q) || r.nim.toLowerCase().includes(q) || r.nama_organisasi.toLowerCase().includes(q) || r.nama_prodi.toLowerCase().includes(q);
+              }).length === 0 && (
                 <tr>
                   <td colSpan={7} className="px-4 py-10 text-center text-text-muted">
-                    Tidak ada pengajuan berstatus {statusLabel[status].toLowerCase()}.
+                    {rows.length > 0 ? "Tidak ada pengajuan yang cocok dengan pencarian." : `Tidak ada pengajuan berstatus ${statusLabel[status].toLowerCase()}.`}
                   </td>
                 </tr>
               )}
               {!loading &&
-                rows.map((row) => (
+                rows.filter((r) => {
+                  const q = searchQuery.trim().toLowerCase();
+                  return !q || r.nama.toLowerCase().includes(q) || r.nim.toLowerCase().includes(q) || r.nama_organisasi.toLowerCase().includes(q) || r.nama_prodi.toLowerCase().includes(q);
+                }).map((row) => (
                   <tr key={row.id_pengajuan} className="border-t border-border transition-colors hover:bg-surface-low/60">
                     <td className="px-4 py-3">
                       <div className="font-semibold">{row.nama}</div>

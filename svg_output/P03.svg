@@ -1,0 +1,81 @@
+<svg viewBox="0 0 1280 720" xmlns="http://www.w3.org/2000/svg">
+  <!-- P03 - Latar Belakang & Masalah -->
+  <rect width="1280" height="720" fill="#FFFFFF"/>
+  
+  <!-- Title band -->
+  <rect x="0" y="0" width="1280" height="120" fill="#1E88E5"/>
+  
+  <text x="640" y="80" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="44" font-weight="bold" fill="#FFFFFF">
+    Latar Belakang & Masalah
+  </text>
+  
+  <!-- Content - 3 columns -->
+  <g transform="translate(80, 180)">
+    <!-- Col 1: Latar Belakang -->
+    <g transform="translate(0, 0)">
+      <rect width="350" height="450" rx="12" fill="#F5F9FF" stroke="#1E88E5" stroke-width="2"/>
+      <text x="175" y="50" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="28" font-weight="bold" fill="#1E88E5">Latar Belakang</text>
+      
+      <g transform="translate(30, 100)">
+        <circle cx="12" cy="12" r="8" fill="#1E88E5"/>
+        <text x="35" y="18" font-family="Inter, Calibri, Arial" font-size="24" fill="#212121">E-commerce tumbuh</text>
+        <text x="35" y="50" font-family="Inter, Calibri, Arial" font-size="24" fill="#212121">pesat di Indonesia</text>
+        
+        <circle cx="12" cy="100" r="8" fill="#1E88E5"/>
+        <text x="35" y="106" font-family="Inter, Calibri, Arial" font-size="24" fill="#212121">Traffic tinggi saat</text>
+        <text x="35" y="138" font-family="Inter, Calibri, Arial" font-size="24" fill="#212121">promo & event</text>
+        
+        <circle cx="12" cy="188" r="8" fill="#1E88E5"/>
+        <text x="35" y="194" font-family="Inter, Calibri, Arial" font-size="24" fill="#212121">Kebutuhan sistem</text>
+        <text x="35" y="226" font-family="Inter, Calibri, Arial" font-size="24" fill="#212121">yang scalable</text>
+      </g>
+    </g>
+    
+    <!-- Col 2: Tantangan -->
+    <g transform="translate(380, 0)">
+      <rect width="350" height="450" rx="12" fill="#FFF8E1" stroke="#F9A825" stroke-width="2"/>
+      <text x="175" y="50" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="28" font-weight="bold" fill="#F9A825">Tantangan</text>
+      
+      <g transform="translate(30, 100)">
+        <circle cx="12" cy="12" r="8" fill="#F9A825"/>
+        <text x="35" y="18" font-family="Inter, Calibri, Arial" font-size="24" fill="#212121">Concurrency saat</text>
+        <text x="35" y="50" font-family="Inter, Calibri, Arial" font-size="24" fill="#212121">flash sale</text>
+        
+        <circle cx="12" cy="100" r="8" fill="#F9A825"/>
+        <text x="35" y="106" font-family="Inter, Calibri, Arial" font-size="24" fill="#212121">Data integrity:</text>
+        <text x="35" y="138" font-family="Inter, Calibri, Arial" font-size="24" fill="#212121">stok, transaksi</text>
+        
+        <circle cx="12" cy="188" r="8" fill="#F9A825"/>
+        <text x="35" y="194" font-family="Inter, Calibri, Arial" font-size="24" fill="#212121">Real-time reporting</text>
+        <text x="35" y="226" font-family="Inter, Calibri, Arial" font-size="24" fill="#212121">& analytics</text>
+      </g>
+    </g>
+    
+    <!-- Col 3: Masalah -->
+    <g transform="translate(760, 0)">
+      <rect width="350" height="450" rx="12" fill="#FFEBEE" stroke="#E53935" stroke-width="2"/>
+      <text x="175" y="50" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="28" font-weight="bold" fill="#E53935">Masalah</text>
+      
+      <g transform="translate(30, 100)">
+        <circle cx="12" cy="12" r="8" fill="#E53935"/>
+        <text x="35" y="18" font-family="Inter, Calibri, Arial" font-size="24" fill="#212121">Overselling: stok</text>
+        <text x="35" y="50" font-family="Inter, Calibri, Arial" font-size="24" fill="#212121">tidak konsisten</text>
+        
+        <circle cx="12" cy="100" r="8" fill="#E53935"/>
+        <text x="35" y="106" font-family="Inter, Calibri, Arial" font-size="24" fill="#212121">Slow query pada</text>
+        <text x="35" y="138" font-family="Inter, Calibri, Arial" font-size="24" fill="#212121">report agregat</text>
+        
+        <circle cx="12" cy="188" r="8" fill="#E53935"/>
+        <text x="35" y="194" font-family="Inter, Calibri, Arial" font-size="24" fill="#212121">No analytical</text>
+        <text x="35" y="226" font-family="Inter, Calibri, Arial" font-size="24" fill="#212121">reporting layer</text>
+      </g>
+    </g>
+  </g>
+  
+  <!-- Core message -->
+  <text x="640" y="680" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="18" fill="#757575">
+    E-commerce butuh database yang scalable, konsisten, dan analytical
+  </text>
+  
+  <text x="1240" y="700" font-family="Inter, Calibri, Arial" font-size="18" fill="#757575" text-anchor="end">03</text>
+</svg>

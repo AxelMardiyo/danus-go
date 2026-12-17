@@ -9,6 +9,7 @@ import { ToastProvider } from "./components/ui/Toast";
 import AdminOlapPage from "./pages/admin/AdminOlapPage";
 import AdminBenchmarkPage from "./pages/admin/AdminBenchmarkPage";
 import AdminApplicationsPage from "./pages/admin/AdminApplicationsPage";
+import AdminProfilePage from "./pages/admin/AdminProfilePage";
 import {
   AdminOrganizationsPage,
   AdminOverviewPage,
@@ -41,6 +42,7 @@ const ROUTE_TITLES: [string, string][] = [
   ["/admin/pengaturan", "Pengaturan Platform — DanusGo"],
   ["/admin/olap", "Analitik OLAP — DanusGo"],
   ["/admin/benchmark", "Bukti Performa — DanusGo"],
+  ["/admin/profil", "Profil Admin — DanusGo"],
   ["/admin", "Pusat Kendali Admin — DanusGo"],
   ["/", "Radar Jajanan — DanusGo"],
 ];
@@ -120,6 +122,7 @@ function App() {
             <Route path="pengaturan" element={<AdminSettingsPage />} />
             <Route path="olap" element={<AdminOlapPage />} />
             <Route path="benchmark" element={<AdminBenchmarkPage />} />
+            <Route path="profil" element={<AdminProfilePage />} />
           </Route>
         </Route>
 

@@ -1,0 +1,57 @@
+<svg viewBox="0 0 1280 720" xmlns="http://www.w3.org/2000/svg">
+  <!-- P34 - Appendix: Demo Script Detail (Babak 4) -->
+  <rect width="1280" height="720" fill="#FFFFFF"/>
+  
+  <!-- Title band -->
+  <rect x="0" y="0" width="1280" height="100" fill="#757575"/>
+  
+  <text x="640" y="65" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="38" font-weight="bold" fill="#FFFFFF">
+    Appendix: Demo Script Babak 4
+  </text>
+  
+  <!-- Script content -->
+  <g transform="translate(100, 140)">
+    <rect width="1080" height="500" rx="12" fill="#F8F9FA" stroke="#E0E0E0" stroke-width="2"/>
+    
+    <g transform="translate(40, 40)">
+      <!-- Dashboard -->
+      <g transform="translate(0, 0)">
+        <rect width="1000" height="130" rx="8" fill="#FCE4EC" stroke="#E53935" stroke-width="2"/>
+        <circle cx="40" cy="65" r="24" fill="#E53935"/>
+        <text x="40" y="73" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="20" font-weight="bold" fill="#FFFFFF">1</text>
+        
+        <text x="90" y="35" font-family="Inter, Calibri, Arial" font-size="22" font-weight="bold" fill="#E53935">Admin Dashboard</text>
+        <text x="90" y="62" font-family="Inter, Calibri, Arial" font-size="18" fill="#212121">• Stats cards: total users, products, orders, revenue</text>
+        <text x="90" y="85" font-family="Inter, Calibri, Arial" font-size="18" fill="#212121">• Active users (24h), recent orders (1h)</text>
+        <text x="90" y="108" font-family="Inter, Calabri, Arial" font-size="18" fill="#757575">• Data fetched from aggregated query or cache</text>
+      </g>
+      
+      <!-- User Management -->
+      <g transform="translate(0, 160)">
+        <rect width="1000" height="130" rx="8" fill="#FCE4EC" stroke="#E53935" stroke-width="2"/>
+        <circle cx="40" cy="65" r="24" fill="#E53935"/>
+        <text x="40" y="73" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="20" font-weight="bold" fill="#FFFFFF">2</text>
+        
+        <text x="90" y="35" font-family="Inter, Calibri, Arial" font-size="22" font-weight="bold" fill="#E53935">User Management</text>
+        <text x="90" y="62" font-family="Inter, Calibri, Arial" font-size="18" fill="#212121">• User list: paginated, filterable (role, status)</text>
+        <text x="90" y="85" font-family="Inter, Calibri, Arial" font-size="18" fill="#212121">• Change role/status: dropdown → update → refresh</text>
+        <text x="90" y="108" font-family="Inter, Calibri, Arial" font-size="18" fill="#757575">• Delete user: soft delete with cascade (optional)</text>
+      </g>
+      
+      <!-- Product & Report -->
+      <g transform="translate(0, 310)">
+        <rect width="1000" height="150" rx="8" fill="#FCE4EC" stroke="#E53935" stroke-width="2"/>
+        <circle cx="40" cy="75" r="24" fill="#E53935"/>
+        <text x="40" y="83" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="20" font-weight="bold" fill="#FFFFFF">3</text>
+        
+        <text x="90" y="35" font-family="Inter, Calibri, Arial" font-size="22" font-weight="bold" fill="#E53935">Product & Report</text>
+        <text x="90" y="62" font-family="Inter, Calibri, Arial" font-size="18" fill="#212121">• Product list: search, filter by seller, approve/reject</text>
+        <text x="90" y="85" font-family="Inter, Calibri, Arial" font-size="18" fill="#212121">• Export report: CSV/Excel dengan date range, filters</text>
+        <text x="90" y="108" font-family="Inter, Calabri, Arial" font-size="18" fill="#757575">• Async task: generate file → send download link</text>
+        <text x="90" y="131" font-family="Inter, Calibri, Arial" font-size="18" fill="#757575">• Report content: sales per category, top sellers, etc.</text>
+      </g>
+    </g>
+  </g>
+  
+  <text x="1240" y="700" font-family="Inter, Calibri, Arial" font-size="18" fill="#757575" text-anchor="end">34</text>
+</svg>

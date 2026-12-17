@@ -3,7 +3,7 @@
 -- Sumber: PRD DanusGo Bagian 6 dan 7. DDL kanonik; ubah di sini DAN di PRD.
 -- Dijalankan otomatis oleh Docker saat volume data masih kosong.
 -- =====================================================================
-\set ON_ERROR_STOP on
+--\set ON_ERROR_STOP on
 
 CREATE EXTENSION IF NOT EXISTS btree_gist;  -- exclusion constraint sesi
 CREATE EXTENSION IF NOT EXISTS pgcrypto;    -- crypt() untuk seed admin

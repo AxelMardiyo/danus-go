@@ -1,0 +1,43 @@
+<svg viewBox="0 0 1280 720" xmlns="http://www.w3.org/2000/svg">
+  <!-- P27 - Q&A -->
+  <rect width="1280" height="720" fill="#FFFFFF"/>
+  
+  <!-- Decorative gradient background -->
+  <defs>
+    <linearGradient id="qaGradient" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1E88E5" stop-opacity="0.1"/>
+      <stop offset="100%" stop-color="#1565C0" stop-opacity="0.05"/>
+    </linearGradient>
+  </defs>
+  
+  <rect width="1280" height="720" fill="url(#qaGradient)"/>
+  
+  <!-- Main content -->
+  <g transform="translate(640, 280)">
+    <text x="0" y="0" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="64" font-weight="bold" fill="#1E88E5">
+      Q&amp;A
+    </text>
+    
+    <text x="0" y="80" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="32" fill="#212121">
+      Terima kasih atas perhatiannya
+    </text>
+    
+    <text x="0" y="140" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="28" fill="#757575">
+      Siap menjawab pertanyaan
+    </text>
+  </g>
+  
+  <!-- Decorative icons -->
+  <g transform="translate(640, 480)">
+    <circle cx="-120" cy="0" r="40" fill="#E3F2FD" stroke="#1565C0" stroke-width="2"/>
+    <text x="-120" y="12" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="32" fill="#1565C0">?</text>
+    
+    <circle cx="0" cy="0" r="40" fill="#E3F2FD" stroke="#1565C0" stroke-width="2"/>
+    <text x="0" y="12" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="32" fill="#1565C0">💬</text>
+    
+    <circle cx="120" cy="0" r="40" fill="#E3F2FD" stroke="#1565C0" stroke-width="2"/>
+    <text x="120" y="12" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="32" fill="#1565C0">💡</text>
+  </g>
+  
+  <text x="1240" y="700" font-family="Inter, Calibri, Arial" font-size="18" fill="#757575" text-anchor="end">27</text>
+</svg>

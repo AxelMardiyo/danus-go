@@ -1,0 +1,103 @@
+<svg viewBox="0 0 1280 720" xmlns="http://www.w3.org/2000/svg">
+  <!-- P16 - Query Kompleks 3-5: Constraint/Trigger/Lock -->
+  <rect width="1280" height="720" fill="#FFFFFF"/>
+  
+  <!-- Title band -->
+  <rect x="0" y="0" width="1280" height="120" fill="#8E24AA"/>
+  
+  <text x="640" y="60" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="38" font-weight="bold" fill="#FFFFFF">
+    Query Kompleks 3-5: Heatmap, Constraint, Lock
+  </text>
+  <text x="640" y="100" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="20" fill="#FFFFFF" opacity="0.9">
+    Integrity & performance optimization
+  </text>
+  
+  <!-- 3 columns -->
+  <g transform="translate(60, 160)">
+    <!-- Query 3: Heatmap -->
+    <g transform="translate(0, 0)">
+      <rect width="370" height="480" rx="12" fill="#FFF3E0" stroke="#FF6F00" stroke-width="2"/>
+      <text x="185" y="40" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="22" font-weight="bold" fill="#FF6F00">Query 3: Heatmap</text>
+      
+      <g transform="translate(25, 70)">
+        <rect width="320" height="120" rx="8" fill="#FFFFFF" stroke="#FF6F00"/>
+        <text x="10" y="25" font-family="Courier New, monospace" font-size="14" fill="#212121">WITH hourly AS (</text>
+        <text x="10" y="48" font-family="Courier New, monospace" font-size="14" fill="#212121">  SELECT</text>
+        <text x="10" y="71" font-family="Courier New, monospace" font-size="14" fill="#212121">    EXTRACT(hour</text>
+        <text x="10" y="94" font-family="Courier New, monospace" font-size="14" fill="#212121">    FROM created_at)</text>
+        
+        <text x="160" y="145" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="18" font-weight="bold" fill="#FF6F00">Jam Sibuk</text>
+        
+        <!-- Heatmap visualization -->
+        <rect y="165" width="320" height="45" rx="6" fill="#FFEBEE" stroke="#E53935"/>
+        <text x="30" y="195" font-family="Inter, Calibri, Arial" font-size="16" fill="#212121">12:00 - 13:00</text>
+        <text x="230" y="195" font-family="Inter, Calibri, Arial" font-size="18" font-weight="bold" fill="#E53935">245 orders</text>
+        
+        <rect y="220" width="320" height="45" rx="6" fill="#FFF3E0" stroke="#FF6F00"/>
+        <text x="30" y="250" font-family="Inter, Calibri, Arial" font-size="16" fill="#212121">18:00 - 19:00</text>
+        <text x="230" y="250" font-family="Inter, Calibri, Arial" font-size="18" font-weight="bold" fill="#FF6F00">198 orders</text>
+        
+        <rect y="275" width="320" height="45" rx="6" fill="#E8F5E9" stroke="#43A047"/>
+        <text x="30" y="305" font-family="Inter, Calibri, Arial" font-size="16" fill="#212121">02:00 - 03:00</text>
+        <text x="230" y="305" font-family="Inter, Calibri, Arial" font-size="18" fill="#757575">12 orders</text>
+      </g>
+    </g>
+    
+    <!-- Query 4: Exclusion Constraint -->
+    <g transform="translate(390, 0)">
+      <rect width="370" height="480" rx="12" fill="#E8F5E9" stroke="#43A047" stroke-width="2"/>
+      <text x="185" y="40" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="22" font-weight="bold" fill="#43A047">Query 4: Constraint</text>
+      
+      <g transform="translate(25, 70)">
+        <rect width="320" height="140" rx="8" fill="#FFFFFF" stroke="#43A047"/>
+        <text x="10" y="25" font-family="Courier New, monospace" font-size="13" fill="#212121">ALTER TABLE sessions</text>
+        <text x="10" y="48" font-family="Courier New, monospace" font-size="13" fill="#212121">ADD CONSTRAINT</text>
+        <text x="10" y="71" font-family="Courier New, monospace" font-size="13" fill="#212121">  no_overlap</text>
+        <text x="10" y="94" font-family="Courier New, monospace" font-size="13" fill="#212121">EXCLUDE USING gist(</text>
+        <text x="10" y="117" font-family="Courier New, monospace" font-size="13" fill="#212121">  tsrange(...) WITH &&</text>
+        
+        <text x="160" y="175" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="18" font-weight="bold" fill="#43A047">Anti-Overlap</text>
+        
+        <!-- Example -->
+        <rect y="195" width="320" height="80" rx="6" fill="#E8F5E9" stroke="#43A047"/>
+        <text x="160" y="225" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="16" fill="#212121">Session A: 10:00-12:00 ✓</text>
+        <text x="160" y="250" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="16" fill="#E53935">Session B: 11:00-13:00 ✗</text>
+        
+        <text x="160" y="310" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="16" fill="#757575">GIST index prevents</text>
+        <text x="160" y="335" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="16" fill="#757575">time range overlap</text>
+      </g>
+    </g>
+    
+    <!-- Query 5: Row-level Lock -->
+    <g transform="translate(780, 0)">
+      <rect width="370" height="480" rx="12" fill="#FFEBEE" stroke="#E53935" stroke-width="2"/>
+      <text x="185" y="40" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="22" font-weight="bold" fill="#E53935">Query 5: Lock</text>
+      
+      <g transform="translate(25, 70)">
+        <rect width="320" height="120" rx="8" fill="#FFFFFF" stroke="#E53935"/>
+        <text x="10" y="25" font-family="Courier New, monospace" font-size="14" fill="#212121">SELECT * FROM</text>
+        <text x="10" y="48" font-family="Courier New, monospace" font-size="14" fill="#212121">  products</text>
+        <text x="10" y="71" font-family="Courier New, monospace" font-size="14" fill="#212121">WHERE id = $1</text>
+        <text x="10" y="94" font-family="Courier New, monospace" font-size="14" fill="#E53935">FOR UPDATE;</text>
+        
+        <text x="160" y="135" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="18" font-weight="bold" fill="#E53935">Anti-Overselling</text>
+        
+        <!-- Lock diagram -->
+        <g transform="translate(0, 155)">
+          <rect width="150" height="60" rx="6" fill="#E8F5E9" stroke="#43A047" stroke-width="2"/>
+          <text x="75" y="25" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="16" fill="#212121">Transaction 1</text>
+          <text x="75" y="48" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="14" fill="#43A047">🔒 Lock acquired</text>
+          
+          <rect x="170" width="150" height="60" rx="6" fill="#FFEBEE" stroke="#E53935" stroke-width="2"/>
+          <text x="245" y="25" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="16" fill="#212121">Transaction 2</text>
+          <text x="245" y="48" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="14" fill="#E53935">⏳ Waiting...</text>
+        </g>
+        
+        <text x="160" y="260" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="16" fill="#757575">Stok -= 1 (atomic)</text>
+        <text x="160" y="285" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="16" fill="#757575">No race condition</text>
+      </g>
+    </g>
+  </g>
+  
+  <text x="1240" y="700" font-family="Inter, Calibri, Arial" font-size="18" fill="#757575" text-anchor="end">16</text>
+</svg>

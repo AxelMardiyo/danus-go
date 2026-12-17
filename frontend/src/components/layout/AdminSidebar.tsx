@@ -108,7 +108,7 @@ export default function AdminSidebar({
             title="Profil Akun"
             onClick={() => {
               onClose();
-              navigate("/profil");
+              navigate("/admin/profil");
             }}
             className={`flex min-h-11 w-full items-center gap-2 rounded-[12px] px-3 text-xs font-semibold text-text-secondary hover:bg-surface-low hover:text-brand focus-visible:outline-2 focus-visible:outline-brand ${
               collapsed ? "md:justify-center md:px-0" : ""

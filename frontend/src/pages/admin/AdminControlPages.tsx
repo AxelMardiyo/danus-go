@@ -611,6 +611,16 @@ export function AdminOrganizationsPage() {
   const [mode, setMode] = useState<"review" | "approve" | "reject" | "guide">("review");
   const [reason, setReason] = useState("Dokumen SK tidak terbaca. Unggah ulang dokumen yang lebih jelas.");
   const [notice, setNotice] = useState("");
+  const [query, setQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState("ALL");
+  const filteredOrgs = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return orgs.filter((row) => {
+      const matchesQuery = !q || row[0].toLowerCase().includes(q) || row[1].toLowerCase().includes(q);
+      const matchesStatus = statusFilter === "ALL" || row[3] === statusFilter;
+      return matchesQuery && matchesStatus;
+    });
+  }, [query, statusFilter]);
   const close = () => setModal(null);
   return (
     <section>
@@ -637,17 +647,33 @@ export function AdminOrganizationsPage() {
       </div>
       <Card className="mt-6" padding="none">
         <div className="flex flex-wrap items-center gap-2 border-b border-border p-4">
-          <input placeholder="Cari organisasi" className="h-9 flex-1 rounded-[10px] border border-border px-3 text-xs" />
-          <Button variant="secondary" size="sm">Status: semua</Button>
+          <input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Cari organisasi atau penanggung jawab"
+            className="h-9 flex-1 min-w-[200px] rounded-[10px] border border-border bg-surface px-3 text-xs outline-none focus:border-brand focus:ring-2 focus:ring-brand-container"
+          />
+          <select
+            aria-label="Filter status organisasi"
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+            className="h-9 rounded-[10px] border border-border bg-surface px-3 text-xs outline-none focus:border-brand focus:ring-2 focus:ring-brand-container"
+          >
+            <option value="ALL">Status: Semua</option>
+            <option value="PENDING">PENDING</option>
+            <option value="APPROVED">APPROVED</option>
+            <option value="REJECTED">REJECTED</option>
+          </select>
           <ExportButtons
             size="sm"
-            onExportCsv={() => exportToCsv("persetujuan-organisasi", ["Organisasi", "Penanggung Jawab", "Tanggal", "Status"], orgs)}
-            onExportXlsx={() => exportToXlsx("persetujuan-organisasi", [{ name: "Organisasi", headers: ["Organisasi", "Penanggung Jawab", "Tanggal", "Status"], rows: orgs }])}
+            disabled={!filteredOrgs.length}
+            onExportCsv={() => exportToCsv("persetujuan-organisasi", ["Organisasi", "Penanggung Jawab", "Tanggal", "Status"], filteredOrgs)}
+            onExportXlsx={() => exportToXlsx("persetujuan-organisasi", [{ name: "Organisasi", headers: ["Organisasi", "Penanggung Jawab", "Tanggal", "Status"], rows: filteredOrgs }])}
           />
         </div>
         <Table
           headings={["Organisasi", "Penanggung jawab", "Tanggal", "Status"]}
-          rows={orgs}
+          rows={filteredOrgs}
           actions={(row) => (
             <Button
               size="xs"
@@ -755,6 +781,20 @@ export function AdminOrganizationsPage() {
 export function AdminStandsPage() {
   const [modal, setModal] = useState<string | null>(null);
   const [notice, setNotice] = useState("");
+  const [query, setQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState("ALL");
+  const filteredStands = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return stands.filter((row) => {
+      const matchesQuery =
+        !q ||
+        row[0].toLowerCase().includes(q) ||
+        row[1].toLowerCase().includes(q) ||
+        row[2].toLowerCase().includes(q);
+      const matchesStatus = statusFilter === "ALL" || row[3] === statusFilter;
+      return matchesQuery && matchesStatus;
+    });
+  }, [query, statusFilter]);
   return (
     <section>
       <div>
@@ -777,13 +817,33 @@ export function AdminStandsPage() {
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-4">
           <h2 className="font-[Poppins] text-base font-semibold">Daftar stand</h2>
           <ExportButtons
-            onExportCsv={() => exportToCsv("moderasi-stand", ["Stand / Organisasi", "Jenis Jualan", "Lokasi Pickup", "Status", "Laporan"], stands)}
-            onExportXlsx={() => exportToXlsx("moderasi-stand", [{ name: "Stand", headers: ["Stand / Organisasi", "Jenis Jualan", "Lokasi Pickup", "Status", "Laporan"], rows: stands }])}
+            size="sm"
+            disabled={!filteredStands.length}
+            onExportCsv={() => exportToCsv("moderasi-stand", ["Stand / Organisasi", "Jenis Jualan", "Lokasi Pickup", "Status", "Laporan"], filteredStands)}
+            onExportXlsx={() => exportToXlsx("moderasi-stand", [{ name: "Stand", headers: ["Stand / Organisasi", "Jenis Jualan", "Lokasi Pickup", "Status", "Laporan"], rows: filteredStands }])}
           />
+        </div>
+        <div className="flex flex-wrap items-center gap-2 border-b border-border p-4">
+          <input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Cari stand, jenis jualan, atau lokasi pickup"
+            className="h-9 flex-1 min-w-[200px] rounded-[10px] border border-border bg-surface px-3 text-xs outline-none focus:border-brand focus:ring-2 focus:ring-brand-container"
+          />
+          <select
+            aria-label="Filter status stand"
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+            className="h-9 rounded-[10px] border border-border bg-surface px-3 text-xs outline-none focus:border-brand focus:ring-2 focus:ring-brand-container"
+          >
+            <option value="ALL">Status: Semua</option>
+            <option value="OPEN">OPEN</option>
+            <option value="NONAKTIF">NONAKTIF</option>
+          </select>
         </div>
         <Table
           headings={["Stand / organisasi", "Jenis jualan", "Lokasi pickup", "Status", "Laporan"]}
-          rows={stands.map((s) => [s[0], s[1], s[2], s[3], s[4]])}
+          rows={filteredStands}
           actions={(row) => (
             <Button
               size="xs"
@@ -853,6 +913,20 @@ export function AdminStandsPage() {
 }
 export function AdminTransactionsPage() {
   const [selected, setSelected] = useState<string[] | null>(null);
+  const [query, setQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState("ALL");
+  const filteredTransactions = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return transactions.filter((row) => {
+      const matchesQuery =
+        !q ||
+        row[0].toLowerCase().includes(q) ||
+        row[1].toLowerCase().includes(q) ||
+        row[2].toLowerCase().includes(q);
+      const matchesStatus = statusFilter === "ALL" || row[4] === statusFilter;
+      return matchesQuery && matchesStatus;
+    });
+  }, [query, statusFilter]);
   return (
     <section>
       <div>
@@ -867,16 +941,33 @@ export function AdminTransactionsPage() {
       </div>
       <Card className="mt-6" padding="none">
         <div className="flex flex-wrap items-center gap-2 border-b border-border p-4">
-          <input placeholder="Cari pesanan atau pembeli" className="h-9 flex-1 rounded-[10px] border border-border px-3 text-xs" />
+          <input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Cari ID pesanan, pembeli, atau organisasi"
+            className="h-9 flex-1 min-w-[200px] rounded-[10px] border border-border bg-surface px-3 text-xs outline-none focus:border-brand focus:ring-2 focus:ring-brand-container"
+          />
+          <select
+            aria-label="Filter status transaksi"
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+            className="h-9 rounded-[10px] border border-border bg-surface px-3 text-xs outline-none focus:border-brand focus:ring-2 focus:ring-brand-container"
+          >
+            <option value="ALL">Status: Semua</option>
+            <option value="COMPLETED">COMPLETED</option>
+            <option value="PAID">PAID</option>
+            <option value="PENDING">PENDING</option>
+          </select>
           <ExportButtons
             size="sm"
-            onExportCsv={() => exportToCsv("transaksi-platform", ["ID Pesanan", "Pembeli", "Organisasi", "Total", "Status"], transactions)}
-            onExportXlsx={() => exportToXlsx("transaksi-platform", [{ name: "Transaksi", headers: ["ID Pesanan", "Pembeli", "Organisasi", "Total", "Status"], rows: transactions }])}
+            disabled={!filteredTransactions.length}
+            onExportCsv={() => exportToCsv("transaksi-platform", ["ID Pesanan", "Pembeli", "Organisasi", "Total", "Status"], filteredTransactions)}
+            onExportXlsx={() => exportToXlsx("transaksi-platform", [{ name: "Transaksi", headers: ["ID Pesanan", "Pembeli", "Organisasi", "Total", "Status"], rows: filteredTransactions }])}
           />
         </div>
         <Table
           headings={["ID pesanan", "Pembeli", "Organisasi", "Total", "Status"]}
-          rows={transactions}
+          rows={filteredTransactions}
           actions={(row) => (
             <Button size="xs" variant="secondary" onClick={() => setSelected(row)}>
               Detail

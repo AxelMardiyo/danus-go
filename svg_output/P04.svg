@@ -1,0 +1,119 @@
+<svg viewBox="0 0 1280 720" xmlns="http://www.w3.org/2000/svg">
+  <!-- P04 - Arsitektur Sistem -->
+  <rect width="1280" height="720" fill="#FFFFFF"/>
+  
+  <!-- Title band -->
+  <rect x="0" y="0" width="1280" height="120" fill="#1E88E5"/>
+  
+  <text x="640" y="80" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="44" font-weight="bold" fill="#FFFFFF">
+    Arsitektur Sistem
+  </text>
+  
+  <!-- Architecture diagram -->
+  <g transform="translate(140, 180)">
+    <!-- Frontend Layer -->
+    <g transform="translate(0, 0)">
+      <rect width="220" height="400" rx="12" fill="#E3F2FD" stroke="#1565C0" stroke-width="3"/>
+      <text x="110" y="40" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="24" font-weight="bold" fill="#1565C0">Frontend</text>
+      
+      <rect x="20" y="70" width="180" height="60" rx="8" fill="#FFFFFF" stroke="#1565C0" stroke-width="2"/>
+      <text x="110" y="108" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="20" fill="#212121">React.js</text>
+      
+      <rect x="20" y="150" width="180" height="60" rx="8" fill="#FFFFFF" stroke="#1565C0" stroke-width="2"/>
+      <text x="110" y="188" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="20" fill="#212121">TypeScript</text>
+      
+      <rect x="20" y="230" width="180" height="60" rx="8" fill="#FFFFFF" stroke="#1565C0" stroke-width="2"/>
+      <text x="110" y="268" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="20" fill="#212121">Tailwind CSS</text>
+      
+      <text x="110" y="340" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="16" fill="#757575">frontend/src/</text>
+      <text x="110" y="365" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="16" fill="#757575">App.tsx</text>
+    </g>
+    
+    <!-- Arrow 1 -->
+    <g transform="translate(230, 200)">
+      <path d="M0,0 L60,0" stroke="#1E88E5" stroke-width="3" fill="none" marker-end="url(#arrow)"/>
+      <text x="30" y="-10" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="14" fill="#757575">REST API</text>
+    </g>
+    
+    <!-- Backend Layer -->
+    <g transform="translate(300, 0)">
+      <rect width="220" height="400" rx="12" fill="#E8F5E9" stroke="#43A047" stroke-width="3"/>
+      <text x="110" y="40" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="24" font-weight="bold" fill="#43A047">Backend</text>
+      
+      <rect x="20" y="70" width="180" height="60" rx="8" fill="#FFFFFF" stroke="#43A047" stroke-width="2"/>
+      <text x="110" y="108" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="20" fill="#212121">FastAPI</text>
+      
+      <rect x="20" y="150" width="180" height="60" rx="8" fill="#FFFFFF" stroke="#43A047" stroke-width="2"/>
+      <text x="110" y="188" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="20" fill="#212121">Python 3.11+</text>
+      
+      <rect x="20" y="230" width="180" height="60" rx="8" fill="#FFFFFF" stroke="#43A047" stroke-width="2"/>
+      <text x="110" y="268" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="20" fill="#212121">SQLAlchemy</text>
+      
+      <text x="110" y="340" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="16" fill="#757575">backend/app/</text>
+      <text x="110" y="365" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="16" fill="#757575">routers/*.py</text>
+    </g>
+    
+    <!-- Arrow 2 -->
+    <g transform="translate(530, 200)">
+      <path d="M0,0 L60,0" stroke="#1E88E5" stroke-width="3" fill="none"/>
+      <text x="30" y="-10" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="14" fill="#757575">SQL</text>
+    </g>
+    
+    <!-- Database Layer -->
+    <g transform="translate(600, 0)">
+      <rect width="220" height="400" rx="12" fill="#FCE4EC" stroke="#E53935" stroke-width="3"/>
+      <text x="110" y="40" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="24" font-weight="bold" fill="#E53935">Database</text>
+      
+      <rect x="20" y="70" width="180" height="60" rx="8" fill="#FFFFFF" stroke="#E53935" stroke-width="2"/>
+      <text x="110" y="108" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="20" fill="#212121">PostgreSQL 15+</text>
+      
+      <rect x="20" y="150" width="180" height="60" rx="8" fill="#FFFFFF" stroke="#E53935" stroke-width="2"/>
+      <text x="110" y="188" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="20" fill="#212121">Extensions:</text>
+      <text x="110" y="210" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="16" fill="#757575">btree_gist</text>
+      
+      <rect x="20" y="230" width="180" height="60" rx="8" fill="#FFFFFF" stroke="#E53935" stroke-width="2"/>
+      <text x="110" y="268" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="20" fill="#212121">12 Tables</text>
+      
+      <text x="110" y="340" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="16" fill="#757575">Constraint</text>
+      <text x="110" y="365" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="16" fill="#757575">Trigger</text>
+    </g>
+    
+    <!-- Arrow 3 -->
+    <g transform="translate(830, 200)">
+      <path d="M0,0 L60,0" stroke="#1E88E5" stroke-width="3" fill="none"/>
+      <text x="30" y="-10" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="14" fill="#757575">Cache</text>
+    </g>
+    
+    <!-- Cache Layer -->
+    <g transform="translate(900, 0)">
+      <rect width="220" height="400" rx="12" fill="#FFF3E0" stroke="#FF6F00" stroke-width="3"/>
+      <text x="110" y="40" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="24" font-weight="bold" fill="#FF6F00">Cache</text>
+      
+      <rect x="20" y="70" width="180" height="60" rx="8" fill="#FFFFFF" stroke="#FF6F00" stroke-width="2"/>
+      <text x="110" y="108" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="20" fill="#212121">Redis</text>
+      
+      <rect x="20" y="150" width="180" height="60" rx="8" fill="#FFFFFF" stroke="#FF6F00" stroke-width="2"/>
+      <text x="110" y="188" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="20" fill="#212121">Session Store</text>
+      
+      <rect x="20" y="230" width="180" height="60" rx="8" fill="#FFFFFF" stroke="#FF6F00" stroke-width="2"/>
+      <text x="110" y="268" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="20" fill="#212121">Query Cache</text>
+      
+      <text x="110" y="340" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="16" fill="#757575">In-memory</text>
+      <text x="110" y="365" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="16" fill="#757575">Fast lookup</text>
+    </g>
+  </g>
+  
+  <!-- Arrow marker -->
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L0,6 L9,3 z" fill="#1E88E5"/>
+    </marker>
+  </defs>
+  
+  <!-- Core message -->
+  <text x="640" y="680" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="18" fill="#757575">
+    4-layer architecture dengan separation of concern yang jelas
+  </text>
+  
+  <text x="1240" y="700" font-family="Inter, Calibri, Arial" font-size="18" fill="#757575" text-anchor="end">04</text>
+</svg>

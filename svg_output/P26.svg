@@ -1,0 +1,60 @@
+<svg viewBox="0 0 1280 720" xmlns="http://www.w3.org/2000/svg">
+  <!-- P26 - Kesimpulan -->
+  <rect width="1280" height="720" fill="#FFFFFF"/>
+  
+  <!-- Title band -->
+  <rect x="0" y="0" width="1280" height="120" fill="#1E88E5"/>
+  
+  <text x="640" y="80" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="44" font-weight="bold" fill="#FFFFFF">
+    Kesimpulan
+  </text>
+  
+  <!-- Summary boxes -->
+  <g transform="translate(140, 180)">
+    <!-- Box 1: Architecture -->
+    <g transform="translate(0, 0)">
+      <rect width="1000" height="100" rx="12" fill="#E3F2FD" stroke="#1565C0" stroke-width="2"/>
+      <circle cx="60" cy="50" r="30" fill="#1565C0"/>
+      <text x="60" y="58" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="24" font-weight="bold" fill="#FFFFFF">1</text>
+      <text x="120" y="45" font-family="Inter, Calibri, Arial" font-size="24" font-weight="bold" fill="#1565C0">Arsitektur 4-layer terstruktur</text>
+      <text x="120" y="75" font-family="Inter, Calibri, Arial" font-size="18" fill="#757575">Frontend (React) + Backend (FastAPI) + Database (PostgreSQL) + Cache (Redis)</text>
+    </g>
+    
+    <!-- Box 2: Schema -->
+    <g transform="translate(0, 120)">
+      <rect width="1000" height="100" rx="12" fill="#E8F5E9" stroke="#43A047" stroke-width="2"/>
+      <circle cx="60" cy="50" r="30" fill="#43A047"/>
+      <text x="60" y="58" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="24" font-weight="bold" fill="#FFFFFF">2</text>
+      <text x="120" y="45" font-family="Inter, Calibri, Arial" font-size="24" font-weight="bold" fill="#43A047">12 tabel dengan constraint & trigger</text>
+      <text x="120" y="75" font-family="Inter, Calibri, Arial" font-size="18" fill="#757575">Foreign key integrity, CHECK constraint, GIST exclusion, CASCADE delete</text>
+    </g>
+    
+    <!-- Box 3: Query -->
+    <g transform="translate(0, 240)">
+      <rect width="1000" height="100" rx="12" fill="#F3E5F5" stroke="#8E24AA" stroke-width="2"/>
+      <circle cx="60" cy="50" r="30" fill="#8E24AA"/>
+      <text x="60" y="58" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="24" font-weight="bold" fill="#FFFFFF">3</text>
+      <text x="120" y="45" font-family="Inter, Calibri, Arial" font-size="24" font-weight="bold" fill="#8E24AA">Query kompleks: ROLLUP, CUBE, Heatmap, Constraint, Lock</text>
+      <text x="120" y="75" font-family="Inter, Calibri, Arial" font-size="18" fill="#757575">Agregasi multi-dimensi, anti-overlap, anti-overselling, analisis jam sibuk</text>
+    </g>
+    
+    <!-- Box 4: Demo -->
+    <g transform="translate(0, 360)">
+      <rect width="1000" height="100" rx="12" fill="#FFF3E0" stroke="#FF6F00" stroke-width="2"/>
+      <circle cx="60" cy="50" r="30" fill="#FF6F00"/>
+      <text x="60" y="58" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="24" font-weight="bold" fill="#FFFFFF">4</text>
+      <text x="120" y="45" font-family="Inter, Calibri, Arial" font-size="24" font-weight="bold" fill="#FF6F00">Demo 5 babak end-to-end</text>
+      <text x="120" y="75" font-family="Inter, Calibri, Arial" font-size="18" fill="#757575">Registrasi → Seller Flow → Transaksi → Admin Control → OLAP Dashboard</text>
+    </g>
+  </g>
+  
+  <!-- Final takeaway -->
+  <g transform="translate(140, 600)">
+    <rect width="1000" height="80" rx="12" fill="#1E88E5" stroke="#1565C0" stroke-width="2"/>
+    <text x="500" y="50" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="24" font-weight="bold" fill="#FFFFFF">
+      DanusGo: Arsitektur solid, query kompleks, demo sukses ✓
+    </text>
+  </g>
+  
+  <text x="1240" y="700" font-family="Inter, Calibri, Arial" font-size="18" fill="#757575" text-anchor="end">26</text>
+</svg>

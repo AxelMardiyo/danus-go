@@ -1,0 +1,86 @@
+<svg viewBox="0 0 1280 720" xmlns="http://www.w3.org/2000/svg">
+  <!-- P35 - Appendix: Query Detail & Execution Plan -->
+  <rect width="1280" height="720" fill="#FFFFFF"/>
+  
+  <!-- Title band -->
+  <rect x="0" y="0" width="1280" height="100" fill="#757575"/>
+  
+  <text x="640" y="65" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="38" font-weight="bold" fill="#FFFFFF">
+    Appendix: Query Detail & Execution Plan
+  </text>
+  
+  <!-- Content in 2 sections -->
+  <g transform="translate(80, 140)">
+    <!-- Left: ROLLUP Query -->
+    <g transform="translate(0, 0)">
+      <rect width="560" height="480" rx="12" fill="#F3E5F5" stroke="#8E24AA" stroke-width="2"/>
+      <text x="280" y="35" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="22" font-weight="bold" fill="#8E24AA">ROLLUP Query</text>
+      <line x1="30" y1="50" x2="530" y2="50" stroke="#8E24AA" stroke-width="1"/>
+      
+      <g transform="translate(30, 70)">
+        <rect width="500" height="90" rx="6" fill="#FFFFFF" stroke="#8E24AA"/>
+        <text x="10" y="20" font-family="Courier New, monospace" font-size="13" fill="#212121">SELECT category,</text>
+        <text x="10" y="40" font-family="Courier New, monospace" font-size="13" fill="#212121">  SUM(oi.quantity *</text>
+        <text x="10" y="60" font-family="Courier New, monospace" font-size="13" fill="#212121">      oi.price) AS total</text>
+        <text x="10" y="80" font-family="Courier New, monospace" font-size="13" fill="#212121">FROM orders o ... GROUP BY ROLLUP(category)</text>
+      </g>
+      
+      <text x="280" y="195" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="20" font-weight="bold" fill="#8E24AA">Execution Plan</text>
+      <line x1="30" y1="210" x2="530" y2="210" stroke="#8E24AA" stroke-width="1"/>
+      
+      <g transform="translate(30, 230)">
+        <rect width="500" height="80" rx="6" fill="#E8F5E9" stroke="#43A047"/>
+        <text x="10" y="25" font-family="Inter, Calibri, Arial" font-size="16" fill="#212121">1. Seq Scan orders, order_items (cost: 1500ms)</text>
+        <text x="10" y="50" font-family="Inter, Calabri, Arial" font-size="16" fill="#212121">2. Hash Join (cost: 800ms)</text>
+        <text x="10" y="75" font-family="Inter, Calabri, Arial" font-size="16" fill="#212121">3. Group Aggregate with ROLLUP (cost: 200ms)</text>
+      </g>
+      
+      <text x="280" y="345" text-anchor="middle" font-family="Inter, Calabri, Arial" font-size="18" font-weight="bold" fill="#E53935">Total: ~2.5s (Before Index)</text>
+      
+      <g transform="translate(30, 365)">
+        <rect width="500" height="90" rx="6" fill="#E3F2FD" stroke="#1565C0"/>
+        <text x="10" y="25" font-family="Inter, Calibri, Arial" font-size="16" fill="#212121">✓ With composite index:</text>
+        <text x="10" y="50" font-family="Courier New, monospace" font-size="14" fill="#1565C0">CREATE INDEX idx_category_created</text>
+        <text x="10" y="70" font-family="Courier New, monospace" font-size="14" fill="#1565C0">  ON orders(category, created_at);</text>
+        <text x="10" y="92" font-family="Inter, Calabri, Arial" font-size="16" fill="#43A047">Total: ~300ms (After Index) - 8x faster</text>
+      </g>
+    </g>
+    
+    <!-- Right: CUBE Query -->
+    <g transform="translate(600, 0)">
+      <rect width="560" height="480" rx="12" fill="#F3E5F5" stroke="#8E24AA" stroke-width="2"/>
+      <text x="280" y="35" text-anchor="middle" font-family="Inter, Calabri, Arial" font-size="22" font-weight="bold" fill="#8E24AA">CUBE Query</text>
+      <line x1="30" y1="50" x2="530" y2="50" stroke="#8E24AA" stroke-width="1"/>
+      
+      <g transform="translate(30, 70)">
+        <rect width="500" height="100" rx="6" fill="#FFFFFF" stroke="#8E24AA"/>
+        <text x="10" y="20" font-family="Courier New, monospace" font-size="13" fill="#212121">SELECT category, payment_type,</text>
+        <text x="10" y="40" font-family="Courier New, monospace" font-size="13" fill="#212121">  SUM(oi.quantity *</text>
+        <text x="10" y="60" font-family="Courier New, monospace" font-size="13" fill="#212121">      oi.price) AS total</text>
+        <text x="10" y="80" font-family="Courier New, monospace" font-size="13" fill="#212121">FROM orders o ... p ON o.id = p.order_id</text>
+        <text x="10" y="100" font-family="Courier New, monospace" font-size="13" fill="#212121">GROUP BY CUBE(category, payment_type)</text>
+      </g>
+      
+      <text x="280" y="205" text-anchor="middle" font-family="Inter, Calabri, Arial" font-size="20" font-weight="bold" fill="#8E24AA">Execution Plan</text>
+      <line x1="30" y1="220" x2="530" y2="220" stroke="#8E24AA" stroke-width="1"/>
+      
+      <g transform="translate(30, 240)">
+        <rect width="500" height="90" rx="6" fill="#E8F5E9" stroke="#43A047"/>
+        <text x="10" y="25" font-family="Inter, Calabri, Arial" font-size="16" fill="#212121">1. Seq Scan orders, order_items (cost: 2000ms)</text>
+        <text x="10" y="50" font-family="Inter, Calabri, Arial" font-size="16" fill="#212121">2. Hash Join (cost: 1200ms)</text>
+        <text x="10" y="75" font-family="Inter, Calabri, Arial" font-size="16" fill="#212121">3. Group Aggregate with CUBE (cost: 500ms)</text>
+      </g>
+      
+      <text x="280" y="365" text-anchor="middle" font-family="Inter, Calabri, Arial" font-size="18" font-weight="bold" fill="#E53935">Total: ~3.7s (Before Index)</text>
+      
+      <g transform="translate(30, 385)">
+        <rect width="500" height="80" rx="6" fill="#E3F2FD" stroke="#1565C0"/>
+        <text x="10" y="25" font-family="Inter, Calabri, Arial" font-size="16" fill="#212121">✓ With multi-col index + materialized view</text>
+        <text x="10" y="50" font-family="Inter, Calabri, Arial" font-size="14" fill="#1565C0">Total: ~450ms (After optimization)</text>
+        <text x="10" y="75" font-family="Inter, Calabri, Arial" font-size="14" fill="#43A047">~8x faster - Good for dashboard caching</text>
+      </g>
+    </g>
+  </g>
+  
+  <text x="1240" y="700" font-family="Inter, Calibri, Arial" font-size="18" fill="#757575" text-anchor="end">35</text>
+</svg>

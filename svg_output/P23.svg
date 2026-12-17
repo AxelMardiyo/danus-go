@@ -1,0 +1,86 @@
+<svg viewBox="0 0 1280 720" xmlns="http://www.w3.org/2000/svg">
+  <!-- P23 - Query Kompleks: Exclusion Constraint (GIST) -->
+  <rect width="1280" height="720" fill="#FFFFFF"/>
+  
+  <!-- Title band -->
+  <rect x="0" y="0" width="1280" height="120" fill="#43A047"/>
+  
+  <text x="640" y="60" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="38" font-weight="bold" fill="#FFFFFF">
+    Query Kompleks: Exclusion Constraint (GIST)
+  </text>
+  <text x="640" y="100" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="20" fill="#FFFFFF" opacity="0.9">
+    Anti-overlap sesi dengan GIST index
+  </text>
+  
+  <!-- Content -->
+  <g transform="translate(80, 160)">
+    <!-- Query box -->
+    <rect width="1120" height="150" rx="12" fill="#E8F5E9" stroke="#43A047" stroke-width="2"/>
+    <text x="560" y="40" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="24" font-weight="bold" fill="#43A047">SQL Constraint</text>
+    
+    <g transform="translate(40, 70)">
+      <text x="0" y="0" font-family="Courier New, monospace" font-size="16" fill="#212121">ALTER TABLE sessions</text>
+      <text x="0" y="26" font-family="Courier New, monospace" font-size="16" fill="#212121">ADD CONSTRAINT no_overlap_sessions</text>
+      <text x="0" y="52" font-family="Courier New, monospace" font-size="16" fill="#212121">EXCLUDE USING gist (</text>
+      <text x="0" y="78" font-family="Courier New, monospace" font-size="16" fill="#43A047">  tsrange(start_time, end_time) WITH &amp;&amp;</text>
+      <text x="0" y="104" font-family="Courier New, monospace" font-size="16" fill="#212121">);</text>
+    </g>
+  </g>
+  
+  <!-- Visual explanation -->
+  <g transform="translate(140, 350)">
+    <rect width="480" height="280" rx="12" fill="#E8F5E9" stroke="#43A047" stroke-width="2"/>
+    <text x="240" y="40" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="24" font-weight="bold" fill="#43A047">Valid Scenario ✓</text>
+    
+    <g transform="translate(60, 80)">
+      <!-- Timeline -->
+      <line x1="0" y1="40" x2="360" y2="40" stroke="#757575" stroke-width="2"/>
+      <text x="0" y="30" font-family="Inter, Calibri, Arial" font-size="16" fill="#757575">08:00</text>
+      <text x="180" y="30" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="16" fill="#757575">12:00</text>
+      <text x="360" y="30" text-anchor="end" font-family="Inter, Calibri, Arial" font-size="16" fill="#757575">16:00</text>
+      
+      <!-- Session A -->
+      <rect y="60" width="120" height="40" rx="6" fill="#43A047" opacity="0.8"/>
+      <text x="60" y="85" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="16" fill="#FFFFFF">Session A</text>
+      <text x="60" y="120" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="14" fill="#757575">08:00-10:00</text>
+      
+      <!-- Session B -->
+      <rect x="140" y="60" width="120" height="40" rx="6" fill="#1565C0" opacity="0.8"/>
+      <text x="200" y="85" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="16" fill="#FFFFFF">Session B</text>
+      <text x="200" y="120" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="14" fill="#757575">10:00-12:00</text>
+    </g>
+    
+    <text x="240" y="230" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="18" fill="#43A047">No overlap → Insert success ✓</text>
+  </g>
+  
+  <g transform="translate(660, 350)">
+    <rect width="480" height="280" rx="12" fill="#FFEBEE" stroke="#E53935" stroke-width="2"/>
+    <text x="240" y="40" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="24" font-weight="bold" fill="#E53935">Invalid Scenario ✗</text>
+    
+    <g transform="translate(60, 80)">
+      <!-- Timeline -->
+      <line x1="0" y1="40" x2="360" y2="40" stroke="#757575" stroke-width="2"/>
+      <text x="0" y="30" font-family="Inter, Calibri, Arial" font-size="16" fill="#757575">08:00</text>
+      <text x="180" y="30" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="16" fill="#757575">12:00</text>
+      <text x="360" y="30" text-anchor="end" font-family="Inter, Calibri, Arial" font-size="16" fill="#757575">16:00</text>
+      
+      <!-- Session A -->
+      <rect y="60" width="150" height="40" rx="6" fill="#43A047" opacity="0.8"/>
+      <text x="75" y="85" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="16" fill="#FFFFFF">Session A</text>
+      <text x="75" y="120" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="14" fill="#757575">08:00-11:00</text>
+      
+      <!-- Session C (overlapping) -->
+      <rect x="90" y="60" width="150" height="40" rx="6" fill="#E53935" opacity="0.8"/>
+      <text x="165" y="85" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="16" fill="#FFFFFF">Session C</text>
+      <text x="165" y="120" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="14" fill="#FFFFFF">10:00-13:00</text>
+      
+      <!-- Overlap indicator -->
+      <rect x="90" y="50" width="60" height="60" fill="none" stroke="#E53935" stroke-width="3" stroke-dasharray="5,3"/>
+    </g>
+    
+    <text x="240" y="210" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="18" fill="#E53935">Overlap detected → Insert failed ✗</text>
+    <text x="240" y="240" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="16" fill="#757575">GIST constraint violation</text>
+  </g>
+  
+  <text x="1240" y="700" font-family="Inter, Calibri, Arial" font-size="18" fill="#757575" text-anchor="end">23</text>
+</svg>

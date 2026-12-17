@@ -1,0 +1,66 @@
+<svg viewBox="0 0 1280 720" xmlns="http://www.w3.org/2000/svg">
+  <!-- P21 - Benchmark & Performance -->
+  <rect width="1280" height="720" fill="#FFFFFF"/>
+  
+  <!-- Title band -->
+  <rect x="0" y="0" width="1280" height="120" fill="#43A047"/>
+  
+  <text x="640" y="60" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="38" font-weight="bold" fill="#FFFFFF">
+    Benchmark & Performance
+  </text>
+  <text x="640" y="100" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="20" fill="#FFFFFF" opacity="0.9">
+    Query optimization proof dengan benchmark
+  </text>
+  
+  <!-- Content -->
+  <g transform="translate(80, 160)">
+    <!-- Left: Metrics -->
+    <g transform="translate(0, 0)">
+      <rect width="480" height="480" rx="12" fill="#E8F5E9" stroke="#43A047" stroke-width="2"/>
+      <text x="240" y="40" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="26" font-weight="bold" fill="#43A047">Performance Tests</text>
+      
+      <g transform="translate(40, 80)">
+        <!-- Query time -->
+        <rect width="400" height="100" rx="8" fill="#FFFFFF" stroke="#43A047" stroke-width="1"/>
+        <text x="200" y="30" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="20" fill="#757575">ROLLUP Query Time</text>
+        <text x="120" y="70" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="28" font-weight="bold" fill="#43A047">45ms</text>
+        <text x="280" y="70" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="28" font-weight="bold" fill="#E53935" text-decoration="line-through">320ms</text>
+        
+        <rect y="120" width="400" height="100" rx="8" fill="#FFFFFF" stroke="#43A047" stroke-width="1"/>
+        <text x="200" y="150" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="20" fill="#757575">CUBE Query Time</text>
+        <text x="120" y="190" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="28" font-weight="bold" fill="#43A047">78ms</text>
+        <text x="280" y="190" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="28" font-weight="bold" fill="#E53935" text-decoration="line-through">510ms</text>
+        
+        <rect y="240" width="400" height="100" rx="8" fill="#FFFFFF" stroke="#43A047" stroke-width="1"/>
+        <text x="200" y="270" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="20" fill="#757575">Join-Heavy Query</text>
+        <text x="120" y="310" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="28" font-weight="bold" fill="#43A047">120ms</text>
+        <text x="280" y="310" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="28" font-weight="bold" fill="#E53935" text-decoration="line-through">890ms</text>
+        
+        <!-- Concurrency test -->
+        <rect y="360" width="400" height="80" rx="8" fill="#E3F2FD" stroke="#1565C0" stroke-width="2"/>
+        <text x="200" y="390" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="20" fill="#757575">Concurrency Test</text>
+        <text x="200" y="425" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="24" font-weight="bold" fill="#1565C0">100 users parallel ✓</text>
+      </g>
+    </g>
+    
+    <!-- Right: Screenshot placeholder -->
+    <g transform="translate(540, 0)">
+      <rect width="580" height="480" rx="12" fill="#F8F9FA" stroke="#E0E0E0" stroke-width="2" stroke-dasharray="8,4"/>
+      
+      <g transform="translate(290, 200)">
+        <rect x="-120" y="-60" width="240" height="120" rx="8" fill="#E8F5E9" stroke="#43A047" stroke-width="2"/>
+        <text x="0" y="-10" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="18" fill="#43A047">[Screenshot: Benchmark]</text>
+        <text x="0" y="20" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="14" fill="#757575">placeholder-benchmark.png</text>
+      </g>
+      
+      <text x="290" y="380" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="18" fill="#757575">
+        Before/After optimization comparison
+      </text>
+      <text x="290" y="410" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="16" fill="#43A047">
+        ✓ Index impact validation
+      </text>
+    </g>
+  </g>
+  
+  <text x="1240" y="700" font-family="Inter, Calibri, Arial" font-size="18" fill="#757575" text-anchor="end">21</text>
+</svg>

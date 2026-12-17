@@ -1,0 +1,76 @@
+<svg viewBox="0 0 1280 720" xmlns="http://www.w3.org/2000/svg">
+  <!-- P25 - Tantangan & Solusi -->
+  <rect width="1280" height="720" fill="#FFFFFF"/>
+  
+  <!-- Title band -->
+  <rect x="0" y="0" width="1280" height="120" fill="#1E88E5"/>
+  
+  <text x="640" y="80" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="44" font-weight="bold" fill="#FFFFFF">
+    Tantangan & Solusi
+  </text>
+  
+  <!-- 2x2 grid -->
+  <g transform="translate(80, 160)">
+    <!-- Challenge 1 -->
+    <g transform="translate(0, 0)">
+      <rect width="560" height="220" rx="12" fill="#FFEBEE" stroke="#E53935" stroke-width="2"/>
+      <text x="280" y="40" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="24" font-weight="bold" fill="#E53935">1. Concurrency & Overselling</text>
+      
+      <g transform="translate(40, 70)">
+        <text x="0" y="0" font-family="Inter, Calibri, Arial" font-size="20" fill="#212121">❌ Problem:</text>
+        <text x="0" y="30" font-family="Inter, Calibri, Arial" font-size="18" fill="#757575">Multiple users buy same product → stok negatif</text>
+        
+        <text x="0" y="70" font-family="Inter, Calibri, Arial" font-size="20" fill="#43A047">✓ Solution:</text>
+        <text x="0" y="100" font-family="Inter, Calibri, Arial" font-size="18" fill="#757575">Row-level locking (SELECT FOR UPDATE)</text>
+        <text x="0" y="125" font-family="Inter, Calibri, Arial" font-size="18" fill="#757575">CHECK constraint (stock >= 0)</text>
+      </g>
+    </g>
+    
+    <!-- Challenge 2 -->
+    <g transform="translate(600, 0)">
+      <rect width="560" height="220" rx="12" fill="#FFF3E0" stroke="#FF6F00" stroke-width="2"/>
+      <text x="280" y="40" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="24" font-weight="bold" fill="#FF6F00">2. Slow OLAP Query</text>
+      
+      <g transform="translate(40, 70)">
+        <text x="0" y="0" font-family="Inter, Calibri, Arial" font-size="20" fill="#212121">❌ Problem:</text>
+        <text x="0" y="30" font-family="Inter, Calibri, Arial" font-size="18" fill="#757575">Agregasi besar → 500ms+</text>
+        
+        <text x="0" y="70" font-family="Inter, Calibri, Arial" font-size="20" fill="#43A047">✓ Solution:</text>
+        <text x="0" y="100" font-family="Inter, Calibri, Arial" font-size="18" fill="#757575">Composite index (category, created_at)</text>
+        <text x="0" y="125" font-family="Inter, Calibri, Arial" font-size="18" fill="#757575">Materialized view untuk dashboard</text>
+      </g>
+    </g>
+    
+    <!-- Challenge 3 -->
+    <g transform="translate(0, 250)">
+      <rect width="560" height="220" rx="12" fill="#E8F5E9" stroke="#43A047" stroke-width="2"/>
+      <text x="280" y="40" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="24" font-weight="bold" fill="#43A047">3. Data Consistency</text>
+      
+      <g transform="translate(40, 70)">
+        <text x="0" y="0" font-family="Inter, Calibri, Arial" font-size="20" fill="#212121">❌ Problem:</text>
+        <text x="0" y="30" font-family="Inter, Calibri, Arial" font-size="18" fill="#757575">Session overlap, orphan records</text>
+        
+        <text x="0" y="70" font-family="Inter, Calibri, Arial" font-size="20" fill="#43A047">✓ Solution:</text>
+        <text x="0" y="100" font-family="Inter, Calibri, Arial" font-size="18" fill="#757575">Exclusion constraint (GIST)</text>
+        <text x="0" y="125" font-family="Inter, Calibri, Arial" font-size="18" fill="#757575">Trigger untuk auto-cleanup</text>
+      </g>
+    </g>
+    
+    <!-- Challenge 4 -->
+    <g transform="translate(600, 250)">
+      <rect width="560" height="220" rx="12" fill="#E3F2FD" stroke="#1565C0" stroke-width="2"/>
+      <text x="280" y="40" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="24" font-weight="bold" fill="#1565C0">4. User Experience</text>
+      
+      <g transform="translate(40, 70)">
+        <text x="0" y="0" font-family="Inter, Calibri, Arial" font-size="20" fill="#212121">❌ Problem:</text>
+        <text x="0" y="30" font-family="Inter, Calibri, Arial" font-size="18" fill="#757575">Page load lambat, repeat query</text>
+        
+        <text x="0" y="70" font-family="Inter, Calibri, Arial" font-size="20" fill="#43A047">✓ Solution:</text>
+        <text x="0" y="100" font-family="Inter, Calibri, Arial" font-size="18" fill="#757575">Redis cache untuk session & product</text>
+        <text x="0" y="125" font-family="Inter, Calibri, Arial" font-size="18" fill="#757575">Async task untuk report generation</text>
+      </g>
+    </g>
+  </g>
+  
+  <text x="1240" y="700" font-family="Inter, Calibri, Arial" font-size="18" fill="#757575" text-anchor="end">25</text>
+</svg>

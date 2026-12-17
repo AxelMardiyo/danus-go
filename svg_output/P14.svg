@@ -1,0 +1,59 @@
+<svg viewBox="0 0 1280 720" xmlns="http://www.w3.org/2000/svg">
+  <!-- P14 - Query Kompleks 1: ROLLUP -->
+  <rect width="1280" height="720" fill="#FFFFFF"/>
+  
+  <!-- Title band -->
+  <rect x="0" y="0" width="1280" height="120" fill="#8E24AA"/>
+  
+  <text x="640" y="60" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="38" font-weight="bold" fill="#FFFFFF">
+    Query Kompleks 1: ROLLUP
+  </text>
+  <text x="640" y="100" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="20" fill="#FFFFFF" opacity="0.9">
+    Agregasi penjualan per kategori & total
+  </text>
+  
+  <!-- Content -->
+  <g transform="translate(80, 160)">
+    <!-- Query box -->
+    <rect width="1120" height="140" rx="12" fill="#F3E5F5" stroke="#8E24AA" stroke-width="2"/>
+    <text x="560" y="40" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="24" font-weight="bold" fill="#8E24AA">SQL Query</text>
+    
+    <g transform="translate(40, 70)">
+      <text x="0" y="0" font-family="Courier New, monospace" font-size="18" fill="#212121">SELECT category, SUM(amount) AS total_sales</text>
+      <text x="0" y="28" font-family="Courier New, monospace" font-size="18" fill="#212121">FROM orders o JOIN order_items oi ON o.id = oi.order_id</text>
+      <text x="0" y="56" font-family="Courier New, monospace" font-size="18" fill="#212121">GROUP BY ROLLUP(category);</text>
+    </g>
+  </g>
+  
+  <!-- Result table -->
+  <g transform="translate(200, 340)">
+    <rect width="880" height="280" rx="12" fill="#F5F9FF" stroke="#1E88E5" stroke-width="2"/>
+    <text x="440" y="40" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="24" font-weight="bold" fill="#1E88E5">Result Preview</text>
+    
+    <g transform="translate(60, 70)">
+      <!-- Header -->
+      <rect width="760" height="45" fill="#1E88E5"/>
+      <text x="150" y="30" font-family="Inter, Calibri, Arial" font-size="20" font-weight="bold" fill="#FFFFFF">Category</text>
+      <text x="550" y="30" font-family="Inter, Calibri, Arial" font-size="20" font-weight="bold" fill="#FFFFFF">Total Sales</text>
+      
+      <!-- Rows -->
+      <rect y="50" width="760" height="40" fill="#FFFFFF" stroke="#E0E0E0"/>
+      <text x="150" y="77" font-family="Inter, Calibri, Arial" font-size="18" fill="#212121">Electronics</text>
+      <text x="550" y="77" font-family="Inter, Calibri, Arial" font-size="18" fill="#212121">Rp 15,500,000</text>
+      
+      <rect y="95" width="760" height="40" fill="#F8F9FA" stroke="#E0E0E0"/>
+      <text x="150" y="122" font-family="Inter, Calibri, Arial" font-size="18" fill="#212121">Fashion</text>
+      <text x="550" y="122" font-family="Inter, Calibri, Arial" font-size="18" fill="#212121">Rp 8,200,000</text>
+      
+      <rect y="140" width="760" height="40" fill="#FFFFFF" stroke="#E0E0E0"/>
+      <text x="150" y="167" font-family="Inter, Calibri, Arial" font-size="18" fill="#212121">Food</text>
+      <text x="550" y="167" font-family="Inter, Calibri, Arial" font-size="18" fill="#212121">Rp 5,300,000</text>
+      
+      <rect y="185" width="760" height="45" fill="#8E24AA" opacity="0.2" stroke="#8E24AA" stroke-width="2"/>
+      <text x="150" y="215" font-family="Inter, Calibri, Arial" font-size="20" font-weight="bold" fill="#8E24AA">NULL (Grand Total)</text>
+      <text x="550" y="215" font-family="Inter, Calibri, Arial" font-size="20" font-weight="bold" fill="#8E24AA">Rp 29,000,000</text>
+    </g>
+  </g>
+  
+  <text x="1240" y="700" font-family="Inter, Calibri, Arial" font-size="18" fill="#757575" text-anchor="end">14</text>
+</svg>

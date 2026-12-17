@@ -1,0 +1,58 @@
+<svg viewBox="0 0 1280 720" xmlns="http://www.w3.org/2000/svg">
+  <!-- P32 - Appendix: Demo Script Detail (Babak 2) -->
+  <rect width="1280" height="720" fill="#FFFFFF"/>
+  
+  <!-- Title band -->
+  <rect x="0" y="0" width="1280" height="100" fill="#757575"/>
+  
+  <text x="640" y="65" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="38" font-weight="bold" fill="#FFFFFF">
+    Appendix: Demo Script Babak 2
+  </text>
+  
+  <!-- Script content -->
+  <g transform="translate(100, 140)">
+    <rect width="1080" height="500" rx="12" fill="#F8F9FA" stroke="#E0E0E0" stroke-width="2"/>
+    
+    <g transform="translate(40, 40)">
+      <!-- Add Product -->
+      <g transform="translate(0, 0)">
+        <rect width="1000" height="130" rx="8" fill="#E8F5E9" stroke="#43A047" stroke-width="2"/>
+        <circle cx="40" cy="65" r="24" fill="#43A047"/>
+        <text x="40" y="73" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="20" font-weight="bold" fill="#FFFFFF">1</text>
+        
+        <text x="90" y="35" font-family="Inter, Calibri, Arial" font-size="22" font-weight="bold" fill="#43A047">Add Product</text>
+        <text x="90" y="62" font-family="Inter, Calibri, Arial" font-size="18" fill="#212121">• Form: nama, kategori, harga, stok, deskripsi</text>
+        <text x="90" y="85" font-family="Inter, Calibri, Arial" font-size="18" fill="#212121">• Image upload: multi-file support (ProductImages table)</text>
+        <text x="90" y="108" font-family="Inter, Calibri, Arial" font-size="18" fill="#757575">• Validation → DB insert → Redirect to product list</text>
+      </g>
+      
+      <!-- Manage Session -->
+      <g transform="translate(0, 150)">
+        <rect width="1000" height="150" rx="8" fill="#E3F2FD" stroke="#1565C0" stroke-width="2"/>
+        <circle cx="40" cy="75" r="24" fill="#1565C0"/>
+        <text x="40" y="83" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="20" font-weight="bold" fill="#FFFFFF">2</text>
+        
+        <text x="90" y="35" font-family="Inter, Calibri, Arial" font-size="22" font-weight="bold" fill="#1565C0">Manage Session</text>
+        <text x="90" y="62" font-family="Inter, Calibri, Arial" font-size="18" fill="#212121">• CRUD: create session (nama, start_time, end_time)</text>
+        <text x="90" y="85" font-family="Inter, Calibri, Arial" font-size="18" fill="#212121">• Assign product to session (SessionProducts table)</text>
+        <text x="90" y="108" font-family="Inter, Calibri, Arial" font-size="18" fill="#757575">• Constraint: GIST exclusion prevents time overlap</text>
+        <text x="90" y="131" font-family="Inter, Calibri, Arial" font-size="18" fill="#757575">• Edit/delete allowed if no active orders</text>
+      </g>
+      
+      <!-- Kasir -->
+      <g transform="translate(0, 320)">
+        <rect width="1000" height="140" rx="8" fill="#FFF3E0" stroke="#FF6F00" stroke-width="2"/>
+        <circle cx="40" cy="70" r="24" fill="#FF6F00"/>
+        <text x="40" y="78" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="20" font-weight="bold" fill="#FFFFFF">3</text>
+        
+        <text x="90" y="35" font-family="Inter, Calibri, Arial" font-size="22" font-weight="bold" fill="#FF6F00">Kasir & Checkout</text>
+        <text x="90" y="62" font-family="Inter, Calibri, Arial" font-size="18" fill="#212121">• View cart: cart items with quantity & price</text>
+        <text x="90" y="85" font-family="Inter, Calibri, Arial" font-size="18" fill="#212121">• Checkout: pilih session pickup, alamat</text>
+        <text x="90" y="108" font-family="Inter, Calibri, Arial" font-size="18" fill="#757575">• Payment confirmation → Order + OrderItems created</text>
+        <text x="90" y="131" font-family="Inter, Calibri, Arial" font-size="18" fill="#E53935">• Row-level lock applied during stock update</text>
+      </g>
+    </g>
+  </g>
+  
+  <text x="1240" y="700" font-family="Inter, Calibri, Arial" font-size="18" fill="#757575" text-anchor="end">32</text>
+</svg>

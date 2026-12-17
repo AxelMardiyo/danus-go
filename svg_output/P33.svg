@@ -1,0 +1,51 @@
+<svg viewBox="0 0 1280 720" xmlns="http://www.w3.org/2000/svg">
+  <!-- P33 - Appendix: Demo Script Detail (Babak 3) -->
+  <rect width="1280" height="720" fill="#FFFFFF"/>
+  
+  <!-- Title band -->
+  <rect x="0" y="0" width="1280" height="100" fill="#757575"/>
+  
+  <text x="640" y="65" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="38" font-weight="bold" fill="#FFFFFF">
+    Appendix: Demo Script Babak 3
+  </text>
+  
+  <!-- Script content -->
+  <g transform="translate(100, 140)">
+    <rect width="1080" height="500" rx="12" fill="#F8F9FA" stroke="#E0E0E0" stroke-width="2"/>
+    
+    <g transform="translate(40, 40)">
+      <!-- Checkout -->
+      <g transform="translate(0, 0)">
+        <rect width="1000" height="210" rx="8" fill="#E3F2FD" stroke="#1565C0" stroke-width="2"/>
+        <circle cx="40" cy="105" r="24" fill="#1565C0"/>
+        <text x="40" y="113" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="20" font-weight="bold" fill="#FFFFFF">1</text>
+        
+        <text x="90" y="35" font-family="Inter, Calibri, Arial" font-size="22" font-weight="bold" fill="#1565C0">Buyer Checkout</text>
+        <text x="90" y="62" font-family="Inter, Calibri, Arial" font-size="18" fill="#212121">• View cart summary: items, quantity, subtotal</text>
+        <text x="90" y="85" font-family="Inter, Calibri, Arial" font-size="18" fill="#212121">• Select address: pilih dari address list atau add new</text>
+        <text x="90" y="108" font-family="Inter, Calibri, Arial" font-size="18" fill="#212121">• Choose session pickup: dropdown sesi available</text>
+        <text x="90" y="131" font-family="Inter, Calibri, Arial" font-size="18" fill="#757575">• Payment: pilih method (credit card, bank transfer, etc.)</text>
+        <text x="90" y="154" font-family="Inter, Calibri, Arial" font-size="18" fill="#757575">• Submit order → Begin transaction</text>
+        <text x="90" y="177" font-family="Inter, Calibri, Arial" font-size="18" fill="#E53935">• Lock product stock → Deduct stock → Create order → Commit</text>
+      </g>
+      
+      <!-- Pickup -->
+      <g transform="translate(0, 230)">
+        <rect width="1000" height="230" rx="8" fill="#E8F5E9" stroke="#43A047" stroke-width="2"/>
+        <circle cx="40" cy="115" r="24" fill="#43A047"/>
+        <text x="40" y="123" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="20" font-weight="bold" fill="#FFFFFF">2</text>
+        
+        <text x="90" y="35" font-family="Inter, Calibri, Arial" font-size="22" font-weight="bold" fill="#43A047">Buyer Pickup</text>
+        <text x="90" y="62" font-family="Inter, Calibri, Arial" font-size="18" fill="#212121">• Order list: view all orders dengan status</text>
+        <text x="90" y="85" font-family="Inter, Calibri, Arial" font-size="18" fill="#212121">  - Pending: waiting payment</text>
+        <text x="90" y="108" font-family="Inter, Calibri, Arial" font-size="18" fill="#212121">  - Ready: siap diambil</text>
+        <text x="90" y="131" font-family="Inter, Calibri, Arial" font-size="18" fill="#212121">  - Completed: sudah diambil</text>
+        <text x="90" y="154" font-family="Inter, Calibri, Arial" font-size="18" fill="#757575">• Pickup confirmation: verify order ID → Mark as completed</text>
+        <text x="90" y="177" font-family="Inter, Calibri, Arial" font-size="18" fill="#757575">• Update order status → Trigger notification</text>
+        <text x="90" y="200" font-family="Inter, Calibri, Arial" font-size="18" fill="#757575">• Order detail: items, payment info, pickup session</text>
+      </g>
+    </g>
+  </g>
+  
+  <text x="1240" y="700" font-family="Inter, Calibri, Arial" font-size="18" fill="#757575" text-anchor="end">33</text>
+</svg>

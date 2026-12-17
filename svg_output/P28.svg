@@ -1,0 +1,88 @@
+<svg viewBox="0 0 1280 720" xmlns="http://www.w3.org/2000/svg">
+  <!-- P28 - Appendix: Database Schema Detail -->
+  <rect width="1280" height="720" fill="#FFFFFF"/>
+  
+  <!-- Title band -->
+  <rect x="0" y="0" width="1280" height="100" fill="#757575"/>
+  
+  <text x="640" y="65" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="38" font-weight="bold" fill="#FFFFFF">
+    Appendix: Database Schema Detail
+  </text>
+  
+  <!-- Schema tables in 3 columns -->
+  <g transform="translate(60, 130)">
+    <!-- Column 1 -->
+    <g transform="translate(0, 0)">
+      <rect width="380" height="520" rx="12" fill="#F8F9FA" stroke="#E0E0E0" stroke-width="2"/>
+      
+      <g transform="translate(20, 30)">
+        <text x="0" y="0" font-family="Inter, Calibri, Arial" font-size="22" font-weight="bold" fill="#1E88E5">Users</text>
+        <text x="0" y="28" font-family="Courier New, monospace" font-size="14" fill="#212121">id, email, password_hash,</text>
+        <text x="0" y="50" font-family="Courier New, monospace" font-size="14" fill="#212121">name, role, created_at</text>
+        
+        <text x="0" y="90" font-family="Inter, Calibri, Arial" font-size="22" font-weight="bold" fill="#43A047">Products</text>
+        <text x="0" y="118" font-family="Courier New, monospace" font-size="14" fill="#212121">id, name, description,</text>
+        <text x="0" y="140" font-family="Courier New, monospace" font-size="14" fill="#212121">price, stock, category_id,</text>
+        <text x="0" y="162" font-family="Courier New, monospace" font-size="14" fill="#212121">seller_id, created_at</text>
+        
+        <text x="0" y="202" font-family="Inter, Calibri, Arial" font-size="22" font-weight="bold" fill="#43A047">Categories</text>
+        <text x="0" y="230" font-family="Courier New, monospace" font-size="14" fill="#212121">id, name, slug</text>
+        
+        <text x="0" y="270" font-family="Inter, Calibri, Arial" font-size="22" font-weight="bold" fill="#43A047">ProductImages</text>
+        <text x="0" y="298" font-family="Courier New, monospace" font-size="14" fill="#212121">id, product_id, url,</text>
+        <text x="0" y="320" font-family="Courier New, monospace" font-size="14" fill="#212121">is_primary, created_at</text>
+      </g>
+    </g>
+    
+    <!-- Column 2 -->
+    <g transform="translate(400, 0)">
+      <rect width="380" height="520" rx="12" fill="#F8F9FA" stroke="#E0E0E0" stroke-width="2"/>
+      
+      <g transform="translate(20, 30)">
+        <text x="0" y="0" font-family="Inter, Calibri, Arial" font-size="22" font-weight="bold" fill="#FF6F00">Sessions</text>
+        <text x="0" y="28" font-family="Courier New, monospace" font-size="14" fill="#212121">id, name, start_time,</text>
+        <text x="0" y="50" font-family="Courier New, monospace" font-size="14" fill="#212121">end_time, seller_id</text>
+        
+        <text x="0" y="90" font-family="Inter, Calibri, Arial" font-size="22" font-weight="bold" fill="#FF6F00">SessionProducts</text>
+        <text x="0" y="118" font-family="Courier New, monospace" font-size="14" fill="#212121">id, session_id,</text>
+        <text x="0" y="140" font-family="Courier New, monospace" font-size="14" fill="#212121">product_id</text>
+        
+        <text x="0" y="180" font-family="Inter, Calibri, Arial" font-size="22" font-weight="bold" fill="#8E24AA">Carts</text>
+        <text x="0" y="208" font-family="Courier New, monospace" font-size="14" fill="#212121">id, user_id, created_at,</text>
+        <text x="0" y="230" font-family="Courier New, monospace" font-size="14" fill="#212121">updated_at</text>
+        
+        <text x="0" y="270" font-family="Inter, Calibri, Arial" font-size="22" font-weight="bold" fill="#8E24AA">CartItems</text>
+        <text x="0" y="298" font-family="Courier New, monospace" font-size="14" fill="#212121">id, cart_id, product_id,</text>
+        <text x="0" y="320" font-family="Courier New, monospace" font-size="14" fill="#212121">quantity, price_snapshot</text>
+      </g>
+    </g>
+    
+    <!-- Column 3 -->
+    <g transform="translate(800, 0)">
+      <rect width="380" height="520" rx="12" fill="#F8F9FA" stroke="#E0E0E0" stroke-width="2"/>
+      
+      <g transform="translate(20, 30)">
+        <text x="0" y="0" font-family="Inter, Calibri, Arial" font-size="22" font-weight="bold" fill="#E53935">Orders</text>
+        <text x="0" y="28" font-family="Courier New, monospace" font-size="14" fill="#212121">id, user_id, total_amount,</text>
+        <text x="0" y="50" font-family="Courier New, monospace" font-size="14" fill="#212121">status, session_id,</text>
+        <text x="0" y="72" font-family="Courier New, monospace" font-size="14" fill="#212121">created_at, updated_at</text>
+        
+        <text x="0" y="112" font-family="Inter, Calibri, Arial" font-size="22" font-weight="bold" fill="#E53935">OrderItems</text>
+        <text x="0" y="140" font-family="Courier New, monospace" font-size="14" fill="#212121">id, order_id, product_id,</text>
+        <text x="0" y="162" font-family="Courier New, monospace" font-size="14" fill="#212121">quantity, price, subtotal</text>
+        
+        <text x="0" y="202" font-family="Inter, Calibri, Arial" font-size="22" font-weight="bold" fill="#E53935">Payments</text>
+        <text x="0" y="230" font-family="Courier New, monospace" font-size="14" fill="#212121">id, order_id, amount,</text>
+        <text x="0" y="252" font-family="Courier New, monospace" font-size="14" fill="#212121">payment_type, status,</text>
+        <text x="0" y="274" font-family="Courier New, monospace" font-size="14" fill="#212121">created_at</text>
+        
+        <text x="0" y="314" font-family="Inter, Calibri, Arial" font-size="22" font-weight="bold" fill="#1565C0">Addresses</text>
+        <text x="0" y="342" font-family="Courier New, monospace" font-size="14" fill="#212121">id, user_id, label,</text>
+        <text x="0" y="364" font-family="Courier New, monospace" font-size="14" fill="#212121">street, city, postal_code,</text>
+        <text x="0" y="386" font-family="Courier New, monospace" font-size="14" fill="#212121">is_default</text>
+      </g>
+    </g>
+  </g>
+  
+  <text x="1240" y="700" font-family="Inter, Calibri, Arial" font-size="18" fill="#757575" text-anchor="end">28</text>
+</svg>

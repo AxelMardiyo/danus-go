@@ -1,0 +1,57 @@
+<svg viewBox="0 0 1280 720" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+  <!-- P02 - Agenda Slide -->
+  <rect width="1280" height="720" fill="#FFFFFF"/>
+  
+  <!-- Title band -->
+  <rect x="0" y="0" width="1280" height="120" fill="#1E88E5"/>
+  
+  <text x="640" y="80" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="44" font-weight="bold" fill="#FFFFFF">
+    Agenda Presentasi
+  </text>
+  
+  <!-- Content container -->
+  <g transform="translate(190, 200)">
+    <!-- Agenda items -->
+    <g transform="translate(0, 0)">
+      <rect width="900" height="80" rx="8" fill="#F5F9FF" stroke="#1E88E5" stroke-width="2"/>
+      <text x="60" y="52" font-family="Inter, Calibri, Arial" font-size="32" font-weight="bold" fill="#1E88E5">
+        Babak 1: Registrasi & Profil
+      </text>
+    </g>
+    
+    <g transform="translate(0, 100)">
+      <rect width="900" height="80" rx="8" fill="#F5F9FF" stroke="#1E88E5" stroke-width="2"/>
+      <text x="60" y="52" font-family="Inter, Calibri, Arial" font-size="32" font-weight="bold" fill="#1E88E5">
+        Babak 2: Seller Flow (Produk, Sesi, Kasir)
+      </text>
+    </g>
+    
+    <g transform="translate(0, 200)">
+      <rect width="900" height="80" rx="8" fill="#F5F9FF" stroke="#1E88E5" stroke-width="2"/>
+      <text x="60" y="52" font-family="Inter, Calibri, Arial" font-size="32" font-weight="bold" fill="#1E88E5">
+        Babak 3: Transaksi End-to-End (Checkout, Pickup)
+      </text>
+    </g>
+    
+    <g transform="translate(0, 300)">
+      <rect width="900" height="80" rx="8" fill="#F5F9FF" stroke="#1E88E5" stroke-width="2"/>
+      <text x="60" y="52" font-family="Inter, Calibri, Arial" font-size="32" font-weight="bold" fill="#1E88E5">
+        Babak 4: Admin Control & Dashboard
+      </text>
+    </g>
+    
+    <g transform="translate(0, 400)">
+      <rect width="900" height="80" rx="8" fill="#F5F9FF" stroke="#1E88E5" stroke-width="2"/>
+      <text x="60" y="52" font-family="Inter, Calibri, Arial" font-size="32" font-weight="bold" fill="#1E88E5">
+        Babak 5: OLAP Dashboard & Benchmark
+      </text>
+    </g>
+  </g>
+  
+  <!-- Summary footer -->
+  <text x="640" y="680" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="18" fill="#757575">
+    Ringkasan demo dan teknis database
+  </text>
+  
+  <text x="1240" y="700" font-family="Inter, Calibri, Arial" font-size="18" fill="#757575" text-anchor="end" id="page-number">02</text>
+</svg>

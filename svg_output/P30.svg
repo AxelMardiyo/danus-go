@@ -1,0 +1,119 @@
+<svg viewBox="0 0 1280 720" xmlns="http://www.w3.org/2000/svg">
+  <!-- P30 - Appendix: Frontend Route Summary -->
+  <rect width="1280" height="720" fill="#FFFFFF"/>
+  
+  <!-- Title band -->
+  <rect x="0" y="0" width="1280" height="100" fill="#757575"/>
+  
+  <text x="640" y="65" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="38" font-weight="bold" fill="#FFFFFF">
+    Appendix: Frontend Route Summary
+  </text>
+  
+  <!-- Routes in 2 columns -->
+  <g transform="translate(80, 140)">
+    <!-- Column 1: Public & Buyer -->
+    <g transform="translate(0, 0)">
+      <rect width="560" height="500" rx="12" fill="#F8F9FA" stroke="#E0E0E0" stroke-width="2"/>
+      
+      <g transform="translate(30, 30)">
+        <text x="0" y="0" font-family="Inter, Calibri, Arial" font-size="24" font-weight="bold" fill="#1E88E5">Public Routes</text>
+        <rect y="15" width="500" height="2" fill="#E0E0E0"/>
+        
+        <g transform="translate(0, 40)">
+          <text x="0" y="0" font-family="Courier New, monospace" font-size="16" fill="#212121">/</text>
+          <text x="200" y="0" font-family="Inter, Calibri, Arial" font-size="16" fill="#757575">Home page</text>
+          
+          <text x="0" y="30" font-family="Courier New, monospace" font-size="16" fill="#212121">/register</text>
+          <text x="200" y="30" font-family="Inter, Calibri, Arial" font-size="16" fill="#757575">User registration</text>
+          
+          <text x="0" y="60" font-family="Courier New, monospace" font-size="16" fill="#212121">/login</text>
+          <text x="200" y="60" font-family="Inter, Calibri, Arial" font-size="16" fill="#757575">Login page</text>
+          
+          <text x="0" y="90" font-family="Courier New, monospace" font-size="16" fill="#212121">/products</text>
+          <text x="200" y="90" font-family="Inter, Calibri, Arial" font-size="16" fill="#757575">Product catalog</text>
+          
+          <text x="0" y="120" font-family="Courier New, monospace" font-size="16" fill="#212121">/product/:id</text>
+          <text x="200" y="120" font-family="Inter, Calibri, Arial" font-size="16" fill="#757575">Product detail</text>
+        </g>
+        
+        <text x="0" y="200" font-family="Inter, Calibri, Arial" font-size="24" font-weight="bold" fill="#1565C0">Buyer Routes</text>
+        <rect y="215" width="500" height="2" fill="#E0E0E0"/>
+        
+        <g transform="translate(0, 240)">
+          <text x="0" y="0" font-family="Courier New, monospace" font-size="16" fill="#212121">/profile</text>
+          <text x="200" y="0" font-family="Inter, Calibri, Arial" font-size="16" fill="#757575">User profile</text>
+          
+          <text x="0" y="30" font-family="Courier New, monospace" font-size="16" fill="#212121">/cart</text>
+          <text x="200" y="30" font-family="Inter, Calibri, Arial" font-size="16" fill="#757575">Shopping cart</text>
+          
+          <text x="0" y="60" font-family="Courier New, monospace" font-size="16" fill="#212121">/checkout</text>
+          <text x="200" y="60" font-family="Inter, Calibri, Arial" font-size="16" fill="#757575">Checkout page</text>
+          
+          <text x="0" y="90" font-family="Courier New, monospace" font-size="16" fill="#212121">/orders</text>
+          <text x="200" y="90" font-family="Inter, Calibri, Arial" font-size="16" fill="#757575">Order history</text>
+          
+          <text x="0" y="120" font-family="Courier New, monospace" font-size="16" fill="#212121">/orders/:id</text>
+          <text x="200" y="120" font-family="Inter, Calibri, Arial" font-size="16" fill="#757575">Order detail</text>
+          
+          <text x="0" y="150" font-family="Courier New, monospace" font-size="16" fill="#212121">/addresses</text>
+          <text x="200" y="150" font-family="Inter, Calibri, Arial" font-size="16" fill="#757575">Address management</text>
+        </g>
+      </g>
+    </g>
+    
+    <!-- Column 2: Seller & Admin -->
+    <g transform="translate(600, 0)">
+      <rect width="560" height="500" rx="12" fill="#F8F9FA" stroke="#E0E0E0" stroke-width="2"/>
+      
+      <g transform="translate(30, 30)">
+        <text x="0" y="0" font-family="Inter, Calibri, Arial" font-size="24" font-weight="bold" fill="#43A047">Seller Routes</text>
+        <rect y="15" width="500" height="2" fill="#E0E0E0"/>
+        
+        <g transform="translate(0, 40)">
+          <text x="0" y="0" font-family="Courier New, monospace" font-size="16" fill="#212121">/seller/dashboard</text>
+          <text x="250" y="0" font-family="Inter, Calibri, Arial" font-size="16" fill="#757575">Seller dashboard</text>
+          
+          <text x="0" y="30" font-family="Courier New, monospace" font-size="16" fill="#212121">/seller/products</text>
+          <text x="250" y="30" font-family="Inter, Calibri, Arial" font-size="16" fill="#757575">Product management</text>
+          
+          <text x="0" y="60" font-family="Courier New, monospace" font-size="16" fill="#212121">/seller/products/add</text>
+          <text x="250" y="60" font-family="Inter, Calibri, Arial" font-size="16" fill="#757575">Add product</text>
+          
+          <text x="0" y="90" font-family="Courier New, monospace" font-size="16" fill="#212121">/seller/sessions</text>
+          <text x="250" y="90" font-family="Inter, Calibri, Arial" font-size="16" fill="#757575">Session management</text>
+          
+          <text x="0" y="120" font-family="Courier New, monospace" font-size="16" fill="#212121">/seller/kasir</text>
+          <text x="250" y="120" font-family="Inter, Calibri, Arial" font-size="16" fill="#757575">Kasir/checkout</text>
+          
+          <text x="0" y="150" font-family="Courier New, monospace" font-size="16" fill="#212121">/seller/orders</text>
+          <text x="250" y="150" font-family="Inter, Calibri, Arial" font-size="16" fill="#757575">Order management</text>
+        </g>
+        
+        <text x="0" y="230" font-family="Inter, Calibri, Arial" font-size="24" font-weight="bold" fill="#E53935">Admin Routes</text>
+        <rect y="245" width="500" height="2" fill="#E0E0E0"/>
+        
+        <g transform="translate(0, 270)">
+          <text x="0" y="0" font-family="Courier New, monospace" font-size="16" fill="#212121">/admin/dashboard</text>
+          <text x="250" y="0" font-family="Inter, Calibri, Arial" font-size="16" fill="#757575">Admin dashboard</text>
+          
+          <text x="0" y="30" font-family="Courier New, monospace" font-size="16" fill="#212121">/admin/users</text>
+          <text x="250" y="30" font-family="Inter, Calibri, Arial" font-size="16" fill="#757575">User management</text>
+          
+          <text x="0" y="60" font-family="Courier New, monospace" font-size="16" fill="#212121">/admin/products</text>
+          <text x="250" y="60" font-family="Inter, Calibri, Arial" font-size="16" fill="#757575">Product moderation</text>
+          
+          <text x="0" y="90" font-family="Courier New, monospace" font-size="16" fill="#212121">/admin/orders</text>
+          <text x="250" y="90" font-family="Inter, Calibri, Arial" font-size="16" fill="#757575">Order monitoring</text>
+          
+          <text x="0" y="120" font-family="Courier New, monospace" font-size="16" fill="#212121">/admin/reports</text>
+          <text x="250" y="120" font-family="Inter, Calibri, Arial" font-size="16" fill="#757575">Reports & analytics</text>
+          
+          <text x="0" y="150" font-family="Courier New, monospace" font-size="16" fill="#212121">/admin/olap</text>
+          <text x="250" y="150" font-family="Inter, Calibri, Arial" font-size="16" fill="#757575">OLAP dashboard</text>
+        </g>
+      </g>
+    </g>
+  </g>
+  
+  <text x="1240" y="700" font-family="Inter, Calibri, Arial" font-size="18" fill="#757575" text-anchor="end">30</text>
+</svg>

@@ -1,0 +1,70 @@
+<svg viewBox="0 0 1280 720" xmlns="http://www.w3.org/2000/svg">
+  <!-- P24 - Query Kompleks: Row-Level Locking -->
+  <rect width="1280" height="720" fill="#FFFFFF"/>
+  
+  <!-- Title band -->
+  <rect x="0" y="0" width="1280" height="120" fill="#E53935"/>
+  
+  <text x="640" y="60" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="38" font-weight="bold" fill="#FFFFFF">
+    Query Kompleks: Row-Level Locking
+  </text>
+  <text x="640" y="100" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="20" fill="#FFFFFF" opacity="0.9">
+    Anti-overselling dengan SELECT FOR UPDATE
+  </text>
+  
+  <!-- Content -->
+  <g transform="translate(80, 160)">
+    <!-- Query box -->
+    <rect width="1120" height="130" rx="12" fill="#FFEBEE" stroke="#E53935" stroke-width="2"/>
+    <text x="560" y="40" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="24" font-weight="bold" fill="#E53935">SQL Lock Pattern</text>
+    
+    <g transform="translate(40, 70)">
+      <text x="0" y="0" font-family="Courier New, monospace" font-size="16" fill="#212121">BEGIN;</text>
+      <text x="0" y="25" font-family="Courier New, monospace" font-size="16" fill="#E53935">SELECT * FROM products WHERE id = $1 FOR UPDATE;</text>
+      <text x="0" y="50" font-family="Courier New, monospace" font-size="16" fill="#212121">UPDATE products SET stock = stock - $2 WHERE id = $1;</text>
+      <text x="0" y="75" font-family="Courier New, monospace" font-size="16" fill="#212121">COMMIT;</text>
+    </g>
+  </g>
+  
+  <!-- Lock diagram -->
+  <g transform="translate(140, 330)">
+    <rect width="1000" height="310" rx="12" fill="#F5F9FF" stroke="#1E88E5" stroke-width="2"/>
+    <text x="500" y="40" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="24" font-weight="bold" fill="#1E88E5">Concurrent Transaction Timeline</text>
+    
+    <g transform="translate(60, 80)">
+      <!-- Transaction 1 -->
+      <g transform="translate(0, 0)">
+        <rect width="400" height="90" rx="8" fill="#E8F5E9" stroke="#43A047" stroke-width="2"/>
+        <text x="200" y="30" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="20" font-weight="bold" fill="#43A047">Transaction 1 (User A)</text>
+        <text x="20" y="58" font-family="Inter, Calibri, Arial" font-size="16" fill="#212121">1. SELECT ... FOR UPDATE</text>
+        <text x="260" y="58" font-family="Inter, Calibri, Arial" font-size="16" fill="#43A047">🔒 Lock acquired</text>
+        <text x="20" y="80" font-family="Inter, Calibri, Arial" font-size="16" fill="#212121">2. stock = 10 - 2 = 8</text>
+      </g>
+      
+      <!-- Arrow -->
+      <g transform="translate(430, 30)">
+        <text x="0" y="0" font-family="Inter, Calibri, Arial" font-size="20" fill="#757575">→</text>
+        <text x="20" y="30" font-family="Inter, Calibri, Arial" font-size="14" fill="#757575">Time</text>
+      </g>
+      
+      <!-- Transaction 2 -->
+      <g transform="translate(480, 0)">
+        <rect width="400" height="90" rx="8" fill="#FFEBEE" stroke="#E53935" stroke-width="2"/>
+        <text x="200" y="30" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="20" font-weight="bold" fill="#E53935">Transaction 2 (User B)</text>
+        <text x="20" y="58" font-family="Inter, Calibri, Arial" font-size="16" fill="#212121">1. SELECT ... FOR UPDATE</text>
+        <text x="260" y="58" font-family="Inter, Calibri, Arial" font-size="16" fill="#E53935">⏳ Waiting...</text>
+        <text x="20" y="80" font-family="Inter, Calibri, Arial" font-size="16" fill="#757575">(blocked until T1 commits)</text>
+      </g>
+      
+      <!-- Result -->
+      <g transform="translate(0, 120)">
+        <rect width="880" height="90" rx="8" fill="#FFF3E0" stroke="#FF6F00" stroke-width="2"/>
+        <text x="440" y="30" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="20" font-weight="bold" fill="#FF6F00">Result (After T1 commits)</text>
+        <text x="20" y="60" font-family="Inter, Calibri, Arial" font-size="18" fill="#212121">✓ Transaction 1 success: stock updated 10 → 8</text>
+        <text x="20" y="85" font-family="Inter, Calibri, Arial" font-size="18" fill="#212121">✓ Transaction 2 continues: reads stock = 8 (not 10)</text>
+      </g>
+    </g>
+  </g>
+  
+  <text x="1240" y="700" font-family="Inter, Calibri, Arial" font-size="18" fill="#757575" text-anchor="end">24</text>
+</svg>

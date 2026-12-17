@@ -1,0 +1,64 @@
+<svg viewBox="0 0 1280 720" xmlns="http://www.w3.org/2000/svg">
+  <!-- P31 - Appendix: Demo Script Detail (Babak 1) -->
+  <rect width="1280" height="720" fill="#FFFFFF"/>
+  
+  <!-- Title band -->
+  <rect x="0" y="0" width="1280" height="100" fill="#757575"/>
+  
+  <text x="640" y="65" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="38" font-weight="bold" fill="#FFFFFF">
+    Appendix: Demo Script Babak 1
+  </text>
+  
+  <!-- Script content -->
+  <g transform="translate(100, 140)">
+    <rect width="1080" height="500" rx="12" fill="#F8F9FA" stroke="#E0E0E0" stroke-width="2"/>
+    
+    <g transform="translate(40, 40)">
+      <!-- Step 1 -->
+      <g transform="translate(0, 0)">
+        <rect width="1000" height="100" rx="8" fill="#E3F2FD" stroke="#1565C0" stroke-width="2"/>
+        <circle cx="40" cy="50" r="24" fill="#1565C0"/>
+        <text x="40" y="58" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="20" font-weight="bold" fill="#FFFFFF">1</text>
+        
+        <text x="90" y="35" font-family="Inter, Calibri, Arial" font-size="22" font-weight="bold" fill="#1565C0">Registrasi Buyer</text>
+        <text x="90" y="62" font-family="Inter, Calibri, Arial" font-size="18" fill="#212121">• Input: email, password, nama, alamat</text>
+        <text x="90" y="85" font-family="Inter, Calibri, Arial" font-size="18" fill="#757575">• Validation → DB insert → Redirect to login</text>
+      </g>
+      
+      <!-- Step 2 -->
+      <g transform="translate(0, 120)">
+        <rect width="1000" height="100" rx="8" fill="#E8F5E9" stroke="#43A047" stroke-width="2"/>
+        <circle cx="40" cy="50" r="24" fill="#43A047"/>
+        <text x="40" y="58" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="20" font-weight="bold" fill="#FFFFFF">2</text>
+        
+        <text x="90" y="35" font-family="Inter, Calibri, Arial" font-size="22" font-weight="bold" fill="#43A047">Registrasi Seller</text>
+        <text x="90" y="62" font-family="Inter, Calibri, Arial" font-size="18" fill="#212121">• Input: email, password, nama, toko data (nama toko, deskripsi)</text>
+        <text x="90" y="85" font-family="Inter, Calibri, Arial" font-size="18" fill="#757575">• Validation → DB insert (users + seller profile) → Redirect</text>
+      </g>
+      
+      <!-- Step 3 -->
+      <g transform="translate(0, 240)">
+        <rect width="1000" height="100" rx="8" fill="#FFF3E0" stroke="#FF6F00" stroke-width="2"/>
+        <circle cx="40" cy="50" r="24" fill="#FF6F00"/>
+        <text x="40" y="58" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="20" font-weight="bold" fill="#FFFFFF">3</text>
+        
+        <text x="90" y="35" font-family="Inter, Calibri, Arial" font-size="22" font-weight="bold" fill="#FF6F00">Login</text>
+        <text x="90" y="62" font-family="Inter, Calibri, Arial" font-size="18" fill="#212121">• Input: email, password → Auth check</text>
+        <text x="90" y="85" font-family="Inter, Calibri, Arial" font-size="18" fill="#757575">• JWT token generated → Session stored in Redis → Redirect to home</text>
+      </g>
+      
+      <!-- Step 4 -->
+      <g transform="translate(0, 360)">
+        <rect width="1000" height="100" rx="8" fill="#FCE4EC" stroke="#E53935" stroke-width="2"/>
+        <circle cx="40" cy="50" r="24" fill="#E53935"/>
+        <text x="40" y="58" text-anchor="middle" font-family="Inter, Calibri, Arial" font-size="20" font-weight="bold" fill="#FFFFFF">4</text>
+        
+        <text x="90" y="35" font-family="Inter, Calibri, Arial" font-size="22" font-weight="bold" fill="#E53935">Home Page & Profile</text>
+        <text x="90" y="62" font-family="Inter, Calibri, Arial" font-size="18" fill="#212121">• View profile data, browse products</text>
+        <text x="90" y="85" font-family="Inter, Calibri, Arial" font-size="18" fill="#757575">• Role-based navigation (buyer/seller/admin)</text>
+      </g>
+    </g>
+  </g>
+  
+  <text x="1240" y="700" font-family="Inter, Calibri, Arial" font-size="18" fill="#757575" text-anchor="end">31</text>
+</svg>
