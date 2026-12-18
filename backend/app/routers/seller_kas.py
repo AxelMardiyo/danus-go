@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, File, Query, Response, UploadFile, status
 
@@ -64,9 +64,12 @@ def _kas_query(group: str, id_organisasi: int, dari: date, sampai: date):
     return rows, csv_cols
 
 
+WIB = timezone(timedelta(hours=7))
+
+
 def _rentang(dari: date | None, sampai: date | None) -> tuple[date, date]:
     if sampai is None:
-        sampai = date.today()
+        sampai = datetime.now(WIB).date()
     if dari is None:
         dari = sampai - timedelta(days=30)
     if dari > sampai:

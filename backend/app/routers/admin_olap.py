@@ -27,6 +27,7 @@ DIMENSIONS: dict[str, tuple[list[str], list[str]]] = {
 
 BASE_FROM = """
     FROM dw.fakta_penjualan_danus f
+    JOIN detail_pesanan dpo ON dpo.id_detail = f.id_detail
     JOIN dw.dim_waktu dw ON dw.id_waktu = f.id_waktu
     JOIN dw.dim_jam dj ON dj.id_jam = f.id_jam
     JOIN dw.dim_spot ds ON ds.id_spot_dw = f.id_spot_dw
@@ -39,7 +40,7 @@ METRIK = """
     SUM(f.total_omzet) AS omzet,
     SUM(f.total_modal) AS modal,
     SUM(f.laba_bersih) AS laba,
-    SUM(f.jumlah_transaksi) AS jumlah_transaksi
+    COUNT(DISTINCT dpo.id_pesanan) AS jumlah_transaksi
 """
 
 
@@ -144,7 +145,7 @@ def olap(
                COALESCE(SUM(f.total_omzet), 0) AS total_omzet,
                COALESCE(SUM(f.total_modal), 0) AS total_modal,
                COALESCE(SUM(f.laba_bersih), 0) AS laba,
-               COALESCE(SUM(f.jumlah_transaksi), 0) AS jumlah_transaksi
+               COALESCE(COUNT(DISTINCT dpo.id_pesanan), 0) AS jumlah_transaksi
         {BASE_FROM}
         WHERE 1 = 1 {filter_sql}
         """,

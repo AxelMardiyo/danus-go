@@ -64,9 +64,26 @@ function ContextNote({ children, tone = "sage" }: { children: React.ReactNode; t
   const colors = tone === "warning" ? "bg-mustard-container text-mustard-text" : tone === "danger" ? "bg-terracotta-container text-terracotta-text" : "bg-brand-container text-brand";
   return <div className={`rounded-[12px] p-3 text-xs leading-5 font-medium ${colors}`}>{children}</div>;
 }
-function Table({ headings, rows, actions }: { headings: string[]; rows: string[][]; actions?: (row: string[]) => React.ReactNode }) {
-  const [page, setPage] = useState(1);
-  const pagedRows = rows.slice((page - 1) * 20, page * 20);
+function Table({
+  headings,
+  rows,
+  actions,
+  page,
+  total,
+  onPageChange,
+}: {
+  headings: string[];
+  rows: string[][];
+  actions?: (row: string[]) => React.ReactNode;
+  page?: number;
+  total?: number;
+  onPageChange?: (nextPage: number) => void;
+}) {
+  const [internalPage, setInternalPage] = useState(1);
+  const serverMode = page !== undefined && total !== undefined && onPageChange !== undefined;
+  const currentPage = serverMode ? page : internalPage;
+  const pagedRows = serverMode ? rows : rows.slice((internalPage - 1) * 20, internalPage * 20);
+  const totalCount = serverMode ? total : rows.length;
   return (
     <>
       <div className="overflow-x-auto">
@@ -99,7 +116,12 @@ function Table({ headings, rows, actions }: { headings: string[]; rows: string[]
           </tbody>
         </table>
       </div>
-      <PaginationBar page={page} total={rows.length} pageSize={20} onPageChange={setPage} />
+      <PaginationBar
+        page={currentPage}
+        total={totalCount}
+        pageSize={20}
+        onPageChange={serverMode ? onPageChange : setInternalPage}
+      />
     </>
   );
 }
@@ -778,14 +800,19 @@ export function AdminStandsPage() {
   const [summary, setSummary] = useState({ open_count: 0, upcoming_count: 0, closed_count: 0 });
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
+  const [page, setPage] = useState(1);
+  const [total, setTotal] = useState(0);
   const [dateRange, setDateRange] = useState({ dari: "", sampai: "" });
   const [appliedDateRange, setAppliedDateRange] = useState({ dari: "", sampai: "" });
 
-  const loadStands = useCallback(() => {
+  useEffect(() => {
     if (!token) return;
-    const params = new URLSearchParams({ limit: "100" });
+    let active = true;
+    const params = new URLSearchParams({ limit: "20", page: String(page) });
     if (appliedDateRange.dari) params.set("dari", appliedDateRange.dari);
     if (appliedDateRange.sampai) params.set("sampai", appliedDateRange.sampai);
+    if (query.trim()) params.set("q", query.trim());
+    if (statusFilter !== "ALL") params.set("status", statusFilter);
     safeFetch(`${API_BASE_URL}/admin/stand?${params}`, {
       headers: { Authorization: `Bearer ${token}` },
     })
@@ -806,7 +833,9 @@ export function AdminStandsPage() {
           total_pesanan: number;
         }>;
         summary: { open_count: number; upcoming_count: number; closed_count: number };
+        total?: number;
       }) => {
+        if (!active) return;
         setLoadError("");
         setStandRows(
           data.items.map((s) => [
@@ -817,31 +846,22 @@ export function AdminStandsPage() {
             `${s.total_pesanan} pesanan`,
           ])
         );
+        setTotal(data.total ?? data.items.length);
         if (data.summary) setSummary(data.summary);
       })
       .catch((err: Error) => {
+        if (!active) return;
         setStandRows([]);
+        setTotal(0);
         setLoadError(err.message || "Gagal memuat stand.");
       })
-      .finally(() => setLoading(false));
-  }, [token, appliedDateRange]);
-
-  useEffect(() => {
-    loadStands();
-  }, [loadStands]);
-
-  const filteredStands = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return standRows.filter((row) => {
-      const matchesQuery =
-        !q ||
-        row[0].toLowerCase().includes(q) ||
-        row[1].toLowerCase().includes(q) ||
-        row[2].toLowerCase().includes(q);
-      const matchesStatus = statusFilter === "ALL" || row[3] === statusFilter;
-      return matchesQuery && matchesStatus;
-    });
-  }, [standRows, query, statusFilter]);
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [token, appliedDateRange, query, statusFilter, page]);
   return (
     <section>
       <div>
@@ -865,27 +885,36 @@ export function AdminStandsPage() {
           <h2 className="font-[Poppins] text-base font-semibold">Daftar stand</h2>
           <ExportButtons
             size="sm"
-            disabled={!filteredStands.length}
-            onExportCsv={() => exportToCsv("moderasi-stand", ["Stand / Organisasi", "Tanggal & Waktu Sesi", "Lokasi Pickup", "Status", "Pesanan"], filteredStands)}
-            onExportXlsx={() => exportToXlsx("moderasi-stand", [{ name: "Stand", headers: ["Stand / Organisasi", "Tanggal & Waktu Sesi", "Lokasi Pickup", "Status", "Pesanan"], rows: filteredStands }])}
+            disabled={!standRows.length}
+            onExportCsv={() => exportToCsv("moderasi-stand", ["Stand / Organisasi", "Tanggal & Waktu Sesi", "Lokasi Pickup", "Status", "Pesanan"], standRows)}
+            onExportXlsx={() => exportToXlsx("moderasi-stand", [{ name: "Stand", headers: ["Stand / Organisasi", "Tanggal & Waktu Sesi", "Lokasi Pickup", "Status", "Pesanan"], rows: standRows }])}
           />
         </div>
         <div className="flex flex-wrap items-center gap-2 border-b border-border p-4">
           <input
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => {
+              setLoading(true);
+              setQuery(e.target.value);
+              setPage(1);
+            }}
             placeholder="Cari stand, jenis jualan, atau lokasi pickup"
             className="h-9 flex-1 min-w-[200px] rounded-[10px] border border-border bg-surface px-3 text-xs outline-none focus:border-brand focus:ring-2 focus:ring-brand-container"
           />
           <select
             aria-label="Filter status stand"
             value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
+            onChange={(e) => {
+              setLoading(true);
+              setStatusFilter(e.target.value);
+              setPage(1);
+            }}
             className="h-9 rounded-[10px] border border-border bg-surface px-3 text-xs outline-none focus:border-brand focus:ring-2 focus:ring-brand-container"
           >
             <option value="ALL">Status: Semua</option>
             <option value="OPEN">OPEN</option>
-            <option value="NONAKTIF">NONAKTIF</option>
+            <option value="UPCOMING">UPCOMING</option>
+            <option value="CLOSED">CLOSED</option>
           </select>
           <label className="text-[11px] font-semibold text-text-secondary">
             Dari<input type="date" value={dateRange.dari} onChange={(e) => setDateRange((range) => ({ ...range, dari: e.target.value }))} className="ml-1 h-9 rounded-[10px] border border-border bg-surface px-2 text-xs font-normal" />
@@ -900,13 +929,20 @@ export function AdminStandsPage() {
             }
             setNotice("");
             setLoading(true);
+            setPage(1);
             setAppliedDateRange({ ...dateRange });
           }} disabled={loading}>Terapkan tanggal</Button>
         </div>
         {loadError && <p role="alert" className="border-b border-border px-4 py-2 text-xs font-medium text-terracotta-text">{loadError}</p>}
         <Table
           headings={["Stand / organisasi", "Tanggal & waktu sesi", "Lokasi pickup", "Status", "Pesanan"]}
-          rows={filteredStands}
+          rows={standRows}
+          page={page}
+          total={total}
+          onPageChange={(nextPage) => {
+            setLoading(true);
+            setPage(nextPage);
+          }}
           actions={(row) => (
             <Button
               size="xs"
@@ -986,13 +1022,17 @@ export function AdminTransactionsPage() {
   const [appliedDateRange, setAppliedDateRange] = useState({ dari: "", sampai: "" });
   const [dateError, setDateError] = useState("");
   const [loadError, setLoadError] = useState("");
+  const [page, setPage] = useState(1);
+  const [total, setTotal] = useState(0);
 
   useEffect(() => {
     if (!token) return;
     let active = true;
-    const params = new URLSearchParams({ limit: "100" });
+    const params = new URLSearchParams({ limit: "20", page: String(page) });
     if (appliedDateRange.dari) params.set("dari", appliedDateRange.dari);
     if (appliedDateRange.sampai) params.set("sampai", appliedDateRange.sampai);
+    if (query.trim()) params.set("q", query.trim());
+    if (statusFilter !== "ALL") params.set("status", statusFilter);
     safeFetch(`${API_BASE_URL}/admin/transaksi?${params}`, {
       headers: { Authorization: `Bearer ${token}` },
     })
@@ -1012,6 +1052,7 @@ export function AdminTransactionsPage() {
           metode_bayar: string;
         }>;
         summary: { gmv_hari_ini: number; gmv_rentang: number; pending_count: number; completed_count: number; total_count: number };
+        total?: number;
       }) => {
         if (!active) return;
         setLoadError("");
@@ -1025,11 +1066,13 @@ export function AdminTransactionsPage() {
             t.status_pesanan,
           ])
         );
+        setTotal(data.total ?? data.items.length);
         if (data.summary) setSummary(data.summary);
       })
       .catch((err: Error) => {
         if (active) {
           setTxRows([]);
+          setTotal(0);
           setLoadError(err.message || "Gagal memuat transaksi.");
         }
       })
@@ -1039,20 +1082,8 @@ export function AdminTransactionsPage() {
     return () => {
       active = false;
     };
-  }, [token, appliedDateRange]);
+  }, [token, appliedDateRange, query, statusFilter, page]);
 
-  const filteredTransactions = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return txRows.filter((row) => {
-      const matchesQuery =
-        !q ||
-        row[0].toLowerCase().includes(q) ||
-        row[1].toLowerCase().includes(q) ||
-        row[2].toLowerCase().includes(q);
-      const matchesStatus = statusFilter === "ALL" || row[5] === statusFilter;
-      return matchesQuery && matchesStatus;
-    });
-  }, [txRows, query, statusFilter]);
   const completionRate = summary.total_count > 0 ? `${((summary.completed_count / summary.total_count) * 100).toFixed(1).replace(".", ",")}%` : "0%";
   return (
     <section>
@@ -1070,20 +1101,30 @@ export function AdminTransactionsPage() {
         <div className="flex flex-wrap items-center gap-2 border-b border-border p-4">
           <input
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => {
+              setLoading(true);
+              setQuery(e.target.value);
+              setPage(1);
+            }}
             placeholder="Cari ID pesanan, pembeli, atau organisasi"
             className="h-9 flex-1 min-w-[200px] rounded-[10px] border border-border bg-surface px-3 text-xs outline-none focus:border-brand focus:ring-2 focus:ring-brand-container"
           />
           <select
             aria-label="Filter status transaksi"
             value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
+            onChange={(e) => {
+              setLoading(true);
+              setStatusFilter(e.target.value);
+              setPage(1);
+            }}
             className="h-9 rounded-[10px] border border-border bg-surface px-3 text-xs outline-none focus:border-brand focus:ring-2 focus:ring-brand-container"
           >
             <option value="ALL">Status: Semua</option>
-            <option value="COMPLETED">COMPLETED</option>
-            <option value="PAID">PAID</option>
             <option value="PENDING">PENDING</option>
+            <option value="PAID">PAID</option>
+            <option value="READY_TO_PICKUP">READY_TO_PICKUP</option>
+            <option value="COMPLETED">COMPLETED</option>
+            <option value="CANCELLED">CANCELLED</option>
           </select>
           <label className="text-[11px] font-semibold text-text-secondary">
             Dari<input type="date" value={dateRange.dari} onChange={(e) => setDateRange((range) => ({ ...range, dari: e.target.value }))} className="ml-1 h-9 rounded-[10px] border border-border bg-surface px-2 text-xs font-normal" />
@@ -1098,20 +1139,27 @@ export function AdminTransactionsPage() {
             }
             setDateError("");
             setLoading(true);
+            setPage(1);
             setAppliedDateRange({ ...dateRange });
           }} disabled={loading}>Terapkan tanggal</Button>
           <ExportButtons
             size="sm"
-            disabled={!filteredTransactions.length}
-            onExportCsv={() => exportToCsv("transaksi-platform", ["ID Pesanan", "Pembeli", "Organisasi", "Waktu Pesan", "Total", "Status"], filteredTransactions)}
-            onExportXlsx={() => exportToXlsx("transaksi-platform", [{ name: "Transaksi", headers: ["ID Pesanan", "Pembeli", "Organisasi", "Waktu Pesan", "Total", "Status"], rows: filteredTransactions }])}
+            disabled={!txRows.length}
+            onExportCsv={() => exportToCsv("transaksi-platform", ["ID Pesanan", "Pembeli", "Organisasi", "Waktu Pesan", "Total", "Status"], txRows)}
+            onExportXlsx={() => exportToXlsx("transaksi-platform", [{ name: "Transaksi", headers: ["ID Pesanan", "Pembeli", "Organisasi", "Waktu Pesan", "Total", "Status"], rows: txRows }])}
           />
         </div>
         {dateError && <p role="alert" className="border-b border-border px-4 py-2 text-xs font-medium text-terracotta-text">{dateError}</p>}
         {loadError && <p role="alert" className="border-b border-border px-4 py-2 text-xs font-medium text-terracotta-text">{loadError}</p>}
         <Table
           headings={["ID pesanan", "Pembeli", "Organisasi", "Waktu pesan", "Total", "Status"]}
-          rows={filteredTransactions}
+          rows={txRows}
+          page={page}
+          total={total}
+          onPageChange={(nextPage) => {
+            setLoading(true);
+            setPage(nextPage);
+          }}
           actions={(row) => (
             <Button size="xs" variant="secondary" onClick={() => setSelected(row)}>
               Detail

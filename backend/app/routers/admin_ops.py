@@ -11,6 +11,7 @@ from ..db import transaction
 from ..deps import require_admin
 from ..errors import validation_error
 from ..schemas import BenchmarkRequest
+from ..utils import parse_pagination
 
 router = APIRouter(prefix="/admin", tags=["Admin - Operasional"])
 
@@ -279,12 +280,16 @@ def benchmark(body: BenchmarkRequest, _admin: dict = Depends(require_admin)):
 def list_stand(
     q: str = "",
     status: str = "ALL",
-    limit: int = 100,
+    page: int = Query(default=1),
+    limit: int = Query(default=20),
     dari: date | None = Query(default=None),
     sampai: date | None = Query(default=None),
     _admin: dict = Depends(require_admin),
 ):
     """Daftar sesi jualan (stand) beserta ringkasan status."""
+    page, limit = parse_pagination(page, limit)
+    if status not in ("ALL", "OPEN", "UPCOMING", "CLOSED"):
+        raise validation_error("status harus ALL, OPEN, UPCOMING, atau CLOSED")
     with transaction() as conn:
         clauses = ["1=1"]
         params: list = []
@@ -304,6 +309,16 @@ def list_stand(
             params.append(status)
 
         where_sql = " AND ".join(clauses)
+        total = conn.execute(
+            f"""
+            SELECT COUNT(*) AS n
+              FROM sesi_jualan sj
+              JOIN organisasi_danus o ON o.id_organisasi = sj.id_organisasi
+              JOIN spot_lokasi sp ON sp.id_spot = sj.id_spot
+             WHERE {where_sql}
+            """,
+            params,
+        ).fetchone()["n"]
         rows = conn.execute(
             f"""
             SELECT sj.id_sesi, sj.id_organisasi, o.nama_organisasi, o.nama_proker,
@@ -319,9 +334,9 @@ def list_stand(
              WHERE {where_sql}
              GROUP BY sj.id_sesi, o.nama_organisasi, o.nama_proker, sp.nama_spot
              ORDER BY sj.tanggal_jualan DESC, sj.jam_mulai DESC
-             LIMIT %s
+             LIMIT %s OFFSET %s
             """,
-            [*params, limit],
+            [*params, limit, (page - 1) * limit],
         ).fetchall()
 
         date_where = " AND ".join(date_clauses) if date_clauses else "1=1"
@@ -337,7 +352,7 @@ def list_stand(
             date_params,
         ).fetchone()
 
-    return {"items": rows, "summary": summary}
+    return {"items": rows, "summary": summary, "page": page, "total": total}
 
 
 @router.patch("/stand/{id_sesi}")
@@ -370,12 +385,14 @@ def update_stand_status(
 def list_transaksi(
     q: str = "",
     status: str = "ALL",
-    limit: int = 100,
+    page: int = Query(default=1),
+    limit: int = Query(default=20),
     dari: date | None = Query(default=None),
     sampai: date | None = Query(default=None),
     _admin: dict = Depends(require_admin),
 ):
     """Daftar transaksi pesanan platform beserta ringkasan GMV."""
+    page, limit = parse_pagination(page, limit)
     with transaction() as conn:
         clauses = ["1=1"]
         params: list = []
@@ -391,11 +408,22 @@ def list_transaksi(
             params.append(status)
 
         where_sql = " AND ".join(clauses)
+        total = conn.execute(
+            f"""
+            SELECT COUNT(*) AS n
+              FROM pesanan_danus p
+              JOIN pengguna u ON u.id_mahasiswa = p.id_mahasiswa
+              JOIN sesi_jualan sj ON sj.id_sesi = p.id_sesi
+              JOIN organisasi_danus o ON o.id_organisasi = sj.id_organisasi
+             WHERE {where_sql}
+            """,
+            params,
+        ).fetchone()["n"]
         rows = conn.execute(
             f"""
             SELECT p.id_pesanan, p.kode_pengambilan, p.waktu_pesan,
                    p.metode_bayar, p.status_pesanan,
-                   u.nama_lengkap AS nama_pembeli,
+                   u.nama AS nama_pembeli,
                    o.nama_organisasi,
                    COALESCE(SUM(d.jumlah_item * d.harga_satuan), 0) AS total_nominal
               FROM pesanan_danus p
@@ -406,11 +434,11 @@ def list_transaksi(
                 ON d.id_pesanan = p.id_pesanan AND d.waktu_pesan = p.waktu_pesan
              WHERE {where_sql}
              GROUP BY p.id_pesanan, p.kode_pengambilan, p.waktu_pesan,
-                      p.metode_bayar, p.status_pesanan, u.nama_lengkap, o.nama_organisasi
+                      p.metode_bayar, p.status_pesanan, u.nama, o.nama_organisasi
              ORDER BY p.waktu_pesan DESC
-             LIMIT %s
+             LIMIT %s OFFSET %s
             """,
-            [*params, limit],
+            [*params, limit, (page - 1) * limit],
         ).fetchall()
 
         date_clauses: list[str] = []
@@ -438,7 +466,7 @@ def list_transaksi(
             date_params,
         ).fetchone()
 
-    return {"items": rows, "summary": summary}
+    return {"items": rows, "summary": summary, "page": page, "total": total}
 
 
 def _ensure_pengaturan_table(conn) -> None:

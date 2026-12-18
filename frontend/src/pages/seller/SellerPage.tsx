@@ -129,6 +129,7 @@ export default function SellerPage() {
   const [orders, setOrders] = useState<SellerOrder[]>([]);
   const [ordersPage, setOrdersPage] = useState(1);
   const [ordersTotal, setOrdersTotal] = useState(0);
+  const [orderCounts, setOrderCounts] = useState({ pending: 0, paid: 0, ready: 0 });
   const [orderDateRange, setOrderDateRange] = useState({ dari: "", sampai: "" });
   const [appliedOrderDateRange, setAppliedOrderDateRange] = useState({ dari: "", sampai: "" });
   const [loading, setLoading] = useState(false);
@@ -194,14 +195,15 @@ export default function SellerPage() {
     try {
       const result = await getSellerOrders(token, organisasiId, {
         page: view === "orders" ? ordersPage : 1,
-        limit: 20,
-        status_pesanan: view === "orders" && statusFilter !== "ALL" ? statusFilter : undefined,
+        limit: view === "pickup" ? 50 : 20,
+        status_pesanan: view === "pickup" ? "READY_TO_PICKUP" : view === "orders" && statusFilter !== "ALL" ? statusFilter : undefined,
         dari: view === "orders" || view === "pickup" ? appliedOrderDateRange.dari || undefined : undefined,
         sampai: view === "orders" || view === "pickup" ? appliedOrderDateRange.sampai || undefined : undefined,
       });
 
       setOrders(result.data);
       setOrdersTotal(result.total);
+      if (result.ringkasan) setOrderCounts(result.ringkasan);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Gagal mengambil data pesanan.");
     } finally {
@@ -226,14 +228,15 @@ export default function SellerPage() {
       if (isOrderView) {
         getSellerOrders(token, organisasiId, {
           page: view === "orders" ? ordersPage : 1,
-          limit: 20,
-          status_pesanan: view === "orders" && statusFilter !== "ALL" ? statusFilter : undefined,
+          limit: view === "pickup" ? 50 : 20,
+          status_pesanan: view === "pickup" ? "READY_TO_PICKUP" : view === "orders" && statusFilter !== "ALL" ? statusFilter : undefined,
           dari: view === "orders" || view === "pickup" ? appliedOrderDateRange.dari || undefined : undefined,
           sampai: view === "orders" || view === "pickup" ? appliedOrderDateRange.sampai || undefined : undefined,
         })
           .then((result) => {
             setOrders(result.data);
             setOrdersTotal(result.total);
+            if (result.ringkasan) setOrderCounts(result.ringkasan);
           })
           .catch(() => {
             // Abaikan error polling latar
@@ -444,11 +447,11 @@ export default function SellerPage() {
     });
   }, [orders, query, statusFilter]);
 
-  const pendingCount = orders.filter((order) => order.status_pesanan === "PENDING").length;
+  const pendingCount = orderCounts.pending;
 
-  const paidCount = orders.filter((order) => order.status_pesanan === "PAID").length;
+  const paidCount = orderCounts.paid;
 
-  const readyCount = orders.filter((order) => order.status_pesanan === "READY_TO_PICKUP").length;
+  const readyCount = orderCounts.ready;
 
   const handleOrderAction = async (order: SellerOrder, action: "payment" | "ready" | "complete" | "cancel"): Promise<boolean> => {
     if (!token || !organisasiId) {
@@ -1149,9 +1152,9 @@ export default function SellerPage() {
                   <div className="flex items-center justify-between border-b border-border px-5 py-4">
                     <div>
                       <h2 className="font-[Poppins] text-sm font-semibold">Pesanan siap diambil</h2>
-                      <p className="mt-0.5 text-xs text-text-muted">{readyOrders.length} pesanan berstatus READY_TO_PICKUP</p>
+                      <p className="mt-0.5 text-xs text-text-muted">{ordersTotal} pesanan berstatus READY_TO_PICKUP</p>
                     </div>
-                    <Badge variant={readyOrders.length > 0 ? "success" : "neutral"}>{readyOrders.length}</Badge>
+                    <Badge variant={ordersTotal > 0 ? "success" : "neutral"}>{ordersTotal}</Badge>
                   </div>
 
                   <div className="divide-y divide-border">

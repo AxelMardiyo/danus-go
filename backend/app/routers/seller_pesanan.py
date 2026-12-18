@@ -67,20 +67,35 @@ def antrean_pesanan(
     if dari is not None and sampai is not None and dari > sampai:
         raise validation_error("dari tidak boleh setelah sampai")
 
-    where = "WHERE s.id_organisasi = %s"
-    params: list = [ctx["id_organisasi"]]
+    base_where = "WHERE s.id_organisasi = %s"
+    base_params: list = [ctx["id_organisasi"]]
     if dari is not None:
-        where += " AND p.waktu_pesan >= (%s::date::timestamp AT TIME ZONE 'Asia/Jakarta')"
-        params.append(dari)
+        base_where += " AND p.waktu_pesan >= (%s::date::timestamp AT TIME ZONE 'Asia/Jakarta')"
+        base_params.append(dari)
     if sampai is not None:
-        where += " AND p.waktu_pesan < ((%s::date + 1)::timestamp AT TIME ZONE 'Asia/Jakarta')"
-        params.append(sampai)
+        base_where += " AND p.waktu_pesan < ((%s::date + 1)::timestamp AT TIME ZONE 'Asia/Jakarta')"
+        base_params.append(sampai)
+    if id_sesi is not None:
+        base_where += " AND p.id_sesi = %s"
+        base_params.append(id_sesi)
+
+    where = base_where
+    params: list = [*base_params]
     if status_pesanan:
         where += " AND p.status_pesanan = %s"
         params.append(status_pesanan)
-    if id_sesi is not None:
-        where += " AND p.id_sesi = %s"
-        params.append(id_sesi)
+
+    ringkasan = fetch_one(
+        f"""
+        SELECT COUNT(*) FILTER (WHERE p.status_pesanan = 'PENDING') AS pending,
+               COUNT(*) FILTER (WHERE p.status_pesanan = 'PAID') AS paid,
+               COUNT(*) FILTER (WHERE p.status_pesanan = 'READY_TO_PICKUP') AS ready
+          FROM pesanan_danus p
+          JOIN sesi_jualan s ON s.id_sesi = p.id_sesi
+          {base_where}
+        """,
+        base_params,
+    )
 
     total = fetch_one(
         f"""
@@ -113,7 +128,7 @@ def antrean_pesanan(
         """,
         [*params, limit, (page - 1) * limit],
     )
-    return paginated(rows, page, total)
+    return {**paginated(rows, page, total), "ringkasan": ringkasan}
 
 
 @router.post("/{id_pesanan}/bayar")

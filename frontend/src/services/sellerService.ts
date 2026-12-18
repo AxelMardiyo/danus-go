@@ -27,6 +27,7 @@ export interface PaginatedResponse<T> {
   data: T[];
   page: number;
   total: number;
+  ringkasan?: { pending: number; paid: number; ready: number };
 }
 
 // Filter antrean seller
