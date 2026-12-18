@@ -36,6 +36,8 @@ export interface SellerOrderParams {
   id_sesi?: number;
   dari?: string;
   sampai?: string;
+  q?: string;
+  kode?: string;
   page?: number;
   limit?: number;
 }
@@ -90,6 +92,8 @@ export async function getSellerOrders(accessToken: string, organisasiId: number,
   }
   if (params.dari) query.set("dari", params.dari);
   if (params.sampai) query.set("sampai", params.sampai);
+  if (params.q?.trim()) query.set("q", params.q.trim());
+  if (params.kode?.trim()) query.set("kode", params.kode.trim());
 
   query.set("page", String(params.page ?? 1));
   query.set("limit", String(params.limit ?? 20));

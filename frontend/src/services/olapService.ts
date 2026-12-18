@@ -80,6 +80,10 @@ export async function getHeatmapData(
 }
 
 export interface EtlRunResult {
+  fakta_baris?: number;
+  fakta_omzet?: number;
+  fakta_laba?: number;
+  durasi_total?: number;
   jumlah_baris?: number;
   jumlah_baris_dimuat?: number;
   durasi_ms?: number;

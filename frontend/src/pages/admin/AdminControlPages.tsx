@@ -680,7 +680,6 @@ export function AdminOrganizationsPage() {
   useEffect(() => {
     if (!token) return;
     let active = true;
-    setLoading(true);
     safeFetch(`${API_BASE_URL}/admin/organisasi`, {
       headers: { Authorization: `Bearer ${token}` },
     })
@@ -1201,6 +1200,7 @@ export function AdminSettingsPage() {
   const [jamMulai, setJamMulai] = useState("10:00");
   const [jamSelesai, setJamSelesai] = useState("15:00");
   const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState("");
 
   useEffect(() => {
     if (!token) return;
@@ -1221,6 +1221,7 @@ export function AdminSettingsPage() {
   const handleSave = async () => {
     if (!token) return;
     setSaving(true);
+    setSaveError("");
     try {
       const res = await safeFetch(`${API_BASE_URL}/admin/pengaturan`, {
         method: "PATCH",
@@ -1235,7 +1236,13 @@ export function AdminSettingsPage() {
           jam_selesai_pickup: jamSelesai,
         }),
       });
-      if (res.ok) setModal("saved");
+      if (!res.ok) {
+        setSaveError(await readJsonError(res, "Gagal menyimpan pengaturan"));
+        return;
+      }
+      setModal("saved");
+    } catch (err) {
+      setSaveError(err instanceof Error ? err.message : "Gagal menyimpan pengaturan.");
     } finally {
       setSaving(false);
     }
@@ -1252,6 +1259,11 @@ export function AdminSettingsPage() {
           {saving ? "Menyimpan..." : "Simpan perubahan"}
         </Button>
       </div>
+      {saveError && (
+        <p role="alert" className="mt-4 rounded-xl border border-terracotta/30 bg-terracotta-container px-3 py-2 text-xs font-medium text-terracotta-text sm:text-sm">
+          {saveError}
+        </p>
+      )}
       <div className="mt-6 grid gap-6 xl:grid-cols-2">
         <Card>
           <h2 className="font-[Poppins] text-xl font-semibold">Identitas kampus</h2>

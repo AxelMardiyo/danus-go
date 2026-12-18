@@ -307,7 +307,7 @@ function AdminOlapPage() {
           <Button variant="primary" size="sm" onClick={async () => { if (!token) { setEtlError("Sesi admin tidak tersedia."); return; } setEtlLoading(true); setEtlError(null); setEtlResult(null); try { const result = await runManualEtl(token); setEtlResult(result); await Promise.all([fetchOlap(), fetchHeatmap()]); } catch (err) { setEtlError(err instanceof Error ? err.message : "ETL gagal dijalankan."); } finally { setEtlLoading(false); } }} disabled={etlLoading || authLoading || !token}>{etlLoading ? "Menjalankan ETL…" : "Jalankan ETL"}</Button>
         </div>
         {etlError && <p role="alert" className="mt-3 rounded-xl bg-terracotta-container px-3 py-2 text-xs font-medium text-terracotta-text sm:text-sm">{etlError}</p>}
-        {etlResult && <p role="status" className="mt-3 rounded-xl bg-sage px-3 py-2 text-xs font-medium text-brand sm:text-sm">ETL selesai. Jumlah baris: {etlResult.jumlah_baris_dimuat ?? etlResult.jumlah_baris ?? "—"}; durasi: {etlResult.durasi_ms != null ? `${etlResult.durasi_ms} ms` : etlResult.durasi_detik != null ? `${etlResult.durasi_detik} detik` : "—"}. {etlResult.message ?? "Dashboard dimuat ulang."}</p>}
+        {etlResult && <p role="status" className="mt-3 rounded-xl bg-sage px-3 py-2 text-xs font-medium text-brand sm:text-sm">ETL selesai. Jumlah baris fakta: {etlResult.fakta_baris ?? etlResult.jumlah_baris_dimuat ?? etlResult.jumlah_baris ?? "—"}; durasi: {etlResult.durasi_total != null ? `${etlResult.durasi_total} detik` : etlResult.durasi_ms != null ? `${etlResult.durasi_ms} ms` : etlResult.durasi_detik != null ? `${etlResult.durasi_detik} detik` : "—"}. {etlResult.message ?? "Dashboard dimuat ulang."}</p>}
       </Card>
 
       {/* Filter OLAP */}
@@ -400,7 +400,10 @@ function AdminOlapPage() {
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => setFilters((current) => ({ ...current, dari: undefined, sampai: undefined }))}
+                onClick={() => {
+                  setFilters((current) => ({ ...current, dari: undefined, sampai: undefined }));
+                  setAppliedFilters((current) => ({ ...current, dari: undefined, sampai: undefined }));
+                }}
               >
                 Hapus rentang
               </Button>

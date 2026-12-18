@@ -199,6 +199,7 @@ export default function SellerPage() {
         status_pesanan: view === "pickup" ? "READY_TO_PICKUP" : view === "orders" && statusFilter !== "ALL" ? statusFilter : undefined,
         dari: view === "orders" || view === "pickup" ? appliedOrderDateRange.dari || undefined : undefined,
         sampai: view === "orders" || view === "pickup" ? appliedOrderDateRange.sampai || undefined : undefined,
+        q: view === "orders" ? query : undefined,
       });
 
       setOrders(result.data);
@@ -209,7 +210,7 @@ export default function SellerPage() {
     } finally {
       setLoading(false);
     }
-  }, [token, organisasiId, view, ordersPage, statusFilter, appliedOrderDateRange]);
+  }, [token, organisasiId, view, ordersPage, statusFilter, appliedOrderDateRange, query]);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -232,6 +233,7 @@ export default function SellerPage() {
           status_pesanan: view === "pickup" ? "READY_TO_PICKUP" : view === "orders" && statusFilter !== "ALL" ? statusFilter : undefined,
           dari: view === "orders" || view === "pickup" ? appliedOrderDateRange.dari || undefined : undefined,
           sampai: view === "orders" || view === "pickup" ? appliedOrderDateRange.sampai || undefined : undefined,
+          q: view === "orders" ? query : undefined,
         })
           .then((result) => {
             setOrders(result.data);
@@ -254,7 +256,7 @@ export default function SellerPage() {
     }, intervalMs);
 
     return () => window.clearInterval(interval);
-  }, [token, organisasiId, view, dialog, actionLoading, ordersPage, statusFilter, sessionsPage, appliedOrderDateRange, appliedSessionDateRange]);
+  }, [token, organisasiId, view, dialog, actionLoading, ordersPage, statusFilter, sessionsPage, appliedOrderDateRange, appliedSessionDateRange, query]);
 
   const loadProducts = useCallback(async () => {
     if (!token || !organisasiId) return;
@@ -437,16 +439,6 @@ export default function SellerPage() {
     finally { setSessionLoading(false); }
   }
 
-  const filteredOrders = useMemo(() => {
-    return orders.filter((order) => {
-      const matchesQuery = String(order.id_pesanan).toLowerCase().includes(query.toLowerCase()) || order.nama_buyer.toLowerCase().includes(query.toLowerCase()) || order.nim.toLowerCase().includes(query.toLowerCase());
-
-      const matchesStatus = statusFilter === "ALL" || order.status_pesanan === statusFilter;
-
-      return matchesQuery && matchesStatus;
-    });
-  }, [orders, query, statusFilter]);
-
   const pendingCount = orderCounts.pending;
 
   const paidCount = orderCounts.paid;
@@ -502,7 +494,22 @@ export default function SellerPage() {
       return;
     }
 
-    const order = orders.find((item) => item.kode_pengambilan.toLowerCase() === code.toLowerCase());
+    if (!token || !organisasiId) {
+      setPickupMessage("Sesi login atau organisasi seller tidak ditemukan.");
+      return;
+    }
+
+    let candidates: SellerOrder[];
+    try {
+      const result = await getSellerOrders(token, organisasiId, { kode: code, limit: 10 });
+      candidates = result.data;
+    } catch (err) {
+      setPickupMessage(err instanceof Error ? err.message : "Gagal memeriksa kode pickup.");
+      return;
+    }
+
+    const order =
+      candidates.find((item) => item.status_pesanan === "READY_TO_PICKUP") ?? candidates[0];
 
     if (!order) {
       setPickupMessage("Kode pickup tidak ditemukan.");
@@ -1021,7 +1028,7 @@ export default function SellerPage() {
                     </Button>
                   </div>
 
-                  <OrderTable orders={filteredOrders.slice(0, 5)} loading={loading} onAction={handleOrderAction} onSelect={setSelectedOrder} embedded />
+                  <OrderTable orders={orders.slice(0, 5)} loading={loading} onAction={handleOrderAction} onSelect={setSelectedOrder} embedded />
                 </Card>
               </>
             )}
@@ -1038,7 +1045,10 @@ export default function SellerPage() {
                   <div className="flex flex-wrap items-center gap-2 border-b border-border p-4">
                     <input
                       value={query}
-                      onChange={(e) => setQuery(e.target.value)}
+                      onChange={(e) => {
+                        setQuery(e.target.value);
+                        setOrdersPage(1);
+                      }}
                       placeholder="Cari ID pesanan, nama, atau NIM…"
                       className="h-9 min-w-[200px] flex-1 rounded-[10px] border border-border bg-surface px-3 text-xs outline-none focus:border-brand focus:ring-2 focus:ring-brand-container"
                     />
@@ -1083,21 +1093,21 @@ export default function SellerPage() {
 
                     <ExportButtons
                       size="sm"
-                      disabled={loading || filteredOrders.length === 0}
+                      disabled={loading || orders.length === 0}
                       onExportCsv={() => {
                         const headers = ["ID Pesanan", "Waktu Pesan", "Pembeli", "NIM", "ID Sesi", "Tanggal Jualan", "Jam Mulai", "Jam Selesai", "Metode Bayar", "Jumlah Item", "Total Bayar", "Status", "Kode Pengambilan"];
-                        const rows = filteredOrders.map((o) => [o.id_pesanan, o.waktu_pesan, o.nama_buyer, o.nim, o.id_sesi, o.tanggal_jualan, o.jam_mulai, o.jam_selesai, o.metode_bayar, o.jumlah_item, o.total_bayar, o.status_pesanan, o.kode_pengambilan]);
+                        const rows = orders.map((o) => [o.id_pesanan, o.waktu_pesan, o.nama_buyer, o.nim, o.id_sesi, o.tanggal_jualan, o.jam_mulai, o.jam_selesai, o.metode_bayar, o.jumlah_item, o.total_bayar, o.status_pesanan, o.kode_pengambilan]);
                         exportToCsv(`pesanan-seller-org-${organisasiId}`, headers, rows);
                       }}
                       onExportXlsx={() => {
                         const headers = ["ID Pesanan", "Waktu Pesan", "Pembeli", "NIM", "ID Sesi", "Tanggal Jualan", "Jam Mulai", "Jam Selesai", "Metode Bayar", "Jumlah Item", "Total Bayar", "Status", "Kode Pengambilan"];
-                        const rows = filteredOrders.map((o) => [o.id_pesanan, o.waktu_pesan, o.nama_buyer, o.nim, o.id_sesi, o.tanggal_jualan, o.jam_mulai, o.jam_selesai, o.metode_bayar, o.jumlah_item, o.total_bayar, o.status_pesanan, o.kode_pengambilan]);
+                        const rows = orders.map((o) => [o.id_pesanan, o.waktu_pesan, o.nama_buyer, o.nim, o.id_sesi, o.tanggal_jualan, o.jam_mulai, o.jam_selesai, o.metode_bayar, o.jumlah_item, o.total_bayar, o.status_pesanan, o.kode_pengambilan]);
                         exportToXlsx(`pesanan-seller-org-${organisasiId}`, [{ name: "Pesanan Masuk", headers, rows }]);
                       }}
                     />
                   </div>
 
-                  <OrderTable orders={filteredOrders} loading={loading} onAction={handleOrderAction} onSelect={setSelectedOrder} page={ordersPage} total={ordersTotal} onPageChange={setOrdersPage} embedded />
+                  <OrderTable orders={orders} loading={loading} onAction={handleOrderAction} onSelect={setSelectedOrder} page={ordersPage} total={ordersTotal} onPageChange={setOrdersPage} embedded />
                 </Card>
               </>
             )}
@@ -1152,7 +1162,10 @@ export default function SellerPage() {
                   <div className="flex items-center justify-between border-b border-border px-5 py-4">
                     <div>
                       <h2 className="font-[Poppins] text-sm font-semibold">Pesanan siap diambil</h2>
-                      <p className="mt-0.5 text-xs text-text-muted">{ordersTotal} pesanan berstatus READY_TO_PICKUP</p>
+                      <p className="mt-0.5 text-xs text-text-muted">
+                        {ordersTotal} pesanan berstatus READY_TO_PICKUP
+                        {ordersTotal > readyOrders.length ? ` · menampilkan ${readyOrders.length} terbaru` : ""}
+                      </p>
                     </div>
                     <Badge variant={ordersTotal > 0 ? "success" : "neutral"}>{ordersTotal}</Badge>
                   </div>
@@ -1161,7 +1174,7 @@ export default function SellerPage() {
                     {readyOrders.length === 0 ? (
                       <p className="px-5 py-8 text-center text-sm text-text-muted">Belum ada pesanan siap diambil.</p>
                     ) : (
-                      readyOrders.slice(0, 20).map((order) => (
+                      readyOrders.map((order) => (
                         <div key={order.id_pesanan} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3">
                           <div>
                             <p className="text-sm font-semibold">Pesanan #{order.id_pesanan} · {order.nama_buyer}</p>

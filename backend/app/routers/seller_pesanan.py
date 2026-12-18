@@ -57,6 +57,8 @@ def antrean_pesanan(
     id_sesi: int | None = Query(default=None),
     dari: date | None = Query(default=None),
     sampai: date | None = Query(default=None),
+    q: str = "",
+    kode: str | None = Query(default=None),
     page: int = Query(default=1),
     limit: int = Query(default=20),
     ctx: dict = Depends(seller_context),
@@ -84,6 +86,13 @@ def antrean_pesanan(
     if status_pesanan:
         where += " AND p.status_pesanan = %s"
         params.append(status_pesanan)
+    if q.strip():
+        like = f"%{q.strip()}%"
+        where += " AND (CAST(p.id_pesanan AS TEXT) ILIKE %s OR u.nama ILIKE %s OR u.nim ILIKE %s)"
+        params.extend([like, like, like])
+    if kode and kode.strip():
+        where += " AND UPPER(p.kode_pengambilan) = UPPER(%s)"
+        params.append(kode.strip())
 
     ringkasan = fetch_one(
         f"""
@@ -102,6 +111,7 @@ def antrean_pesanan(
         SELECT COUNT(*) AS n
           FROM pesanan_danus p
           JOIN sesi_jualan s ON s.id_sesi = p.id_sesi
+          JOIN pengguna u ON u.id_mahasiswa = p.id_mahasiswa
           {where}
         """,
         params,
