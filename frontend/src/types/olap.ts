@@ -15,6 +15,8 @@ export interface OlapFilter {
   jam_dari: number | null;
   jam_sampai: number | null;
   id_fakultas: number | null;
+  dari: string | null;
+  sampai: string | null;
 }
 
 export interface OlapDataRow {

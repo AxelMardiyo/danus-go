@@ -1,4 +1,5 @@
 import Select from "../../components/ui/Select";
+import Input from "../../components/ui/Input";
 import Checkbox from "../../components/ui/Checkbox";
 import Button from "../../components/ui/Button";
 import Card from "../../components/ui/Card";
@@ -389,12 +390,62 @@ function AdminOlapPage() {
             </div>
           </div>
         </div>
+        <div className="mt-5 rounded-xl border border-border bg-surface-low/40 p-4">
+          <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
+            <div>
+              <p className="text-sm font-semibold text-text-primary">Rentang Waktu</p>
+              <p className="text-xs text-text-muted">Filter tanggal transaksi. Kosongkan untuk menampilkan semua tanggal.</p>
+            </div>
+            {(filters.dari || filters.sampai) && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setFilters((current) => ({ ...current, dari: undefined, sampai: undefined }))}
+              >
+                Hapus rentang
+              </Button>
+            )}
+          </div>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <Input
+              id="filter_dari"
+              type="date"
+              label="Dari tanggal"
+              value={filters.dari ?? ""}
+              max={filters.sampai}
+              onChange={(event) => setFilters((current) => ({ ...current, dari: event.target.value || undefined }))}
+            />
+            <Input
+              id="filter_sampai"
+              type="date"
+              label="Sampai tanggal"
+              value={filters.sampai ?? ""}
+              min={filters.dari}
+              onChange={(event) => setFilters((current) => ({ ...current, sampai: event.target.value || undefined }))}
+            />
+          </div>
+        </div>
+
         <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-3">
-          <label className="text-sm font-medium text-text-secondary">Tanggal dari<input type="date" value={filters.dari ?? ""} onChange={(e) => setFilters((current) => ({ ...current, dari: e.target.value || undefined }))} className="mt-1 min-h-10 w-full rounded-lg border border-border bg-surface px-3 text-sm"/></label>
-          <label className="text-sm font-medium text-text-secondary">Tanggal sampai<input type="date" value={filters.sampai ?? ""} onChange={(e) => setFilters((current) => ({ ...current, sampai: e.target.value || undefined }))} className="mt-1 min-h-10 w-full rounded-lg border border-border bg-surface px-3 text-sm"/></label>
           <div><Select id="filter_kategori" label="Slice kategori" value={filters.kategori ?? ""} onChange={(event) => setFilters((current) => ({ ...current, kategori: event.target.value || undefined }))}><option value="">Semua kategori</option><option value="MAKANAN_BERAT">Makanan berat</option><option value="SNACK">Snack</option><option value="MINUMAN">Minuman</option><option value="MERCHANDISE">Merchandise</option></Select></div>
-          <label className="text-sm font-medium text-text-secondary">Jam dari (0–23)<input type="number" min="0" max="23" value={filters.jam_dari ?? ""} onChange={(e) => setFilters((current) => ({ ...current, jam_dari: e.target.value === "" ? undefined : Number(e.target.value) }))} className="mt-1 min-h-10 w-full rounded-lg border border-border bg-surface px-3 text-sm"/></label>
-          <label className="text-sm font-medium text-text-secondary">Jam sampai (0–23)<input type="number" min="0" max="23" value={filters.jam_sampai ?? ""} onChange={(e) => setFilters((current) => ({ ...current, jam_sampai: e.target.value === "" ? undefined : Number(e.target.value) }))} className="mt-1 min-h-10 w-full rounded-lg border border-border bg-surface px-3 text-sm"/></label>
+          <Input
+            id="filter_jam_dari"
+            type="number"
+            min={0}
+            max={23}
+            label="Jam dari (0–23)"
+            value={filters.jam_dari ?? ""}
+            onChange={(event) => setFilters((current) => ({ ...current, jam_dari: event.target.value === "" ? undefined : Number(event.target.value) }))}
+          />
+          <Input
+            id="filter_jam_sampai"
+            type="number"
+            min={0}
+            max={23}
+            label="Jam sampai (0–23)"
+            value={filters.jam_sampai ?? ""}
+            onChange={(event) => setFilters((current) => ({ ...current, jam_sampai: event.target.value === "" ? undefined : Number(event.target.value) }))}
+          />
         </div>
 
         <div className="mt-5 flex flex-wrap items-center gap-2">
