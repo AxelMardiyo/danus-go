@@ -327,7 +327,8 @@ Error umum: `404 TIDAK_DITEMUKAN` bila produk bukan milik organisasi.
 
 ### GET `/seller/sesi`
 
-Query: `status_sesi`, `page`, `limit`. Respons paginasi dengan
+Query: `status_sesi`, `dari`, `sampai`, `page`, `limit`. `dari` dan `sampai`
+memfilter `tanggal_jualan` secara inklusif. Respons paginasi dengan
 `total_kuota_sisa` dan `jumlah_produk` per sesi.
 
 ### POST `/seller/sesi`
@@ -388,8 +389,10 @@ Hanya `UPCOMING` dan belum punya pesanan. Selain itu `409 STATUS_TIDAK_VALID`.
 
 ### GET `/seller/pesanan`
 
-Query: `status_pesanan`, `id_sesi`, `page`, `limit`. Hanya pesanan pada organisasi header.
-Kolom tambahan: `nama_buyer`, `nim`, `total_bayar`, `jumlah_item`.
+Query: `status_pesanan`, `id_sesi`, `dari`, `sampai`, `page`, `limit`. Rentang
+tanggal memfilter `waktu_pesan` dalam WIB dan mencakup tanggal awal serta akhir.
+Hanya pesanan pada organisasi header. Kolom tambahan: `nama_buyer`, `nim`,
+`total_bayar`, `jumlah_item`.
 
 ### POST `/seller/pesanan/{id}/bayar`
 
@@ -470,7 +473,8 @@ Hanya saran; tidak mengubah kuota (BR-18).
 
 ### GET `/admin/pengajuan-seller`
 
-Query: `status` (default `PENDING`), `page`, `limit`.
+Query: `status` (default `PENDING`), `q`, `dari`, `sampai`, `page`, `limit`.
+Rentang tanggal memfilter waktu pengajuan (`diajukan_pada`) secara inklusif.
 Menyertakan NIM, prodi, fakultas, organisasi, alasan, bukti.
 
 ### POST `/admin/pengajuan-seller/{id}/setujui`
@@ -485,6 +489,18 @@ role pengguna menjadi `SELLER` bila masih `BUYER`.
 ```
 
 `catatan_admin` wajib; kosong → `400 VALIDASI_GAGAL`.
+
+### GET `/admin/stand`
+
+Query opsional: `q`, `status`, `dari`, `sampai`, `limit`. Rentang tanggal
+memfilter tanggal sesi jualan secara inklusif; ringkasan status mengikuti
+rentang tersebut.
+
+### GET `/admin/transaksi`
+
+Query opsional: `q`, `status`, `dari`, `sampai`, `limit`. Rentang tanggal
+memfilter waktu pesanan dalam WIB secara inklusif. Respons menyertakan daftar
+transaksi dan ringkasan yang dibatasi ke rentang tanggal.
 
 ---
 
@@ -544,6 +560,7 @@ Query:
 | `kategori` | filter kategori |
 | `jam_dari`, `jam_sampai` | filter jam (0–23) |
 | `id_fakultas` | filter wilayah fakultas |
+| `dari`, `sampai` | tanggal transaksi inklusif (format `YYYY-MM-DD`) |
 
 Contoh ROLLUP: `/admin/olap?group_by=fakultas,organisasi,kategori&rollup=true`
 
@@ -554,7 +571,7 @@ Contoh CUBE (wajib Bab 13): `/admin/olap?group_by=fakultas,kuartal,kategori&cube
   "group_by": ["fakultas", "organisasi", "kategori"],
   "rollup": true,
   "cube": false,
-  "filter": { "kategori": null, "jam_dari": null, "jam_sampai": null, "id_fakultas": null },
+  "filter": { "kategori": null, "jam_dari": null, "jam_sampai": null, "id_fakultas": null, "dari": null, "sampai": null },
   "ringkasan": {
     "kuantitas": 120, "total_omzet": 1800000.0, "total_modal": 1100000.0,
     "laba": 700000.0, "jumlah_transaksi": 95,
@@ -577,7 +594,8 @@ kewajiban Bab 13: `GROUP BY CUBE (wilayah_fakultas, kuartal, kategori)`.
 
 ### GET `/admin/olap/heatmap`
 
-Query sama (tanpa `group_by`). Mengembalikan peta panas `jam × fakultas`.
+Query filter sama (tanpa `group_by`). Mengembalikan peta panas `jam × fakultas`
+dengan batas tanggal yang sama.
 
 ```json
 { "data": [ { "jam": 11, "fakultas": "Teknik", "kuantitas": 30, "omzet": 450000.0 } ] }

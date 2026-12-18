@@ -22,11 +22,21 @@ const statusLabel: Record<SellerApplication["status"], string> = {
   REJECTED: "Ditolak",
 };
 
+function formatSubmittedAt(value?: string | null) {
+  if (!value) return "—";
+  const date = new Date(value);
+  return Number.isNaN(date.getTime())
+    ? value
+    : new Intl.DateTimeFormat("id-ID", { dateStyle: "medium" }).format(date);
+}
+
 export default function AdminApplicationsPage() {
   const { token } = useAuth();
   const { showToast } = useToast();
   const [status, setStatus] = useState<SellerApplication["status"]>("PENDING");
   const [searchQuery, setSearchQuery] = useState("");
+  const [dateRange, setDateRange] = useState({ dari: "", sampai: "" });
+  const [appliedDateRange, setAppliedDateRange] = useState({ dari: "", sampai: "" });
   const [rows, setRows] = useState<SellerApplication[]>([]);
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
@@ -47,7 +57,7 @@ export default function AdminApplicationsPage() {
     setLoading(true);
     setError("");
     try {
-      const result = await getSellerApplications(token, status, page, 20);
+      const result = await getSellerApplications(token, status, page, 20, searchQuery, appliedDateRange);
       setRows(result.data);
       setTotal(result.total);
     } catch (e) {
@@ -55,12 +65,12 @@ export default function AdminApplicationsPage() {
     } finally {
       setLoading(false);
     }
-  }, [token, status, page]);
+  }, [token, status, page, searchQuery, appliedDateRange]);
 
   useEffect(() => {
     if (!token) return;
     let active = true;
-    getSellerApplications(token, status, page, 20)
+    getSellerApplications(token, status, page, 20, searchQuery, appliedDateRange)
       .then((result) => {
         if (!active) return;
         setRows(result.data);
@@ -75,7 +85,7 @@ export default function AdminApplicationsPage() {
       });
     const interval = window.setInterval(() => {
       if (document.hidden || pausePollingRef.current) return;
-      getSellerApplications(token, status, page, 20)
+      getSellerApplications(token, status, page, 20, searchQuery, appliedDateRange)
         .then((result) => {
           if (!active) return;
           setRows(result.data);
@@ -90,7 +100,7 @@ export default function AdminApplicationsPage() {
       active = false;
       window.clearInterval(interval);
     };
-  }, [token, status, page]);
+  }, [token, status, page, searchQuery, appliedDateRange]);
 
   useEffect(() => {
     if (!selected) return;
@@ -162,15 +172,15 @@ export default function AdminApplicationsPage() {
             onExportCsv={() => {
               const q = searchQuery.trim().toLowerCase();
               const filtered = rows.filter((r) => !q || r.nama.toLowerCase().includes(q) || r.nim.toLowerCase().includes(q) || r.nama_organisasi.toLowerCase().includes(q) || r.nama_prodi.toLowerCase().includes(q));
-              const headers = ["ID Pengajuan", "Nama Mahasiswa", "NIM", "Program Studi", "Organisasi", "Alasan", "Bukti URL", "Status", "Catatan Admin"];
-              const exportRows = filtered.map((r) => [r.id_pengajuan, r.nama, r.nim, r.nama_prodi, r.nama_organisasi, r.alasan, r.bukti_url ?? "", r.status, r.catatan_admin ?? ""]);
+              const headers = ["ID Pengajuan", "Nama Mahasiswa", "NIM", "Program Studi", "Organisasi", "Diajukan pada", "Alasan", "Bukti URL", "Status", "Catatan Admin"];
+              const exportRows = filtered.map((r) => [r.id_pengajuan, r.nama, r.nim, r.nama_prodi, r.nama_organisasi, r.diajukan_pada ?? "", r.alasan, r.bukti_url ?? "", r.status, r.catatan_admin ?? ""]);
               exportToCsv(`pengajuan-seller-${status.toLowerCase()}`, headers, exportRows);
             }}
             onExportXlsx={() => {
               const q = searchQuery.trim().toLowerCase();
               const filtered = rows.filter((r) => !q || r.nama.toLowerCase().includes(q) || r.nim.toLowerCase().includes(q) || r.nama_organisasi.toLowerCase().includes(q) || r.nama_prodi.toLowerCase().includes(q));
-              const headers = ["ID Pengajuan", "Nama Mahasiswa", "NIM", "Program Studi", "Organisasi", "Alasan", "Bukti URL", "Status", "Catatan Admin"];
-              const exportRows = filtered.map((r) => [r.id_pengajuan, r.nama, r.nim, r.nama_prodi, r.nama_organisasi, r.alasan, r.bukti_url ?? "", r.status, r.catatan_admin ?? ""]);
+              const headers = ["ID Pengajuan", "Nama Mahasiswa", "NIM", "Program Studi", "Organisasi", "Diajukan pada", "Alasan", "Bukti URL", "Status", "Catatan Admin"];
+              const exportRows = filtered.map((r) => [r.id_pengajuan, r.nama, r.nim, r.nama_prodi, r.nama_organisasi, r.diajukan_pada ?? "", r.alasan, r.bukti_url ?? "", r.status, r.catatan_admin ?? ""]);
               exportToXlsx(`pengajuan-seller-${status.toLowerCase()}`, [{ name: `Pengajuan ${status}`, headers, rows: exportRows }]);
             }}
           />
@@ -195,6 +205,8 @@ export default function AdminApplicationsPage() {
               type="button"
               key={value}
               onClick={() => {
+                if (value === status) return;
+                setLoading(true);
                 setStatus(value);
                 setPage(1);
               }}
@@ -210,10 +222,44 @@ export default function AdminApplicationsPage() {
         </div>
         <input
           value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
+          onChange={(e) => {
+            setLoading(true);
+            setSearchQuery(e.target.value);
+            setPage(1);
+          }}
           placeholder="Cari nama, NIM, prodi, atau organisasi…"
           className="h-9 min-w-[220px] flex-1 sm:max-w-xs rounded-[10px] border border-border bg-surface px-3 text-xs outline-none focus:border-brand focus:ring-2 focus:ring-brand-container"
         />
+      </div>
+      <div className="flex flex-wrap items-end gap-2">
+        <label className="text-xs font-semibold text-text-secondary">
+          Diajukan dari
+          <input type="date" value={dateRange.dari} onChange={(e) => setDateRange((range) => ({ ...range, dari: e.target.value }))} className="mt-1 h-9 rounded-[10px] border border-border bg-surface px-2 text-xs font-normal" />
+        </label>
+        <label className="text-xs font-semibold text-text-secondary">
+          Sampai
+          <input type="date" value={dateRange.sampai} onChange={(e) => setDateRange((range) => ({ ...range, sampai: e.target.value }))} className="mt-1 h-9 rounded-[10px] border border-border bg-surface px-2 text-xs font-normal" />
+        </label>
+        <Button size="sm" onClick={() => {
+          if (dateRange.dari && dateRange.sampai && dateRange.dari > dateRange.sampai) {
+            setError("Tanggal dari tidak boleh melewati tanggal sampai.");
+            return;
+          }
+          setError("");
+          setLoading(true);
+          setPage(1);
+          setAppliedDateRange({ ...dateRange });
+        }}>
+          Terapkan tanggal
+        </Button>
+        <Button size="sm" variant="outline" disabled={!dateRange.dari && !dateRange.sampai} onClick={() => {
+          setLoading(true);
+          setDateRange({ dari: "", sampai: "" });
+          setAppliedDateRange({ dari: "", sampai: "" });
+          setPage(1);
+        }}>
+          Reset
+        </Button>
       </div>
 
       {error ? (
@@ -233,7 +279,7 @@ export default function AdminApplicationsPage() {
           <table className="w-full min-w-[900px] text-left text-sm">
             <thead className="sticky top-0 z-10 bg-surface-low text-xs text-text-muted">
               <tr>
-                {["Mahasiswa", "Program studi", "Organisasi", "Alasan", "Bukti", "Status", "Aksi"].map(
+                {["Mahasiswa", "Program studi", "Organisasi", "Diajukan", "Alasan", "Bukti", "Status", "Aksi"].map(
                   (h) => (
                     <th key={h} className="px-4 py-3">
                       {h}
@@ -243,13 +289,13 @@ export default function AdminApplicationsPage() {
               </tr>
             </thead>
             <tbody>
-              {loading && <SkeletonTableRows cols={7} rows={5} />}
+              {loading && <SkeletonTableRows cols={8} rows={5} />}
               {!loading && rows.filter((r) => {
                 const q = searchQuery.trim().toLowerCase();
                 return !q || r.nama.toLowerCase().includes(q) || r.nim.toLowerCase().includes(q) || r.nama_organisasi.toLowerCase().includes(q) || r.nama_prodi.toLowerCase().includes(q);
               }).length === 0 && (
                 <tr>
-                  <td colSpan={7} className="px-4 py-10 text-center text-text-muted">
+                  <td colSpan={8} className="px-4 py-10 text-center text-text-muted">
                     {rows.length > 0 ? "Tidak ada pengajuan yang cocok dengan pencarian." : `Tidak ada pengajuan berstatus ${statusLabel[status].toLowerCase()}.`}
                   </td>
                 </tr>
@@ -266,6 +312,7 @@ export default function AdminApplicationsPage() {
                     </td>
                     <td className="px-4 py-3">{row.nama_prodi}</td>
                     <td className="px-4 py-3">{row.nama_organisasi}</td>
+                    <td className="whitespace-nowrap px-4 py-3 text-xs">{formatSubmittedAt(row.diajukan_pada)}</td>
                     <td className="max-w-[240px] px-4 py-3">{row.alasan}</td>
                     <td className="px-4 py-3">
                       {row.bukti_url ? (
@@ -318,7 +365,7 @@ export default function AdminApplicationsPage() {
             </tbody>
           </table>
         </div>
-        <PaginationBar page={page} total={total} pageSize={20} onPageChange={setPage} disabled={loading} />
+        <PaginationBar page={page} total={total} pageSize={20} onPageChange={(nextPage) => { setLoading(true); setPage(nextPage); }} disabled={loading} />
       </Card>
 
       {selected ? (

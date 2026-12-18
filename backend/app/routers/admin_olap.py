@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datetime import date
+
 from fastapi import APIRouter, Depends, Query
 
 from ..db import fetch_all, fetch_one
@@ -41,9 +43,15 @@ METRIK = """
 """
 
 
-def _filter_sql(kategori, jam_dari, jam_sampai, nama_fakultas) -> tuple[str, list]:
+def _filter_sql(kategori, jam_dari, jam_sampai, nama_fakultas, dari, sampai) -> tuple[str, list]:
     sql = ""
     params: list = []
+    if dari is not None:
+        sql += " AND dw.tanggal >= %s"
+        params.append(dari)
+    if sampai is not None:
+        sql += " AND dw.tanggal <= %s"
+        params.append(sampai)
     if kategori:
         sql += " AND dp.kategori = %s"
         params.append(kategori)
@@ -79,10 +87,14 @@ def olap(
     jam_dari: int | None = Query(default=None, ge=0, le=23),
     jam_sampai: int | None = Query(default=None, ge=0, le=23),
     id_fakultas: int | None = Query(default=None),
+    dari: date | None = Query(default=None),
+    sampai: date | None = Query(default=None),
     _admin: dict = Depends(require_admin),
 ):
     if rollup and cube:
         raise validation_error("rollup dan cube tidak bisa dipakai bersamaan")
+    if dari is not None and sampai is not None and dari > sampai:
+        raise validation_error("dari tidak boleh setelah sampai")
 
     dimensi = [d.strip() for d in group_by.split(",") if d.strip()]
     if not dimensi:
@@ -105,7 +117,7 @@ def olap(
                 select_cols.append(col)
 
     filter_sql, params = _filter_sql(
-        kategori, jam_dari, jam_sampai, _nama_fakultas(id_fakultas)
+        kategori, jam_dari, jam_sampai, _nama_fakultas(id_fakultas), dari, sampai
     )
 
     if cube:
@@ -160,6 +172,8 @@ def olap(
             "jam_dari": jam_dari,
             "jam_sampai": jam_sampai,
             "id_fakultas": id_fakultas,
+            "dari": dari,
+            "sampai": sampai,
         },
         "ringkasan": ringkasan,
         "data": rows,
@@ -172,10 +186,14 @@ def heatmap(
     jam_dari: int | None = Query(default=None, ge=0, le=23),
     jam_sampai: int | None = Query(default=None, ge=0, le=23),
     id_fakultas: int | None = Query(default=None),
+    dari: date | None = Query(default=None),
+    sampai: date | None = Query(default=None),
     _admin: dict = Depends(require_admin),
 ):
+    if dari is not None and sampai is not None and dari > sampai:
+        raise validation_error("dari tidak boleh setelah sampai")
     filter_sql, params = _filter_sql(
-        kategori, jam_dari, jam_sampai, _nama_fakultas(id_fakultas)
+        kategori, jam_dari, jam_sampai, _nama_fakultas(id_fakultas), dari, sampai
     )
     rows = fetch_all(
         f"""

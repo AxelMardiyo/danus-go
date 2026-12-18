@@ -45,6 +45,8 @@ interface OlapParams {
   kategori?: string;
   jam_dari?: number;
   jam_sampai?: number;
+  dari?: string;
+  sampai?: string;
 }
 
 function getDimensionValue(row: OlapDataRow, dimension: DimensionKey): string {
@@ -91,6 +93,7 @@ function AdminOlapPage() {
     rollup: false,
     cube: false,
     id_fakultas: undefined, kategori: undefined, jam_dari: undefined, jam_sampai: undefined,
+    dari: undefined, sampai: undefined,
   });
 
   const [appliedFilters, setAppliedFilters] = useState<OlapParams>({
@@ -98,6 +101,7 @@ function AdminOlapPage() {
     rollup: false,
     cube: false,
     id_fakultas: undefined, kategori: undefined, jam_dari: undefined, jam_sampai: undefined,
+    dari: undefined, sampai: undefined,
   });
 
   // Mengambil data OLAP setelah autentikasi selesai.
@@ -145,6 +149,7 @@ function AdminOlapPage() {
 
       const result = await getHeatmapData(token, {
         id_fakultas: appliedFilters.id_fakultas, kategori: appliedFilters.kategori, jam_dari: appliedFilters.jam_dari, jam_sampai: appliedFilters.jam_sampai,
+        dari: appliedFilters.dari, sampai: appliedFilters.sampai,
       });
 
       setHeatmapData(result.data);
@@ -153,7 +158,7 @@ function AdminOlapPage() {
     } finally {
       setHeatmapLoading(false);
     }
-  }, [token, appliedFilters.id_fakultas, appliedFilters.kategori, appliedFilters.jam_dari, appliedFilters.jam_sampai, authLoading]);
+  }, [token, appliedFilters.id_fakultas, appliedFilters.kategori, appliedFilters.jam_dari, appliedFilters.jam_sampai, appliedFilters.dari, appliedFilters.sampai, authLoading]);
 
   // Mengambil daftar Fakultas setelah autentikasi selesai.
   const fetchFakultas = useCallback(async () => {
@@ -308,7 +313,7 @@ function AdminOlapPage() {
       <Card padding="md">
         <div className="mb-5">
           <h2 className="font-semibold text-text-primary">Filter Analisis OLAP</h2>
-          <p className="mt-1 text-sm text-text-muted">Atur dimensi dan metode agregasi data.</p>
+          <p className="mt-1 text-sm text-text-muted">Atur dimensi, periode, dan metode agregasi data.</p>
         </div>
 
         <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
@@ -385,13 +390,15 @@ function AdminOlapPage() {
           </div>
         </div>
         <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-3">
+          <label className="text-sm font-medium text-text-secondary">Tanggal dari<input type="date" value={filters.dari ?? ""} onChange={(e) => setFilters((current) => ({ ...current, dari: e.target.value || undefined }))} className="mt-1 min-h-10 w-full rounded-lg border border-border bg-surface px-3 text-sm"/></label>
+          <label className="text-sm font-medium text-text-secondary">Tanggal sampai<input type="date" value={filters.sampai ?? ""} onChange={(e) => setFilters((current) => ({ ...current, sampai: e.target.value || undefined }))} className="mt-1 min-h-10 w-full rounded-lg border border-border bg-surface px-3 text-sm"/></label>
           <div><Select id="filter_kategori" label="Slice kategori" value={filters.kategori ?? ""} onChange={(event) => setFilters((current) => ({ ...current, kategori: event.target.value || undefined }))}><option value="">Semua kategori</option><option value="MAKANAN_BERAT">Makanan berat</option><option value="SNACK">Snack</option><option value="MINUMAN">Minuman</option><option value="MERCHANDISE">Merchandise</option></Select></div>
           <label className="text-sm font-medium text-text-secondary">Jam dari (0–23)<input type="number" min="0" max="23" value={filters.jam_dari ?? ""} onChange={(e) => setFilters((current) => ({ ...current, jam_dari: e.target.value === "" ? undefined : Number(e.target.value) }))} className="mt-1 min-h-10 w-full rounded-lg border border-border bg-surface px-3 text-sm"/></label>
           <label className="text-sm font-medium text-text-secondary">Jam sampai (0–23)<input type="number" min="0" max="23" value={filters.jam_sampai ?? ""} onChange={(e) => setFilters((current) => ({ ...current, jam_sampai: e.target.value === "" ? undefined : Number(e.target.value) }))} className="mt-1 min-h-10 w-full rounded-lg border border-border bg-surface px-3 text-sm"/></label>
         </div>
 
         <div className="mt-5 flex flex-wrap items-center gap-2">
-          <Button variant="primary" size="sm" onClick={() => { if ((filters.jam_dari != null && (filters.jam_dari < 0 || filters.jam_dari > 23)) || (filters.jam_sampai != null && (filters.jam_sampai < 0 || filters.jam_sampai > 23)) || (filters.jam_dari != null && filters.jam_sampai != null && filters.jam_dari > filters.jam_sampai)) { setError("Rentang jam harus valid pada 0–23 dan jam dari tidak boleh melewati jam sampai."); return; } setAppliedFilters({ ...filters }); }} disabled={loading || authLoading}>
+          <Button variant="primary" size="sm" onClick={() => { if (filters.dari && filters.sampai && filters.dari > filters.sampai) { setError("Tanggal dari tidak boleh melewati tanggal sampai."); return; } if ((filters.jam_dari != null && (filters.jam_dari < 0 || filters.jam_dari > 23)) || (filters.jam_sampai != null && (filters.jam_sampai < 0 || filters.jam_sampai > 23)) || (filters.jam_dari != null && filters.jam_sampai != null && filters.jam_dari > filters.jam_sampai)) { setError("Rentang jam harus valid pada 0–23 dan jam dari tidak boleh melewati jam sampai."); return; } setError(null); setAppliedFilters({ ...filters }); }} disabled={loading || authLoading}>
             Terapkan Filter
           </Button>
 
@@ -404,6 +411,7 @@ function AdminOlapPage() {
                 rollup: false,
                 cube: false,
                 id_fakultas: undefined, kategori: undefined, jam_dari: undefined, jam_sampai: undefined,
+                dari: undefined, sampai: undefined,
               };
 
               setFilters(defaults);

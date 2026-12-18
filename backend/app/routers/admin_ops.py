@@ -5,7 +5,7 @@ from __future__ import annotations
 import time
 from datetime import date
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 
 from ..db import transaction
 from ..deps import require_admin
@@ -13,6 +13,35 @@ from ..errors import validation_error
 from ..schemas import BenchmarkRequest
 
 router = APIRouter(prefix="/admin", tags=["Admin - Operasional"])
+
+
+def _append_date_range(
+    clauses: list[str],
+    params: list,
+    column: str,
+    dari: date | None,
+    sampai: date | None,
+    *,
+    timestamp: bool = False,
+) -> None:
+    if dari is not None and sampai is not None and dari > sampai:
+        raise validation_error("dari tidak boleh setelah sampai")
+
+    if timestamp:
+        if dari is not None:
+            clauses.append(f"{column} >= (%s::date::timestamp AT TIME ZONE 'Asia/Jakarta')")
+            params.append(dari)
+        if sampai is not None:
+            clauses.append(f"{column} < ((%s::date + 1)::timestamp AT TIME ZONE 'Asia/Jakarta')")
+            params.append(sampai)
+        return
+
+    if dari is not None:
+        clauses.append(f"{column} >= %s")
+        params.append(dari)
+    if sampai is not None:
+        clauses.append(f"{column} <= %s")
+        params.append(sampai)
 
 
 @router.post("/etl/run")
@@ -244,3 +273,229 @@ def benchmark(body: BenchmarkRequest, _admin: dict = Depends(require_admin)):
         "plan": [row["QUERY PLAN"] for row in rows],
         "catatan": "Jalankan dua kali; run pertama terpengaruh cache (PRD Bagian 11).",
     }
+
+
+@router.get("/stand")
+def list_stand(
+    q: str = "",
+    status: str = "ALL",
+    limit: int = 100,
+    dari: date | None = Query(default=None),
+    sampai: date | None = Query(default=None),
+    _admin: dict = Depends(require_admin),
+):
+    """Daftar sesi jualan (stand) beserta ringkasan status."""
+    with transaction() as conn:
+        clauses = ["1=1"]
+        params: list = []
+        date_clauses: list[str] = []
+        date_params: list = []
+        _append_date_range(date_clauses, date_params, "sj.tanggal_jualan", dari, sampai)
+        clauses.extend(date_clauses)
+        params.extend(date_params)
+        if q.strip():
+            like = f"%{q.strip()}%"
+            clauses.append(
+                "(o.nama_organisasi ILIKE %s OR o.nama_proker ILIKE %s OR sp.nama_spot ILIKE %s)"
+            )
+            params.extend([like, like, like])
+        if status != "ALL":
+            clauses.append("sj.status_sesi = %s")
+            params.append(status)
+
+        where_sql = " AND ".join(clauses)
+        rows = conn.execute(
+            f"""
+            SELECT sj.id_sesi, sj.id_organisasi, o.nama_organisasi, o.nama_proker,
+                   sj.id_spot, sp.nama_spot, sj.tanggal_jualan,
+                   to_char(sj.jam_mulai, 'HH24:MI') AS jam_mulai,
+                   to_char(sj.jam_selesai, 'HH24:MI') AS jam_selesai,
+                   sj.status_sesi,
+                   COALESCE(COUNT(p.id_pesanan), 0) AS total_pesanan
+              FROM sesi_jualan sj
+              JOIN organisasi_danus o ON o.id_organisasi = sj.id_organisasi
+              JOIN spot_lokasi sp ON sp.id_spot = sj.id_spot
+              LEFT JOIN pesanan_danus p ON p.id_sesi = sj.id_sesi
+             WHERE {where_sql}
+             GROUP BY sj.id_sesi, o.nama_organisasi, o.nama_proker, sp.nama_spot
+             ORDER BY sj.tanggal_jualan DESC, sj.jam_mulai DESC
+             LIMIT %s
+            """,
+            [*params, limit],
+        ).fetchall()
+
+        date_where = " AND ".join(date_clauses) if date_clauses else "1=1"
+        summary = conn.execute(
+            f"""
+            SELECT
+              COUNT(*) FILTER (WHERE status_sesi = 'OPEN') AS open_count,
+              COUNT(*) FILTER (WHERE status_sesi = 'UPCOMING') AS upcoming_count,
+              COUNT(*) FILTER (WHERE status_sesi = 'CLOSED') AS closed_count
+            FROM sesi_jualan sj
+            WHERE {date_where}
+            """,
+            date_params,
+        ).fetchone()
+
+    return {"items": rows, "summary": summary}
+
+
+@router.patch("/stand/{id_sesi}")
+def update_stand_status(
+    id_sesi: int,
+    body: dict,
+    _admin: dict = Depends(require_admin),
+):
+    """Ubah status_sesi (UPCOMING, OPEN, CLOSED) untuk moderasi stand."""
+    new_status = str(body.get("status_sesi", "")).upper()
+    if new_status not in ("UPCOMING", "OPEN", "CLOSED"):
+        raise validation_error("status_sesi harus UPCOMING, OPEN, atau CLOSED")
+
+    with transaction() as conn:
+        row = conn.execute(
+            """
+            UPDATE sesi_jualan
+               SET status_sesi = %s
+             WHERE id_sesi = %s
+            RETURNING id_sesi, status_sesi
+            """,
+            [new_status, id_sesi],
+        ).fetchone()
+    if row is None:
+        raise validation_error("Sesi tidak ditemukan")
+    return row
+
+
+@router.get("/transaksi")
+def list_transaksi(
+    q: str = "",
+    status: str = "ALL",
+    limit: int = 100,
+    dari: date | None = Query(default=None),
+    sampai: date | None = Query(default=None),
+    _admin: dict = Depends(require_admin),
+):
+    """Daftar transaksi pesanan platform beserta ringkasan GMV."""
+    with transaction() as conn:
+        clauses = ["1=1"]
+        params: list = []
+        _append_date_range(clauses, params, "p.waktu_pesan", dari, sampai, timestamp=True)
+        if q.strip():
+            like = f"%{q.strip()}%"
+            clauses.append(
+                "(CAST(p.id_pesanan AS TEXT) ILIKE %s OR u.nama ILIKE %s OR o.nama_organisasi ILIKE %s OR p.kode_pengambilan ILIKE %s)"
+            )
+            params.extend([like, like, like, like])
+        if status != "ALL":
+            clauses.append("p.status_pesanan = %s")
+            params.append(status)
+
+        where_sql = " AND ".join(clauses)
+        rows = conn.execute(
+            f"""
+            SELECT p.id_pesanan, p.kode_pengambilan, p.waktu_pesan,
+                   p.metode_bayar, p.status_pesanan,
+                   u.nama_lengkap AS nama_pembeli,
+                   o.nama_organisasi,
+                   COALESCE(SUM(d.jumlah_item * d.harga_satuan), 0) AS total_nominal
+              FROM pesanan_danus p
+              JOIN pengguna u ON u.id_mahasiswa = p.id_mahasiswa
+              JOIN sesi_jualan sj ON sj.id_sesi = p.id_sesi
+              JOIN organisasi_danus o ON o.id_organisasi = sj.id_organisasi
+              LEFT JOIN detail_pesanan d
+                ON d.id_pesanan = p.id_pesanan AND d.waktu_pesan = p.waktu_pesan
+             WHERE {where_sql}
+             GROUP BY p.id_pesanan, p.kode_pengambilan, p.waktu_pesan,
+                      p.metode_bayar, p.status_pesanan, u.nama_lengkap, o.nama_organisasi
+             ORDER BY p.waktu_pesan DESC
+             LIMIT %s
+            """,
+            [*params, limit],
+        ).fetchall()
+
+        date_clauses: list[str] = []
+        date_params: list = []
+        _append_date_range(date_clauses, date_params, "p.waktu_pesan", dari, sampai, timestamp=True)
+        date_where = " AND ".join(date_clauses) if date_clauses else "1=1"
+        summary = conn.execute(
+            f"""
+            SELECT
+              COALESCE(SUM(d.jumlah_item * d.harga_satuan) FILTER (
+                WHERE p.status_pesanan IN ('PAID', 'READY_TO_PICKUP', 'COMPLETED')
+                  AND (p.waktu_pesan AT TIME ZONE 'Asia/Jakarta')::date = (now() AT TIME ZONE 'Asia/Jakarta')::date
+              ), 0) AS gmv_hari_ini,
+              COALESCE(SUM(d.jumlah_item * d.harga_satuan) FILTER (
+                WHERE p.status_pesanan IN ('PAID', 'READY_TO_PICKUP', 'COMPLETED')
+              ), 0) AS gmv_rentang,
+              COUNT(DISTINCT p.id_pesanan) FILTER (WHERE p.status_pesanan = 'PENDING') AS pending_count,
+              COUNT(DISTINCT p.id_pesanan) FILTER (WHERE p.status_pesanan = 'COMPLETED') AS completed_count,
+              COUNT(DISTINCT p.id_pesanan) AS total_count
+            FROM pesanan_danus p
+            LEFT JOIN detail_pesanan d
+              ON d.id_pesanan = p.id_pesanan AND d.waktu_pesan = p.waktu_pesan
+            WHERE {date_where}
+            """,
+            date_params,
+        ).fetchone()
+
+    return {"items": rows, "summary": summary}
+
+
+def _ensure_pengaturan_table(conn) -> None:
+    conn.execute(
+        """
+        CREATE TABLE IF NOT EXISTS pengaturan_platform (
+            id INT PRIMARY KEY DEFAULT 1,
+            nama_kampus VARCHAR(150) NOT NULL DEFAULT 'UPN Veteran Jawa Timur',
+            biaya_layanan INT NOT NULL DEFAULT 1000,
+            jam_mulai_pickup VARCHAR(10) NOT NULL DEFAULT '10:00',
+            jam_selesai_pickup VARCHAR(10) NOT NULL DEFAULT '15:00',
+            batas_kedaluwarsa_menit INT NOT NULL DEFAULT 15,
+            diperbarui_pada TIMESTAMPTZ NOT NULL DEFAULT now()
+        )
+        """
+    )
+    conn.execute(
+        """
+        INSERT INTO pengaturan_platform (id)
+        VALUES (1)
+        ON CONFLICT (id) DO NOTHING
+        """
+    )
+
+
+@router.get("/pengaturan")
+def get_pengaturan(_admin: dict = Depends(require_admin)):
+    """Ambil pengaturan platform."""
+    with transaction() as conn:
+        _ensure_pengaturan_table(conn)
+        row = conn.execute("SELECT * FROM pengaturan_platform WHERE id = 1").fetchone()
+    return row
+
+
+@router.patch("/pengaturan")
+def update_pengaturan(body: dict, _admin: dict = Depends(require_admin)):
+    """Simpan pengaturan platform."""
+    with transaction() as conn:
+        _ensure_pengaturan_table(conn)
+        row = conn.execute(
+            """
+            UPDATE pengaturan_platform
+               SET nama_kampus = COALESCE(%s, nama_kampus),
+                   biaya_layanan = COALESCE(%s, biaya_layanan),
+                   jam_mulai_pickup = COALESCE(%s, jam_mulai_pickup),
+                   jam_selesai_pickup = COALESCE(%s, jam_selesai_pickup),
+                   batas_kedaluwarsa_menit = COALESCE(%s, batas_kedaluwarsa_menit),
+                   diperbarui_pada = now()
+             WHERE id = 1
+            RETURNING *
+            """,
+            [
+                body.get("nama_kampus"),
+                body.get("biaya_layanan"),
+                body.get("jam_mulai_pickup"),
+                body.get("jam_selesai_pickup"),
+                body.get("batas_kedaluwarsa_menit"),
+            ],
+        ).fetchone()
+    return row

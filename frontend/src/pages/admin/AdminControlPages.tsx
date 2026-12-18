@@ -33,16 +33,6 @@ const orgs = [
   ["UKM Basket", "Raka Pratama", "21 Nov 2026", "PENDING"],
   ["Komunitas Rasa", "Citra Putri", "19 Nov 2026", "REJECTED"],
 ];
-const stands = [
-  ["Stand BEM Fasilkom", "Makanan & minuman", "Selasar GKB", "OPEN", "0 laporan"],
-  ["Stand UKM Basket", "Minuman", "Lapangan basket", "OPEN", "1 laporan"],
-  ["Stand Komunitas Rasa", "Makanan", "Kantin FISIP", "NONAKTIF", "2 laporan"],
-];
-const transactions = [
-  ["DG-4821", "Ayu Lestari", "BEM Fasilkom", "Rp13.000", "COMPLETED"],
-  ["DG-4819", "Salsa Amalia", "BEM Fasilkom", "Rp21.000", "PAID"],
-  ["DG-4817", "Dimas Putra", "UKM Basket", "Rp19.000", "PENDING"],
-];
 const tone = (status: string) => (status === "APPROVED" || status === "OPEN" || status === "COMPLETED" ? "success" : status === "PENDING" || status === "PAID" ? "warning" : ("danger" as const));
 function Metric({ label, value, note }: { label: string; value: string; note?: string }) {
   return (
@@ -135,13 +125,15 @@ export function AdminOverviewPage() {
   const [usersTotal, setUsersTotal] = useState(0);
   const [orgQuery, setOrgQuery] = useState("");
   const [orgPage, setOrgPage] = useState(1);
+  const [dateRange, setDateRange] = useState({ dari: "", sampai: "" });
+  const [appliedDateRange, setAppliedDateRange] = useState({ dari: "", sampai: "" });
 
   const fetchOverviewData = useCallback(async (authToken: string) => {
     const headers = { Authorization: `Bearer ${authToken}`, Accept: "application/json" };
     const [olapHari, olapOrg, heatmap, apps, orgRes, usersRes] = await Promise.all([
-      getOlapData(authToken, { group_by: "hari" }),
-      getOlapData(authToken, { group_by: "organisasi" }),
-      getHeatmapData(authToken),
+      getOlapData(authToken, { group_by: "hari", dari: appliedDateRange.dari || undefined, sampai: appliedDateRange.sampai || undefined }),
+      getOlapData(authToken, { group_by: "organisasi", dari: appliedDateRange.dari || undefined, sampai: appliedDateRange.sampai || undefined }),
+      getHeatmapData(authToken, { dari: appliedDateRange.dari || undefined, sampai: appliedDateRange.sampai || undefined }),
       getSellerApplications(authToken, "PENDING", 1, 1),
       safeFetch(`${API_BASE_URL}/admin/organisasi`, { headers }).then(async (res) => {
         if (!res.ok) throw new Error(await readJsonError(res, "Gagal memuat organisasi"));
@@ -153,7 +145,7 @@ export function AdminOverviewPage() {
       }),
     ]);
     return { olapHari, olapOrg, heatmap, apps, orgRes, usersRes };
-  }, []);
+  }, [appliedDateRange]);
 
   const loadOverview = useCallback(async () => {
     if (!token) return;
@@ -202,11 +194,11 @@ export function AdminOverviewPage() {
   }, [token, fetchOverviewData]);
 
   const weekly = useMemo(() => {
-    return [...dailyRows]
+    const sorted = [...dailyRows]
       .filter((r) => r.tanggal)
-      .sort((a, b) => String(a.tanggal).localeCompare(String(b.tanggal)))
-      .slice(-7);
-  }, [dailyRows]);
+      .sort((a, b) => String(a.tanggal).localeCompare(String(b.tanggal)));
+    return appliedDateRange.dari || appliedDateRange.sampai ? sorted : sorted.slice(-7);
+  }, [dailyRows, appliedDateRange]);
 
   const maxWeeklyOmzet = useMemo(
     () => Math.max(...weekly.map((w) => w.omzet), 1),
@@ -294,6 +286,54 @@ export function AdminOverviewPage() {
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Badge variant="success">Sistem online</Badge>
+          <label className="text-[11px] font-semibold text-text-secondary">
+            Dari
+            <input
+              type="date"
+              value={dateRange.dari}
+              onChange={(e) => setDateRange((range) => ({ ...range, dari: e.target.value }))}
+              className="ml-1 h-8 rounded-[8px] border border-border bg-surface px-2 text-xs font-normal"
+            />
+          </label>
+          <label className="text-[11px] font-semibold text-text-secondary">
+            Sampai
+            <input
+              type="date"
+              value={dateRange.sampai}
+              onChange={(e) => setDateRange((range) => ({ ...range, sampai: e.target.value }))}
+              className="ml-1 h-8 rounded-[8px] border border-border bg-surface px-2 text-xs font-normal"
+            />
+          </label>
+          <Button
+            size="sm"
+            variant="secondary"
+            disabled={loading}
+            onClick={() => {
+              if (dateRange.dari && dateRange.sampai && dateRange.dari > dateRange.sampai) {
+                setError("Tanggal dari tidak boleh melewati tanggal sampai.");
+                return;
+              }
+              setError(null);
+              setLoading(true);
+              setAppliedDateRange({ ...dateRange });
+              setOrgPage(1);
+            }}
+          >
+            Terapkan
+          </Button>
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={loading || (!dateRange.dari && !dateRange.sampai)}
+            onClick={() => {
+              setLoading(true);
+              setDateRange({ dari: "", sampai: "" });
+              setAppliedDateRange({ dari: "", sampai: "" });
+              setOrgPage(1);
+            }}
+          >
+            Reset
+          </Button>
           <ExportButtons
             size="sm"
             disabled={loading || !summary}
@@ -410,7 +450,7 @@ export function AdminOverviewPage() {
         <Card className="flex flex-col border border-border bg-surface lg:col-span-8" padding="md">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
-              <h2 className="font-[Poppins] text-sm font-semibold">Tren omzet 7 hari terakhir</h2>
+              <h2 className="font-[Poppins] text-sm font-semibold">{appliedDateRange.dari || appliedDateRange.sampai ? "Tren omzet pada rentang pilihan" : "Tren omzet 7 hari terakhir"}</h2>
               <p className="mt-0.5 text-xs text-text-muted">{weeklyRangeLabel} · Data harian dari Data Warehouse</p>
             </div>
             <Button variant="secondary" size="xs" onClick={() => navigate("/admin/olap")}>
@@ -427,36 +467,38 @@ export function AdminOverviewPage() {
             </div>
           ) : (
             <>
-              <div className="mt-5 flex h-44 flex-1 items-end gap-2.5 border-b border-border px-1 pb-2">
-                {weekly.map((item, i) => {
-                  const pct = Math.max(12, Math.round((item.omzet / maxWeeklyOmzet) * 100));
-                  const isLatest = i === weekly.length - 1;
-                  return (
-                    <div
-                      key={item.tanggal ?? i}
-                      className="group flex h-full flex-1 flex-col items-center justify-end gap-1.5"
-                      title={`${item.tanggal}: ${idr(item.omzet)} (${fmtNum(item.jumlah_transaksi)} transaksi)`}
-                    >
-                      <span className="text-[11px] font-medium text-text-muted tabular-nums">
-                        {compactIdr(item.omzet)}
-                      </span>
+              <div className="mt-5 h-44 flex-1 overflow-x-auto border-b border-border">
+                <div className="flex h-full items-end gap-2.5 px-1 pb-2" style={{ minWidth: `${Math.max(320, weekly.length * 48)}px` }}>
+                  {weekly.map((item, i) => {
+                    const pct = Math.max(12, Math.round((item.omzet / maxWeeklyOmzet) * 100));
+                    const isLatest = i === weekly.length - 1;
+                    return (
                       <div
-                        className={`w-full max-w-[46px] rounded-t-[8px] transition-colors ${
-                          isLatest ? "bg-brand" : "bg-brand-container group-hover:bg-brand/60"
-                        }`}
-                        style={{ height: `${pct}%` }}
-                      />
-                      <span className="text-[11px] font-medium text-text-secondary">
-                        {item.tanggal ? shortDate(item.tanggal) : "—"}
-                      </span>
-                    </div>
-                  );
-                })}
+                        key={item.tanggal ?? i}
+                        className="group flex h-full min-w-[38px] flex-1 flex-col items-center justify-end gap-1.5"
+                        title={`${item.tanggal}: ${idr(item.omzet)} (${fmtNum(item.jumlah_transaksi)} transaksi)`}
+                      >
+                        <span className="text-[11px] font-medium text-text-muted tabular-nums">
+                          {compactIdr(item.omzet)}
+                        </span>
+                        <div
+                          className={`w-full max-w-[46px] rounded-t-[8px] transition-colors ${
+                            isLatest ? "bg-brand" : "bg-brand-container group-hover:bg-brand/60"
+                          }`}
+                          style={{ height: `${pct}%` }}
+                        />
+                        <span className="text-[11px] font-medium text-text-secondary">
+                          {item.tanggal ? shortDate(item.tanggal) : "—"}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
 
               <div className="mt-3 grid grid-cols-3 gap-3 text-xs">
                 <div>
-                  <p className="text-text-muted">Total 7 hari</p>
+                  <p className="text-text-muted">{appliedDateRange.dari || appliedDateRange.sampai ? "Total rentang" : "Total 7 hari"}</p>
                   <p className="mt-0.5 font-semibold text-text-primary tabular-nums">{compactIdr(weeklyTotal)}</p>
                 </div>
                 <div>
@@ -607,185 +649,190 @@ export function AdminOverviewPage() {
   );
 }
 export function AdminOrganizationsPage() {
-  const [modal, setModal] = useState<string | null>(null);
-  const [mode, setMode] = useState<"review" | "approve" | "reject" | "guide">("review");
-  const [reason, setReason] = useState("Dokumen SK tidak terbaca. Unggah ulang dokumen yang lebih jelas.");
-  const [notice, setNotice] = useState("");
+  const { token } = useAuth();
   const [query, setQuery] = useState("");
-  const [statusFilter, setStatusFilter] = useState("ALL");
+  const [fakultasFilter, setFakultasFilter] = useState("ALL");
+  const [orgRows, setOrgRows] = useState<string[][]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    if (!token) return;
+    let active = true;
+    setLoading(true);
+    safeFetch(`${API_BASE_URL}/admin/organisasi`, {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+      .then(async (res) => {
+        if (!res.ok) throw new Error(await readJsonError(res, "Gagal memuat organisasi"));
+        return res.json();
+      })
+      .then((data: Array<{ id_organisasi: number; nama_organisasi: string; nama_proker: string; nama_fakultas?: string; rekening_tujuan: string }>) => {
+        if (!active) return;
+        const mapped = data.map((o) => [
+          o.nama_organisasi,
+          o.nama_proker,
+          o.nama_fakultas ?? "-",
+          o.rekening_tujuan,
+        ]);
+        setOrgRows(mapped);
+      })
+      .catch(() => {
+        if (active) setOrgRows(orgs);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [token]);
+
+  const fakultasOptions = useMemo(() => {
+    const set = new Set(orgRows.map((r) => r[2]).filter((f) => f && f !== "-"));
+    return Array.from(set).sort((a, b) => a.localeCompare(b, "id"));
+  }, [orgRows]);
+
   const filteredOrgs = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return orgs.filter((row) => {
-      const matchesQuery = !q || row[0].toLowerCase().includes(q) || row[1].toLowerCase().includes(q);
-      const matchesStatus = statusFilter === "ALL" || row[3] === statusFilter;
-      return matchesQuery && matchesStatus;
+    return orgRows.filter((row) => {
+      const matchesQuery =
+        !q ||
+        row[0].toLowerCase().includes(q) ||
+        row[1].toLowerCase().includes(q) ||
+        row[2].toLowerCase().includes(q);
+      const matchesFakultas = fakultasFilter === "ALL" || row[2] === fakultasFilter;
+      return matchesQuery && matchesFakultas;
     });
-  }, [query, statusFilter]);
-  const close = () => setModal(null);
+  }, [orgRows, query, fakultasFilter]);
   return (
     <section>
-      <div className="flex flex-wrap justify-between gap-4">
-        <div>
-          <h1 className="font-[Poppins] text-2xl font-semibold">Persetujuan organisasi</h1>
-          <p className="mt-2 text-sm text-text-muted">Tinjau dokumen dan status verifikasi organisasi.</p>
-        </div>
-        <Button
-          variant="secondary"
-          size="sm"
-          onClick={() => {
-            setMode("guide");
-            setModal("Panduan verifikasi");
-          }}
-        >
-          Panduan verifikasi
-        </Button>
+      <div>
+        <h1 className="font-[Poppins] text-2xl font-semibold">Organisasi</h1>
+        <p className="mt-2 text-sm text-text-muted">Daftar organisasi danus yang terdaftar di platform.</p>
       </div>
-      <div className="mt-6 grid gap-4 sm:grid-cols-3">
-        <Metric label="Menunggu" value="2" />
-        <Metric label="Disetujui" value="12" />
-        <Metric label="Perlu perbaikan" value="1" />
+      <div className="mt-6 grid gap-4 sm:grid-cols-2">
+        <Metric label="Total organisasi" value={loading ? "..." : String(orgRows.length)} />
+        <Metric label="Hasil filter" value={loading ? "..." : String(filteredOrgs.length)} />
       </div>
       <Card className="mt-6" padding="none">
         <div className="flex flex-wrap items-center gap-2 border-b border-border p-4">
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Cari organisasi atau penanggung jawab"
+            placeholder="Cari organisasi, proker, atau fakultas"
             className="h-9 flex-1 min-w-[200px] rounded-[10px] border border-border bg-surface px-3 text-xs outline-none focus:border-brand focus:ring-2 focus:ring-brand-container"
           />
           <select
-            aria-label="Filter status organisasi"
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
+            aria-label="Filter fakultas organisasi"
+            value={fakultasFilter}
+            onChange={(e) => setFakultasFilter(e.target.value)}
             className="h-9 rounded-[10px] border border-border bg-surface px-3 text-xs outline-none focus:border-brand focus:ring-2 focus:ring-brand-container"
           >
-            <option value="ALL">Status: Semua</option>
-            <option value="PENDING">PENDING</option>
-            <option value="APPROVED">APPROVED</option>
-            <option value="REJECTED">REJECTED</option>
+            <option value="ALL">Fakultas: Semua</option>
+            {fakultasOptions.map((fak) => (
+              <option key={fak} value={fak}>
+                {fak}
+              </option>
+            ))}
           </select>
           <ExportButtons
             size="sm"
             disabled={!filteredOrgs.length}
-            onExportCsv={() => exportToCsv("persetujuan-organisasi", ["Organisasi", "Penanggung Jawab", "Tanggal", "Status"], filteredOrgs)}
-            onExportXlsx={() => exportToXlsx("persetujuan-organisasi", [{ name: "Organisasi", headers: ["Organisasi", "Penanggung Jawab", "Tanggal", "Status"], rows: filteredOrgs }])}
+            onExportCsv={() => exportToCsv("daftar-organisasi", ["Organisasi", "Proker", "Fakultas", "Rekening Tujuan"], filteredOrgs)}
+            onExportXlsx={() => exportToXlsx("daftar-organisasi", [{ name: "Organisasi", headers: ["Organisasi", "Proker", "Fakultas", "Rekening Tujuan"], rows: filteredOrgs }])}
           />
         </div>
-        <Table
-          headings={["Organisasi", "Penanggung jawab", "Tanggal", "Status"]}
-          rows={filteredOrgs}
-          actions={(row) => (
-            <Button
-              size="xs"
-              onClick={() => {
-                setModal(row[0]);
-                setMode("review");
-              }}
-            >
-              Tinjau
-            </Button>
-          )}
-        />
+        {loading ? (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead className="border-b border-border bg-surface-low text-xs uppercase tracking-wider text-text-muted">
+                <tr>
+                  <th className="px-5 py-3">Organisasi</th>
+                  <th className="px-5 py-3">Proker</th>
+                  <th className="px-5 py-3">Fakultas</th>
+                  <th className="px-5 py-3">Rekening tujuan</th>
+                </tr>
+              </thead>
+              <tbody>
+                <SkeletonTableRows cols={4} rows={5} />
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <Table
+            headings={["Organisasi", "Proker", "Fakultas", "Rekening tujuan"]}
+            rows={filteredOrgs}
+          />
+        )}
       </Card>
-      {modal && (
-        <Overlay
-          title={mode === "guide" ? "Panduan verifikasi" : mode === "approve" ? "Konfirmasi persetujuan" : mode === "reject" ? "Konfirmasi penolakan" : "Tinjau organisasi"}
-          subtitle={
-            mode === "guide"
-              ? "Standar peninjauan organisasi DanusGo"
-              : mode === "approve"
-                ? "Organisasi kini dapat membuka stand dan menerima pesanan."
-                : mode === "reject"
-                  ? "Organisasi dapat mengajukan ulang setelah memperbaiki dokumen."
-                  : "Pastikan informasi dan dokumen sudah sesuai."
-          }
-          onClose={close}
-          footer={
-            mode === "guide" ? (
-              <Button fullWidth onClick={close}>
-                Saya mengerti
-              </Button>
-            ) : mode === "approve" ? (
-              <>
-                <ContextNote>Pastikan SK kepengurusan aktif, identitas penanggung jawab cocok, dan tujuan dana jelas.</ContextNote>
-                <Button
-                  fullWidth
-                  onClick={() => {
-                    setNotice(`${modal} disetujui (mode prototipe).`);
-                    close();
-                  }}
-                >
-                  Setujui organisasi
-                </Button>
-                <Button variant="secondary" fullWidth onClick={close}>
-                  Kembali tinjau
-                </Button>
-              </>
-            ) : mode === "reject" ? (
-              <>
-                <Button
-                  variant="danger"
-                  fullWidth
-                  onClick={() => {
-                    setNotice(`${modal} ditolak dengan alasan (mode prototipe).`);
-                    close();
-                  }}
-                >
-                  Konfirmasi penolakan
-                </Button>
-                <Button variant="secondary" fullWidth onClick={close}>
-                  Batalkan
-                </Button>
-              </>
-            ) : (
-              <>
-                <Button fullWidth onClick={() => setMode("approve")}>
-                  Setujui organisasi
-                </Button>
-                <Button variant="danger" fullWidth onClick={() => setMode("reject")}>
-                  Tolak dengan alasan
-                </Button>
-              </>
-            )
-          }
-        >
-          {mode === "guide" ? (
-            <>
-              <p>01&nbsp; Cek SK kepengurusan aktif</p>
-              <p>02&nbsp; Cocokkan identitas penanggung jawab</p>
-              <p>03&nbsp; Periksa proposal & tujuan dana</p>
-              <p>04&nbsp; Setujui atau berikan alasan penolakan</p>
-              <ContextNote>Jangan meminta data pribadi di luar kebutuhan verifikasi organisasi.</ContextNote>
-            </>
-          ) : (
-            <>
-              <h3 className="font-semibold">{modal}</h3>
-              <Badge variant="warning">PENDING</Badge>
-              <p className="whitespace-pre-line leading-6 text-text-secondary">
-                SK kepengurusan 2026 · Terlampir{`\n`}Proposal kegiatan · Terlampir{`\n`}Email kampus · Terverifikasi
-              </p>
-              {mode === "reject" && (
-                <label className="block text-xs font-semibold">
-                  Alasan penolakan
-                  <textarea value={reason} onChange={(e) => setReason(e.target.value)} className="mt-2 min-h-24 w-full rounded-xl border border-border p-3 text-sm font-normal" />
-                </label>
-              )}
-            </>
-          )}
-        </Overlay>
-      )}
-      {notice && <ContextNote>{notice}</ContextNote>}
     </section>
   );
 }
 export function AdminStandsPage() {
+  const { token } = useAuth();
   const [modal, setModal] = useState<string | null>(null);
   const [notice, setNotice] = useState("");
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("ALL");
+  const [standRows, setStandRows] = useState<string[][]>([]);
+  const [summary, setSummary] = useState({ open_count: 0, upcoming_count: 0, closed_count: 0 });
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
+  const [dateRange, setDateRange] = useState({ dari: "", sampai: "" });
+  const [appliedDateRange, setAppliedDateRange] = useState({ dari: "", sampai: "" });
+
+  const loadStands = useCallback(() => {
+    if (!token) return;
+    const params = new URLSearchParams({ limit: "100" });
+    if (appliedDateRange.dari) params.set("dari", appliedDateRange.dari);
+    if (appliedDateRange.sampai) params.set("sampai", appliedDateRange.sampai);
+    safeFetch(`${API_BASE_URL}/admin/stand?${params}`, {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+      .then(async (res) => {
+        if (!res.ok) throw new Error(await readJsonError(res, "Gagal memuat stand"));
+        return res.json();
+      })
+      .then((data: {
+        items: Array<{
+          id_sesi: number;
+          nama_organisasi: string;
+          nama_proker: string;
+          nama_spot: string;
+          tanggal_jualan: string;
+          jam_mulai: string;
+          jam_selesai: string;
+          status_sesi: string;
+          total_pesanan: number;
+        }>;
+        summary: { open_count: number; upcoming_count: number; closed_count: number };
+      }) => {
+        setLoadError("");
+        setStandRows(
+          data.items.map((s) => [
+            `${s.nama_organisasi} (${s.nama_proker})`,
+            `${s.tanggal_jualan} ${s.jam_mulai}-${s.jam_selesai}`,
+            s.nama_spot,
+            s.status_sesi,
+            `${s.total_pesanan} pesanan`,
+          ])
+        );
+        if (data.summary) setSummary(data.summary);
+      })
+      .catch((err: Error) => {
+        setStandRows([]);
+        setLoadError(err.message || "Gagal memuat stand.");
+      })
+      .finally(() => setLoading(false));
+  }, [token, appliedDateRange]);
+
+  useEffect(() => {
+    loadStands();
+  }, [loadStands]);
+
   const filteredStands = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return stands.filter((row) => {
+    return standRows.filter((row) => {
       const matchesQuery =
         !q ||
         row[0].toLowerCase().includes(q) ||
@@ -794,7 +841,7 @@ export function AdminStandsPage() {
       const matchesStatus = statusFilter === "ALL" || row[3] === statusFilter;
       return matchesQuery && matchesStatus;
     });
-  }, [query, statusFilter]);
+  }, [standRows, query, statusFilter]);
   return (
     <section>
       <div>
@@ -809,9 +856,9 @@ export function AdminStandsPage() {
         </Button>
       </Card>
       <div className="mt-5 grid gap-4 sm:grid-cols-3">
-        <Metric label="Stand aktif" value="15" />
-        <Metric label="Laporan terbuka" value="3" />
-        <Metric label="Dinonaktifkan" value="1" />
+        <Metric label="Stand OPEN" value={loading ? "..." : String(summary.open_count)} />
+        <Metric label="Stand UPCOMING" value={loading ? "..." : String(summary.upcoming_count)} />
+        <Metric label="Stand CLOSED" value={loading ? "..." : String(summary.closed_count)} />
       </div>
       <Card className="mt-6" padding="none">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-4">
@@ -819,8 +866,8 @@ export function AdminStandsPage() {
           <ExportButtons
             size="sm"
             disabled={!filteredStands.length}
-            onExportCsv={() => exportToCsv("moderasi-stand", ["Stand / Organisasi", "Jenis Jualan", "Lokasi Pickup", "Status", "Laporan"], filteredStands)}
-            onExportXlsx={() => exportToXlsx("moderasi-stand", [{ name: "Stand", headers: ["Stand / Organisasi", "Jenis Jualan", "Lokasi Pickup", "Status", "Laporan"], rows: filteredStands }])}
+            onExportCsv={() => exportToCsv("moderasi-stand", ["Stand / Organisasi", "Tanggal & Waktu Sesi", "Lokasi Pickup", "Status", "Pesanan"], filteredStands)}
+            onExportXlsx={() => exportToXlsx("moderasi-stand", [{ name: "Stand", headers: ["Stand / Organisasi", "Tanggal & Waktu Sesi", "Lokasi Pickup", "Status", "Pesanan"], rows: filteredStands }])}
           />
         </div>
         <div className="flex flex-wrap items-center gap-2 border-b border-border p-4">
@@ -840,9 +887,25 @@ export function AdminStandsPage() {
             <option value="OPEN">OPEN</option>
             <option value="NONAKTIF">NONAKTIF</option>
           </select>
+          <label className="text-[11px] font-semibold text-text-secondary">
+            Dari<input type="date" value={dateRange.dari} onChange={(e) => setDateRange((range) => ({ ...range, dari: e.target.value }))} className="ml-1 h-9 rounded-[10px] border border-border bg-surface px-2 text-xs font-normal" />
+          </label>
+          <label className="text-[11px] font-semibold text-text-secondary">
+            Sampai<input type="date" value={dateRange.sampai} onChange={(e) => setDateRange((range) => ({ ...range, sampai: e.target.value }))} className="ml-1 h-9 rounded-[10px] border border-border bg-surface px-2 text-xs font-normal" />
+          </label>
+          <Button size="sm" onClick={() => {
+            if (dateRange.dari && dateRange.sampai && dateRange.dari > dateRange.sampai) {
+              setNotice("Tanggal dari tidak boleh melewati tanggal sampai.");
+              return;
+            }
+            setNotice("");
+            setLoading(true);
+            setAppliedDateRange({ ...dateRange });
+          }} disabled={loading}>Terapkan tanggal</Button>
         </div>
+        {loadError && <p role="alert" className="border-b border-border px-4 py-2 text-xs font-medium text-terracotta-text">{loadError}</p>}
         <Table
-          headings={["Stand / organisasi", "Jenis jualan", "Lokasi pickup", "Status", "Laporan"]}
+          headings={["Stand / organisasi", "Tanggal & waktu sesi", "Lokasi pickup", "Status", "Pesanan"]}
           rows={filteredStands}
           actions={(row) => (
             <Button
@@ -912,21 +975,85 @@ export function AdminStandsPage() {
   );
 }
 export function AdminTransactionsPage() {
+  const { token } = useAuth();
   const [selected, setSelected] = useState<string[] | null>(null);
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("ALL");
+  const [txRows, setTxRows] = useState<string[][]>([]);
+  const [summary, setSummary] = useState({ gmv_hari_ini: 0, gmv_rentang: 0, pending_count: 0, completed_count: 0, total_count: 0 });
+  const [loading, setLoading] = useState(true);
+  const [dateRange, setDateRange] = useState({ dari: "", sampai: "" });
+  const [appliedDateRange, setAppliedDateRange] = useState({ dari: "", sampai: "" });
+  const [dateError, setDateError] = useState("");
+  const [loadError, setLoadError] = useState("");
+
+  useEffect(() => {
+    if (!token) return;
+    let active = true;
+    const params = new URLSearchParams({ limit: "100" });
+    if (appliedDateRange.dari) params.set("dari", appliedDateRange.dari);
+    if (appliedDateRange.sampai) params.set("sampai", appliedDateRange.sampai);
+    safeFetch(`${API_BASE_URL}/admin/transaksi?${params}`, {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+      .then(async (res) => {
+        if (!res.ok) throw new Error(await readJsonError(res, "Gagal memuat transaksi"));
+        return res.json();
+      })
+      .then((data: {
+        items: Array<{
+          id_pesanan: number;
+          kode_pengambilan: string;
+          waktu_pesan: string;
+          nama_pembeli: string;
+          nama_organisasi: string;
+          total_nominal: number;
+          status_pesanan: string;
+          metode_bayar: string;
+        }>;
+        summary: { gmv_hari_ini: number; gmv_rentang: number; pending_count: number; completed_count: number; total_count: number };
+      }) => {
+        if (!active) return;
+        setLoadError("");
+        setTxRows(
+          data.items.map((t) => [
+            `#${t.id_pesanan} (${t.kode_pengambilan})`,
+            t.nama_pembeli,
+            t.nama_organisasi,
+            new Intl.DateTimeFormat("id-ID", { dateStyle: "medium", timeStyle: "short" }).format(new Date(t.waktu_pesan)),
+            idr(Number(t.total_nominal)),
+            t.status_pesanan,
+          ])
+        );
+        if (data.summary) setSummary(data.summary);
+      })
+      .catch((err: Error) => {
+        if (active) {
+          setTxRows([]);
+          setLoadError(err.message || "Gagal memuat transaksi.");
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [token, appliedDateRange]);
+
   const filteredTransactions = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return transactions.filter((row) => {
+    return txRows.filter((row) => {
       const matchesQuery =
         !q ||
         row[0].toLowerCase().includes(q) ||
         row[1].toLowerCase().includes(q) ||
         row[2].toLowerCase().includes(q);
-      const matchesStatus = statusFilter === "ALL" || row[4] === statusFilter;
+      const matchesStatus = statusFilter === "ALL" || row[5] === statusFilter;
       return matchesQuery && matchesStatus;
     });
-  }, [query, statusFilter]);
+  }, [txRows, query, statusFilter]);
+  const completionRate = summary.total_count > 0 ? `${((summary.completed_count / summary.total_count) * 100).toFixed(1).replace(".", ",")}%` : "0%";
   return (
     <section>
       <div>
@@ -934,10 +1061,10 @@ export function AdminTransactionsPage() {
         <p className="mt-2 text-sm text-text-muted">Rekonsiliasi pembayaran dan pengambilan pesanan.</p>
       </div>
       <div className="mt-6 grid gap-4 sm:grid-cols-4">
-        <Metric label="GMV hari ini" value={idr(684000)} />
-        <Metric label="Biaya layanan" value={idr(43000)} />
-        <Metric label="Pembayaran pending" value="5" />
-        <Metric label="Rasio selesai" value="96,4%" note="7 hari terakhir" />
+        <Metric label={appliedDateRange.dari || appliedDateRange.sampai ? "GMV pada periode" : "GMV hari ini"} value={loading ? "..." : idr(Number(appliedDateRange.dari || appliedDateRange.sampai ? summary.gmv_rentang : summary.gmv_hari_ini))} />
+        <Metric label="Total transaksi" value={loading ? "..." : fmtNum(summary.total_count)} />
+        <Metric label="Pembayaran pending" value={loading ? "..." : fmtNum(summary.pending_count)} />
+        <Metric label="Rasio selesai" value={loading ? "..." : completionRate} note="Semua data" />
       </div>
       <Card className="mt-6" padding="none">
         <div className="flex flex-wrap items-center gap-2 border-b border-border p-4">
@@ -958,15 +1085,32 @@ export function AdminTransactionsPage() {
             <option value="PAID">PAID</option>
             <option value="PENDING">PENDING</option>
           </select>
+          <label className="text-[11px] font-semibold text-text-secondary">
+            Dari<input type="date" value={dateRange.dari} onChange={(e) => setDateRange((range) => ({ ...range, dari: e.target.value }))} className="ml-1 h-9 rounded-[10px] border border-border bg-surface px-2 text-xs font-normal" />
+          </label>
+          <label className="text-[11px] font-semibold text-text-secondary">
+            Sampai<input type="date" value={dateRange.sampai} onChange={(e) => setDateRange((range) => ({ ...range, sampai: e.target.value }))} className="ml-1 h-9 rounded-[10px] border border-border bg-surface px-2 text-xs font-normal" />
+          </label>
+          <Button size="sm" onClick={() => {
+            if (dateRange.dari && dateRange.sampai && dateRange.dari > dateRange.sampai) {
+              setDateError("Tanggal dari tidak boleh melewati tanggal sampai.");
+              return;
+            }
+            setDateError("");
+            setLoading(true);
+            setAppliedDateRange({ ...dateRange });
+          }} disabled={loading}>Terapkan tanggal</Button>
           <ExportButtons
             size="sm"
             disabled={!filteredTransactions.length}
-            onExportCsv={() => exportToCsv("transaksi-platform", ["ID Pesanan", "Pembeli", "Organisasi", "Total", "Status"], filteredTransactions)}
-            onExportXlsx={() => exportToXlsx("transaksi-platform", [{ name: "Transaksi", headers: ["ID Pesanan", "Pembeli", "Organisasi", "Total", "Status"], rows: filteredTransactions }])}
+            onExportCsv={() => exportToCsv("transaksi-platform", ["ID Pesanan", "Pembeli", "Organisasi", "Waktu Pesan", "Total", "Status"], filteredTransactions)}
+            onExportXlsx={() => exportToXlsx("transaksi-platform", [{ name: "Transaksi", headers: ["ID Pesanan", "Pembeli", "Organisasi", "Waktu Pesan", "Total", "Status"], rows: filteredTransactions }])}
           />
         </div>
+        {dateError && <p role="alert" className="border-b border-border px-4 py-2 text-xs font-medium text-terracotta-text">{dateError}</p>}
+        {loadError && <p role="alert" className="border-b border-border px-4 py-2 text-xs font-medium text-terracotta-text">{loadError}</p>}
         <Table
-          headings={["ID pesanan", "Pembeli", "Organisasi", "Total", "Status"]}
+          headings={["ID pesanan", "Pembeli", "Organisasi", "Waktu pesan", "Total", "Status"]}
           rows={filteredTransactions}
           actions={(row) => (
             <Button size="xs" variant="secondary" onClick={() => setSelected(row)}>
@@ -993,8 +1137,8 @@ export function AdminTransactionsPage() {
           <p className="font-[Poppins] text-lg font-semibold">#DG-2026-{selected[0].replace("DG-", "")}</p>
           <p className="font-semibold">{selected[1]}</p>
           <p>{selected[2]}</p>
-          <p className="font-[Poppins] text-2xl font-semibold">{selected[3]}</p>
-          <Badge variant="success">{selected[4] === "COMPLETED" ? "APPROVED" : selected[4]}</Badge>
+          <p className="font-[Poppins] text-2xl font-semibold">{selected[4]}</p>
+          <Badge variant="success">{selected[5] === "COMPLETED" ? "APPROVED" : selected[5]}</Badge>
           <ContextNote>Total pembayaran sudah termasuk biaya layanan Rp1.000.</ContextNote>
         </Overlay>
       )}
@@ -1002,7 +1146,53 @@ export function AdminTransactionsPage() {
   );
 }
 export function AdminSettingsPage() {
+  const { token } = useAuth();
   const [modal, setModal] = useState<"saved" | "qris" | null>(null);
+  const [namaKampus, setNamaKampus] = useState("UPN Veteran Jawa Timur");
+  const [biayaLayanan, setBiayaLayanan] = useState("1000");
+  const [jamMulai, setJamMulai] = useState("10:00");
+  const [jamSelesai, setJamSelesai] = useState("15:00");
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    if (!token) return;
+    safeFetch(`${API_BASE_URL}/admin/pengaturan`, {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+      .then(async (res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!data) return;
+        if (data.nama_kampus) setNamaKampus(data.nama_kampus);
+        if (data.biaya_layanan != null) setBiayaLayanan(String(data.biaya_layanan));
+        if (data.jam_mulai_pickup) setJamMulai(data.jam_mulai_pickup);
+        if (data.jam_selesai_pickup) setJamSelesai(data.jam_selesai_pickup);
+      })
+      .catch(() => {});
+  }, [token]);
+
+  const handleSave = async () => {
+    if (!token) return;
+    setSaving(true);
+    try {
+      const res = await safeFetch(`${API_BASE_URL}/admin/pengaturan`, {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          nama_kampus: namaKampus,
+          biaya_layanan: Number(biayaLayanan) || 0,
+          jam_mulai_pickup: jamMulai,
+          jam_selesai_pickup: jamSelesai,
+        }),
+      });
+      if (res.ok) setModal("saved");
+    } finally {
+      setSaving(false);
+    }
+  };
+
   return (
     <section>
       <div className="flex flex-wrap justify-between gap-4">
@@ -1010,12 +1200,8 @@ export function AdminSettingsPage() {
           <h1 className="font-[Poppins] text-2xl font-semibold">Pengaturan platform</h1>
           <p className="mt-2 text-sm text-text-muted">Kebijakan operasional DanusGo di lingkungan kampus.</p>
         </div>
-        <Button
-          onClick={() => {
-            setModal("saved");
-          }}
-        >
-          Simpan perubahan
+        <Button onClick={handleSave} disabled={saving}>
+          {saving ? "Menyimpan..." : "Simpan perubahan"}
         </Button>
       </div>
       <div className="mt-6 grid gap-6 xl:grid-cols-2">
@@ -1023,11 +1209,11 @@ export function AdminSettingsPage() {
           <h2 className="font-[Poppins] text-xl font-semibold">Identitas kampus</h2>
           <label className="mt-5 block text-sm font-semibold">
             Nama kampus
-            <input defaultValue="UPN Veteran Jawa Timur" className="mt-2 min-h-11 w-full rounded-xl border border-border px-4 font-normal" />
+            <input value={namaKampus} onChange={(e) => setNamaKampus(e.target.value)} className="mt-2 min-h-11 w-full rounded-xl border border-border px-4 font-normal" />
           </label>
           <label className="mt-4 block text-sm font-semibold">
-            Biaya layanan / transaksi
-            <input defaultValue="Rp1.000" className="mt-2 min-h-11 w-full rounded-xl border border-border px-4 font-normal" />
+            Biaya layanan / transaksi (Rp)
+            <input type="number" value={biayaLayanan} onChange={(e) => setBiayaLayanan(e.target.value)} className="mt-2 min-h-11 w-full rounded-xl border border-border px-4 font-normal" />
           </label>
           <h3 className="mt-6 font-[Poppins] font-semibold">Pembayaran & biaya</h3>
           <Button variant="secondary" fullWidth className="mt-3" onClick={() => setModal("qris")}>
@@ -1040,11 +1226,11 @@ export function AdminSettingsPage() {
             <div className="mt-4 grid grid-cols-2 gap-3">
               <label className="text-xs font-semibold">
                 Mulai
-                <input defaultValue="10.00" className="mt-2 min-h-11 w-full rounded-xl border border-border px-4" />
+                <input value={jamMulai} onChange={(e) => setJamMulai(e.target.value)} className="mt-2 min-h-11 w-full rounded-xl border border-border px-4" />
               </label>
               <label className="text-xs font-semibold">
                 Selesai
-                <input defaultValue="15.00" className="mt-2 min-h-11 w-full rounded-xl border border-border px-4" />
+                <input value={jamSelesai} onChange={(e) => setJamSelesai(e.target.value)} className="mt-2 min-h-11 w-full rounded-xl border border-border px-4" />
               </label>
             </div>
             <div className="mt-3 grid grid-cols-2 gap-3">

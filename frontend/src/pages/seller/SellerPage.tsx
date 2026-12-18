@@ -129,6 +129,8 @@ export default function SellerPage() {
   const [orders, setOrders] = useState<SellerOrder[]>([]);
   const [ordersPage, setOrdersPage] = useState(1);
   const [ordersTotal, setOrdersTotal] = useState(0);
+  const [orderDateRange, setOrderDateRange] = useState({ dari: "", sampai: "" });
+  const [appliedOrderDateRange, setAppliedOrderDateRange] = useState({ dari: "", sampai: "" });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [actionLoading, setActionLoading] = useState<number | null>(null);
@@ -141,6 +143,8 @@ export default function SellerPage() {
   const [sessions, setSessions] = useState<SellerSession[]>([]);
   const [sessionsPage, setSessionsPage] = useState(1);
   const [sessionsTotal, setSessionsTotal] = useState(0);
+  const [sessionDateRange, setSessionDateRange] = useState({ dari: "", sampai: "" });
+  const [appliedSessionDateRange, setAppliedSessionDateRange] = useState({ dari: "", sampai: "" });
   const [cashRows, setCashRows] = useState<SellerCashRow[]>([]);
   const [cashPage, setCashPage] = useState(1);
   const [dashboardDailyCash, setDashboardDailyCash] = useState<SellerCashRow[]>([]);
@@ -164,6 +168,9 @@ export default function SellerPage() {
   const [preorderWindows, setPreorderWindows] = useState<Record<number, { buka: string; tutup: string }>>({});
   const [sessionMessage, setSessionMessage] = useState("");
   const [cashFilter, setCashFilter] = useState({ dari: "", sampai: "", group: "hari" as "hari" | "produk" | "sesi" });
+  const [dashboardDateRange, setDashboardDateRange] = useState({ dari: "", sampai: "" });
+  const [appliedDashboardDateRange, setAppliedDashboardDateRange] = useState({ dari: "", sampai: "" });
+  const [dateFilterError, setDateFilterError] = useState("");
   const [dialog, setDialog] = useState<SellerDialogState | null>(null);
   const [dialogBusy, setDialogBusy] = useState(false);
   const [hoursStart, setHoursStart] = useState("");
@@ -189,6 +196,8 @@ export default function SellerPage() {
         page: view === "orders" ? ordersPage : 1,
         limit: 20,
         status_pesanan: view === "orders" && statusFilter !== "ALL" ? statusFilter : undefined,
+        dari: view === "orders" || view === "pickup" ? appliedOrderDateRange.dari || undefined : undefined,
+        sampai: view === "orders" || view === "pickup" ? appliedOrderDateRange.sampai || undefined : undefined,
       });
 
       setOrders(result.data);
@@ -198,7 +207,7 @@ export default function SellerPage() {
     } finally {
       setLoading(false);
     }
-  }, [token, organisasiId, view, ordersPage, statusFilter]);
+  }, [token, organisasiId, view, ordersPage, statusFilter, appliedOrderDateRange]);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -219,6 +228,8 @@ export default function SellerPage() {
           page: view === "orders" ? ordersPage : 1,
           limit: 20,
           status_pesanan: view === "orders" && statusFilter !== "ALL" ? statusFilter : undefined,
+          dari: view === "orders" || view === "pickup" ? appliedOrderDateRange.dari || undefined : undefined,
+          sampai: view === "orders" || view === "pickup" ? appliedOrderDateRange.sampai || undefined : undefined,
         })
           .then((result) => {
             setOrders(result.data);
@@ -228,7 +239,7 @@ export default function SellerPage() {
             // Abaikan error polling latar
           });
       } else if (isSessionView) {
-        getSellerSessions(token, organisasiId, sessionsPage, 20)
+        getSellerSessions(token, organisasiId, sessionsPage, 20, appliedSessionDateRange)
           .then((result) => {
             setSessions(result.data);
             setSessionsTotal(result.total);
@@ -240,7 +251,7 @@ export default function SellerPage() {
     }, intervalMs);
 
     return () => window.clearInterval(interval);
-  }, [token, organisasiId, view, dialog, actionLoading, ordersPage, statusFilter, sessionsPage]);
+  }, [token, organisasiId, view, dialog, actionLoading, ordersPage, statusFilter, sessionsPage, appliedOrderDateRange, appliedSessionDateRange]);
 
   const loadProducts = useCallback(async () => {
     if (!token || !organisasiId) return;
@@ -254,13 +265,13 @@ export default function SellerPage() {
     if (!token || !organisasiId) return;
     setSessionLoading(true);
     try {
-      const result = await getSellerSessions(token, organisasiId, sessionsPage, 20);
+      const result = await getSellerSessions(token, organisasiId, sessionsPage, 20, appliedSessionDateRange);
       setSessions(result.data);
       setSessionsTotal(result.total);
     }
     catch (err) { setError(err instanceof Error ? err.message : "Gagal memuat sesi jualan."); }
     finally { setSessionLoading(false); }
-  }, [token, organisasiId, sessionsPage]);
+  }, [token, organisasiId, sessionsPage, appliedSessionDateRange]);
 
   const loadCash = useCallback(async () => {
     if (!token || !organisasiId) return;
@@ -288,7 +299,7 @@ export default function SellerPage() {
     let active = true;
     if (view === "dashboard") {
       Promise.all([
-        getSellerCash(token, organisasiId, { dari: "", sampai: "", group: "hari" }),
+        getSellerCash(token, organisasiId, { ...appliedDashboardDateRange, group: "hari" }),
         getSellerSessions(token, organisasiId, 1, 20),
       ])
         .then(([cashRes, sesiRes]) => {
@@ -313,7 +324,7 @@ export default function SellerPage() {
         });
     }
     if (view === "sessions") {
-      getSellerSessions(token, organisasiId, sessionsPage, 20)
+      getSellerSessions(token, organisasiId, sessionsPage, 20, appliedSessionDateRange)
         .then((result) => {
           if (active) {
             setSessions(result.data);
@@ -346,7 +357,7 @@ export default function SellerPage() {
     return () => {
       active = false;
     };
-  }, [token, organisasiId, view, cashFilter, sessionsPage]);
+  }, [token, organisasiId, view, cashFilter, sessionsPage, appliedDashboardDateRange, appliedSessionDateRange]);
 
   async function uploadProductFile(file: File | undefined) {
     if (!file || !token || !organisasiId) return;
@@ -438,10 +449,6 @@ export default function SellerPage() {
   const paidCount = orders.filter((order) => order.status_pesanan === "PAID").length;
 
   const readyCount = orders.filter((order) => order.status_pesanan === "READY_TO_PICKUP").length;
-
-  const completedOrders = orders.filter((order) => order.status_pesanan === "COMPLETED");
-
-  const totalRevenue = completedOrders.reduce((total, order) => total + order.total_bayar, 0);
 
   const handleOrderAction = async (order: SellerOrder, action: "payment" | "ready" | "complete" | "cancel"): Promise<boolean> => {
     if (!token || !organisasiId) {
@@ -550,11 +557,11 @@ export default function SellerPage() {
     }
   };
   const weeklyCash = useMemo(() => {
-    return [...dashboardDailyCash]
+    const sorted = [...dashboardDailyCash]
       .filter((r) => r.tanggal)
-      .sort((a, b) => String(a.tanggal).localeCompare(String(b.tanggal)))
-      .slice(-7);
-  }, [dashboardDailyCash]);
+      .sort((a, b) => String(a.tanggal).localeCompare(String(b.tanggal)));
+    return appliedDashboardDateRange.dari || appliedDashboardDateRange.sampai ? sorted : sorted.slice(-7);
+  }, [dashboardDailyCash, appliedDashboardDateRange]);
   const maxWeeklyOmzet = useMemo(
     () => Math.max(...weeklyCash.map((w) => w.omzet), 1),
     [weeklyCash],
@@ -564,8 +571,8 @@ export default function SellerPage() {
     () => weeklyCash.reduce<SellerCashRow | null>((best, row) => (!best || row.omzet > best.omzet ? row : best), null),
     [weeklyCash],
   );
-  const totalCash30d = useMemo(() => dashboardDailyCash.reduce((sum, r) => sum + r.omzet, 0), [dashboardDailyCash]);
-  const totalProfit30d = useMemo(() => dashboardDailyCash.reduce((sum, r) => sum + r.laba, 0), [dashboardDailyCash]);
+  const totalCashPeriod = useMemo(() => dashboardDailyCash.reduce((sum, r) => sum + r.omzet, 0), [dashboardDailyCash]);
+  const totalProfitPeriod = useMemo(() => dashboardDailyCash.reduce((sum, r) => sum + r.laba, 0), [dashboardDailyCash]);
   const readyOrders = useMemo(
     () => orders.filter((order) => order.status_pesanan === "READY_TO_PICKUP"),
     [orders],
@@ -826,17 +833,48 @@ export default function SellerPage() {
                 {error}
               </div>
             )}
+            {dateFilterError && (
+              <div role="alert" className="rounded-xl border border-terracotta/30 bg-terracotta-container px-3 py-2 text-xs font-medium text-terracotta-text sm:text-sm">
+                {dateFilterError}
+              </div>
+            )}
 
             {view === "dashboard" && (
               <>
+                <Card className="border border-border bg-surface" padding="md">
+                  <div className="flex flex-wrap items-end gap-3">
+                    <label className="text-xs font-semibold text-text-secondary">
+                      Omzet dari
+                      <input type="date" value={dashboardDateRange.dari} onChange={(e) => setDashboardDateRange((range) => ({ ...range, dari: e.target.value }))} className="mt-1 h-9 rounded-[10px] border border-border bg-surface px-2 text-xs font-normal" />
+                    </label>
+                    <label className="text-xs font-semibold text-text-secondary">
+                      Sampai
+                      <input type="date" value={dashboardDateRange.sampai} onChange={(e) => setDashboardDateRange((range) => ({ ...range, sampai: e.target.value }))} className="mt-1 h-9 rounded-[10px] border border-border bg-surface px-2 text-xs font-normal" />
+                    </label>
+                    <Button size="sm" onClick={() => {
+                      if (dashboardDateRange.dari && dashboardDateRange.sampai && dashboardDateRange.dari > dashboardDateRange.sampai) {
+                        setDateFilterError("Tanggal dari tidak boleh melewati tanggal sampai.");
+                        return;
+                      }
+                      setDateFilterError("");
+                      setAppliedDashboardDateRange({ ...dashboardDateRange });
+                    }} disabled={cashLoading}>Terapkan tanggal</Button>
+                    <Button size="sm" variant="outline" onClick={() => {
+                      setDashboardDateRange({ dari: "", sampai: "" });
+                      setAppliedDashboardDateRange({ dari: "", sampai: "" });
+                      setDateFilterError("");
+                    }} disabled={cashLoading || (!dashboardDateRange.dari && !dashboardDateRange.sampai)}>Reset</Button>
+                    <p className="text-xs text-text-muted">Kosongkan tanggal untuk memakai 30 hari terakhir.</p>
+                  </div>
+                </Card>
                 <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
                   <Metric label="Menunggu pembayaran" value={String(pendingCount)} note="Pesanan berstatus PENDING" badge={pendingCount > 0 ? "Perlu cek" : undefined} />
                   <Metric label="Sudah dibayar" value={String(paidCount)} note="Menunggu disiapkan" />
                   <Metric label="Siap diambil" value={String(readyCount)} note="Menunggu pickup pembeli" />
                   <Metric
-                    label="Omzet 30 hari"
-                    value={compactMoney(totalCash30d || totalRevenue)}
-                    note={`Laba bersih ${compactMoney(totalProfit30d)}`}
+                    label={appliedDashboardDateRange.dari || appliedDashboardDateRange.sampai ? "Omzet pada periode" : "Omzet 30 hari"}
+                    value={compactMoney(totalCashPeriod)}
+                    note={`Laba bersih ${compactMoney(totalProfitPeriod)}`}
                     badge="Kas"
                   />
                 </div>
@@ -845,7 +883,7 @@ export default function SellerPage() {
                   <Card className="flex flex-col border border-border bg-surface lg:col-span-8" padding="md">
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <div>
-                        <h2 className="font-[Poppins] text-sm font-semibold">Tren omzet 7 hari terakhir</h2>
+                        <h2 className="font-[Poppins] text-sm font-semibold">{appliedDashboardDateRange.dari || appliedDashboardDateRange.sampai ? "Tren omzet pada rentang pilihan" : "Tren omzet 7 hari terakhir"}</h2>
                         <p className="mt-0.5 text-xs text-text-muted">Ringkasan penjualan selesai (COMPLETED)</p>
                       </div>
                       <Button variant="secondary" size="xs" onClick={() => setView("cash")}>
@@ -856,40 +894,44 @@ export default function SellerPage() {
 
                     {weeklyCash.length === 0 ? (
                       <div className="flex flex-1 items-center justify-center py-14 text-sm text-text-muted">
-                        Belum ada transaksi COMPLETED dalam 7 hari terakhir.
+                        {appliedDashboardDateRange.dari || appliedDashboardDateRange.sampai
+                          ? "Belum ada transaksi COMPLETED pada rentang ini."
+                          : "Belum ada transaksi COMPLETED dalam 7 hari terakhir."}
                       </div>
                     ) : (
                       <>
-                        <div className="mt-5 flex h-44 flex-1 items-end gap-2.5 border-b border-border px-1 pb-2">
-                          {weeklyCash.map((item, i) => {
-                            const pct = Math.max(12, Math.round((item.omzet / maxWeeklyOmzet) * 100));
-                            const isLatest = i === weeklyCash.length - 1;
-                            return (
-                              <div
-                                key={item.tanggal ?? i}
-                                className="group flex h-full flex-1 flex-col items-center justify-end gap-1.5"
-                                title={`${item.tanggal}: ${money(item.omzet)}`}
-                              >
-                                <span className="text-[11px] font-medium text-text-muted tabular-nums">
-                                  {compactMoney(item.omzet)}
-                                </span>
+                        <div className="mt-5 h-44 flex-1 overflow-x-auto border-b border-border">
+                          <div className="flex h-full items-end gap-2.5 px-1 pb-2" style={{ minWidth: `${Math.max(320, weeklyCash.length * 48)}px` }}>
+                            {weeklyCash.map((item, i) => {
+                              const pct = Math.max(12, Math.round((item.omzet / maxWeeklyOmzet) * 100));
+                              const isLatest = i === weeklyCash.length - 1;
+                              return (
                                 <div
-                                  className={`w-full max-w-[46px] rounded-t-[8px] transition-colors ${
-                                    isLatest ? "bg-brand" : "bg-brand-container group-hover:bg-brand/60"
-                                  }`}
-                                  style={{ height: `${pct}%` }}
-                                />
-                                <span className="text-[11px] font-medium text-text-secondary">
-                                  {item.tanggal ? shortDate(item.tanggal) : "—"}
-                                </span>
-                              </div>
-                            );
-                          })}
+                                  key={item.tanggal ?? i}
+                                  className="group flex h-full min-w-[38px] flex-1 flex-col items-center justify-end gap-1.5"
+                                  title={`${item.tanggal}: ${money(item.omzet)}`}
+                                >
+                                  <span className="text-[11px] font-medium text-text-muted tabular-nums">
+                                    {compactMoney(item.omzet)}
+                                  </span>
+                                  <div
+                                    className={`w-full max-w-[46px] rounded-t-[8px] transition-colors ${
+                                      isLatest ? "bg-brand" : "bg-brand-container group-hover:bg-brand/60"
+                                    }`}
+                                    style={{ height: `${pct}%` }}
+                                  />
+                                  <span className="text-[11px] font-medium text-text-secondary">
+                                    {item.tanggal ? shortDate(item.tanggal) : "—"}
+                                  </span>
+                                </div>
+                              );
+                            })}
+                          </div>
                         </div>
 
                         <div className="mt-3 grid grid-cols-3 gap-3 text-xs">
                           <div>
-                            <p className="text-text-muted">Total 7 hari</p>
+                            <p className="text-text-muted">{appliedDashboardDateRange.dari || appliedDashboardDateRange.sampai ? "Total rentang" : "Total 7 hari"}</p>
                             <p className="mt-0.5 font-semibold text-text-primary tabular-nums">{compactMoney(weeklyTotal)}</p>
                           </div>
                           <div>
@@ -1014,6 +1056,28 @@ export default function SellerPage() {
                       <option value="CANCELLED">Dibatalkan</option>
                     </select>
 
+                    <label className="text-[11px] font-semibold text-text-secondary">
+                      Dari<input type="date" value={orderDateRange.dari} onChange={(e) => setOrderDateRange((range) => ({ ...range, dari: e.target.value }))} className="ml-1 h-9 rounded-[10px] border border-border bg-surface px-2 text-xs font-normal" />
+                    </label>
+                    <label className="text-[11px] font-semibold text-text-secondary">
+                      Sampai<input type="date" value={orderDateRange.sampai} onChange={(e) => setOrderDateRange((range) => ({ ...range, sampai: e.target.value }))} className="ml-1 h-9 rounded-[10px] border border-border bg-surface px-2 text-xs font-normal" />
+                    </label>
+                    <Button size="sm" onClick={() => {
+                      if (orderDateRange.dari && orderDateRange.sampai && orderDateRange.dari > orderDateRange.sampai) {
+                        setDateFilterError("Tanggal dari tidak boleh melewati tanggal sampai.");
+                        return;
+                      }
+                      setDateFilterError("");
+                      setOrdersPage(1);
+                      setAppliedOrderDateRange({ ...orderDateRange });
+                    }}>Terapkan tanggal</Button>
+                    <Button size="sm" variant="outline" disabled={!orderDateRange.dari && !orderDateRange.sampai} onClick={() => {
+                      setDateFilterError("");
+                      setOrdersPage(1);
+                      setOrderDateRange({ dari: "", sampai: "" });
+                      setAppliedOrderDateRange({ dari: "", sampai: "" });
+                    }}>Reset</Button>
+
                     <ExportButtons
                       size="sm"
                       disabled={loading || filteredOrders.length === 0}
@@ -1037,6 +1101,31 @@ export default function SellerPage() {
 
             {view === "pickup" && (
               <div className="grid items-start gap-4 lg:grid-cols-12">
+                <Card className="border border-border bg-surface lg:col-span-12" padding="md">
+                  <div className="flex flex-wrap items-end gap-3">
+                    <label className="text-xs font-semibold text-text-secondary">
+                      Pesanan dari
+                      <input type="date" value={orderDateRange.dari} onChange={(e) => setOrderDateRange((range) => ({ ...range, dari: e.target.value }))} className="mt-1 h-9 rounded-[10px] border border-border bg-surface px-2 text-xs font-normal" />
+                    </label>
+                    <label className="text-xs font-semibold text-text-secondary">
+                      Sampai
+                      <input type="date" value={orderDateRange.sampai} onChange={(e) => setOrderDateRange((range) => ({ ...range, sampai: e.target.value }))} className="mt-1 h-9 rounded-[10px] border border-border bg-surface px-2 text-xs font-normal" />
+                    </label>
+                    <Button size="sm" onClick={() => {
+                      if (orderDateRange.dari && orderDateRange.sampai && orderDateRange.dari > orderDateRange.sampai) {
+                        setDateFilterError("Tanggal dari tidak boleh melewati tanggal sampai.");
+                        return;
+                      }
+                      setDateFilterError("");
+                      setAppliedOrderDateRange({ ...orderDateRange });
+                    }}>Terapkan tanggal</Button>
+                    <Button size="sm" variant="outline" disabled={!orderDateRange.dari && !orderDateRange.sampai} onClick={() => {
+                      setDateFilterError("");
+                      setOrderDateRange({ dari: "", sampai: "" });
+                      setAppliedOrderDateRange({ dari: "", sampai: "" });
+                    }}>Reset</Button>
+                  </div>
+                </Card>
                 <Card className="border border-border bg-surface lg:col-span-5" padding="md">
                   <h2 className="font-[Poppins] text-base font-semibold">Verifikasi kode pickup</h2>
                   <p className="mt-1 text-xs text-text-muted">Masukkan 6 karakter kode pengambilan yang ditunjukkan pembeli.</p>
@@ -1266,6 +1355,29 @@ export default function SellerPage() {
                     <div>
                       <h2 className="font-[Poppins] text-sm font-semibold">Sesi organisasi</h2>
                       <p className="mt-0.5 text-xs text-text-muted">{sessionsTotal} sesi tercatat</p>
+                    </div>
+                    <div className="flex flex-wrap items-end gap-2">
+                      <label className="text-[11px] font-semibold text-text-secondary">
+                        Dari<input type="date" value={sessionDateRange.dari} onChange={(e) => setSessionDateRange((range) => ({ ...range, dari: e.target.value }))} className="ml-1 h-8 rounded-[8px] border border-border bg-surface px-2 text-xs font-normal" />
+                      </label>
+                      <label className="text-[11px] font-semibold text-text-secondary">
+                        Sampai<input type="date" value={sessionDateRange.sampai} onChange={(e) => setSessionDateRange((range) => ({ ...range, sampai: e.target.value }))} className="ml-1 h-8 rounded-[8px] border border-border bg-surface px-2 text-xs font-normal" />
+                      </label>
+                      <Button size="xs" onClick={() => {
+                        if (sessionDateRange.dari && sessionDateRange.sampai && sessionDateRange.dari > sessionDateRange.sampai) {
+                          setDateFilterError("Tanggal dari tidak boleh melewati tanggal sampai.");
+                          return;
+                        }
+                        setDateFilterError("");
+                        setSessionsPage(1);
+                        setAppliedSessionDateRange({ ...sessionDateRange });
+                      }}>Terapkan</Button>
+                      <Button size="xs" variant="outline" disabled={!sessionDateRange.dari && !sessionDateRange.sampai} onClick={() => {
+                        setDateFilterError("");
+                        setSessionsPage(1);
+                        setSessionDateRange({ dari: "", sampai: "" });
+                        setAppliedSessionDateRange({ dari: "", sampai: "" });
+                      }}>Reset</Button>
                     </div>
                     <ExportButtons disabled={sessionLoading || sessions.length === 0} onExportCsv={() => { const headers = ["ID Sesi", "Spot", "Tanggal Jualan", "Jam Mulai", "Jam Selesai", "Status", "Produk & Kuota"]; const rows = sessions.map((s) => [s.id_sesi, s.nama_spot ?? spotOptions.find((sp) => sp.id_spot === s.id_spot)?.nama_spot ?? `Spot ${s.id_spot}`, s.tanggal_jualan, s.jam_mulai.slice(0, 5), s.jam_selesai.slice(0, 5), s.status_sesi, (s.produk ?? s.items ?? []).map((item) => `${item.nama_produk ?? `Produk ${item.id_produk}`} (${item.kuota_sisa}/${item.kuota_awal})`).join("; ")]); exportToCsv(`sesi-org-${organisasiId}`, headers, rows); }} onExportXlsx={() => { const headers = ["ID Sesi", "Spot", "Tanggal Jualan", "Jam Mulai", "Jam Selesai", "Status", "Produk & Kuota"]; const rows = sessions.map((s) => [s.id_sesi, s.nama_spot ?? spotOptions.find((sp) => sp.id_spot === s.id_spot)?.nama_spot ?? `Spot ${s.id_spot}`, s.tanggal_jualan, s.jam_mulai.slice(0, 5), s.jam_selesai.slice(0, 5), s.status_sesi, (s.produk ?? s.items ?? []).map((item) => `${item.nama_produk ?? `Produk ${item.id_produk}`} (${item.kuota_sisa}/${item.kuota_awal})`).join("; ")]); exportToXlsx(`sesi-org-${organisasiId}`, [{ name: "Sesi Jualan", headers, rows }]); }} />
                   </div>

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datetime import date
+
 from fastapi import APIRouter, Depends, Query
 
 from ..db import fetch_all, fetch_one, transaction
@@ -53,6 +55,8 @@ def _ubah_status(conn, order: dict, baru: str, kolom_waktu: str) -> dict:
 def antrean_pesanan(
     status_pesanan: str | None = Query(default=None),
     id_sesi: int | None = Query(default=None),
+    dari: date | None = Query(default=None),
+    sampai: date | None = Query(default=None),
     page: int = Query(default=1),
     limit: int = Query(default=20),
     ctx: dict = Depends(seller_context),
@@ -60,9 +64,17 @@ def antrean_pesanan(
     page, limit = parse_pagination(page, limit)
     if status_pesanan is not None and status_pesanan not in STATUS_PESANAN:
         raise validation_error("status_pesanan tidak valid")
+    if dari is not None and sampai is not None and dari > sampai:
+        raise validation_error("dari tidak boleh setelah sampai")
 
     where = "WHERE s.id_organisasi = %s"
     params: list = [ctx["id_organisasi"]]
+    if dari is not None:
+        where += " AND p.waktu_pesan >= (%s::date::timestamp AT TIME ZONE 'Asia/Jakarta')"
+        params.append(dari)
+    if sampai is not None:
+        where += " AND p.waktu_pesan < ((%s::date + 1)::timestamp AT TIME ZONE 'Asia/Jakarta')"
+        params.append(sampai)
     if status_pesanan:
         where += " AND p.status_pesanan = %s"
         params.append(status_pesanan)

@@ -7,7 +7,7 @@ const menuItems: { label: string; path: string; icon: IconName }[] = [
   { label: "Pengajuan seller", path: "/admin/pengajuan", icon: "checkCircle" },
   { label: "Master data", path: "/admin/master", icon: "database" },
   { label: "Pengguna", path: "/admin/pengguna", icon: "users" },
-  { label: "Persetujuan organisasi", path: "/admin/organisasi", icon: "building" },
+  { label: "Organisasi", path: "/admin/organisasi", icon: "building" },
   { label: "Moderasi stand", path: "/admin/stand", icon: "store" },
   { label: "Transaksi platform", path: "/admin/transaksi", icon: "receipt" },
   { label: "Pengaturan platform", path: "/admin/pengaturan", icon: "settings" },

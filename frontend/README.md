@@ -92,7 +92,9 @@ Perubahan frontend yang dibuat pada audit PRD DanusGo:
 - Seller: halaman manajemen Produk untuk tambah/edit produk, tambah/hapus varian dan metode pickup, dengan validasi harga jual tidak di bawah harga modal (FR-S01).
 - Seller: halaman Sesi Jualan untuk membuat sesi, memilih spot/tanggal/jam, memilih produk dan kuota, mengatur jendela pesan untuk PRE_ORDER, membuka/menutup sesi, mengedit jam, menambah kuota, serta menghapus sesi UPCOMING (FR-S02).
 - Seller: halaman Kas Danus menggunakan `GET /seller/kas` dengan filter tanggal dan group hari/produk/sesi; CSV melalui `GET /seller/kas/export.csv`. Ringkasan di UI memuat omzet, modal, dan laba yang berasal dari pesanan COMPLETED (FR-S05, BR-14).
+- Seller: Dashboard, daftar pesanan/pickup, dan sesi jualan menyediakan filter tanggal Dari–Sampai; filter aktivitas memakai waktu pesanan atau tanggal sesi yang sesuai.
 - Admin: halaman `/admin/pengajuan` memuat antrean `GET /admin/pengajuan-seller`, detail NIM/prodi/alasan/bukti, persetujuan dan penolakan dengan `catatan_admin` wajib (FR-D01, BR-12).
+- Admin: Ringkasan, OLAP/heatmap, transaksi platform, moderasi stand, dan antrean pengajuan mendukung filter tanggal Dari–Sampai.
 - Buyer: detail pesanan tersedia pada route `/pesanan/:id`; data diperoleh melalui `GET /pesanan/{id}` dan tombol pembatalan hanya ditampilkan saat status PENDING (FR-B06).
 
 **Catatan kontrak API:** PRD menyebut endpoint buat sesi dan PATCH sesi tetapi belum menguraikan seluruh bentuk body item/penambahan kuota. Frontend saat ini mengirim item sesi sebagai `id_produk` + `kuota_awal` (ditambah jendela pesan PRE_ORDER) dan payload tambah kuota sebagai `tambah_kuota` berisi `id_sesi_produk` + `jumlah`. Pastikan implementasi backend memakai struktur yang sama atau sinkronkan payload sebelum integrasi final. Semua aturan bisnis/validasi transaksi tetap harus dijalankan backend/database.

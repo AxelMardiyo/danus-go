@@ -32,8 +32,11 @@ async function adminRequest<T>(path: string, token: string, init: RequestInit = 
   return body as T;
 }
 
-export function getSellerApplications(token: string, status: SellerApplication["status"] = "PENDING", page = 1, limit = 20) {
+export function getSellerApplications(token: string, status: SellerApplication["status"] | "ALL" = "PENDING", page = 1, limit = 20, q = "", dateRange: { dari?: string; sampai?: string } = {}) {
   const params = new URLSearchParams({ status, page: String(page), limit: String(limit) });
+  if (q.trim()) params.set("q", q.trim());
+  if (dateRange.dari) params.set("dari", dateRange.dari);
+  if (dateRange.sampai) params.set("sampai", dateRange.sampai);
   return adminRequest<AdminPaginated<SellerApplication>>(`/admin/pengajuan-seller?${params}`, token);
 }
 

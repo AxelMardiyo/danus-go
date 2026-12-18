@@ -34,6 +34,8 @@ export async function getOlapData(
     jam_dari?: number;
     jam_sampai?: number;
     id_fakultas?: number;
+    dari?: string;
+    sampai?: string;
   },
 ): Promise<OlapResponse> {
   const query = new URLSearchParams();
@@ -58,6 +60,8 @@ export async function getHeatmapData(
     jam_dari?: number;
     jam_sampai?: number;
     id_fakultas?: number;
+    dari?: string;
+    sampai?: string;
   },
 ): Promise<HeatmapResponse> {
   const query = new URLSearchParams();

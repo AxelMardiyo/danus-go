@@ -33,8 +33,15 @@ export interface PaginatedResponse<T> {
 export interface SellerOrderParams {
   status_pesanan?: OrderStatus;
   id_sesi?: number;
+  dari?: string;
+  sampai?: string;
   page?: number;
   limit?: number;
+}
+
+export interface SellerSessionDateRange {
+  dari?: string;
+  sampai?: string;
 }
 
 // Body aksi pesanan
@@ -80,6 +87,8 @@ export async function getSellerOrders(accessToken: string, organisasiId: number,
   if (params.id_sesi !== undefined) {
     query.set("id_sesi", String(params.id_sesi));
   }
+  if (params.dari) query.set("dari", params.dari);
+  if (params.sampai) query.set("sampai", params.sampai);
 
   query.set("page", String(params.page ?? 1));
   query.set("limit", String(params.limit ?? 20));
@@ -217,8 +226,11 @@ export async function removeProductVariant(accessToken: string, organisasiId: nu
 export async function removeProductPickup(accessToken: string, organisasiId: number, idProduk: number, idPickup: number) {
   return sellerRequest(`/seller/produk/${idProduk}/pickup/${idPickup}`, accessToken, organisasiId, { method: "DELETE" });
 }
-export async function getSellerSessions(accessToken: string, organisasiId: number, page = 1, limit = 50): Promise<PaginatedResponse<SellerSession>> {
-  return sellerRequest<PaginatedResponse<SellerSession>>(`/seller/sesi?page=${page}&limit=${limit}`, accessToken, organisasiId);
+export async function getSellerSessions(accessToken: string, organisasiId: number, page = 1, limit = 50, dateRange: SellerSessionDateRange = {}): Promise<PaginatedResponse<SellerSession>> {
+  const query = new URLSearchParams({ page: String(page), limit: String(limit) });
+  if (dateRange.dari) query.set("dari", dateRange.dari);
+  if (dateRange.sampai) query.set("sampai", dateRange.sampai);
+  return sellerRequest<PaginatedResponse<SellerSession>>(`/seller/sesi?${query}`, accessToken, organisasiId);
 }
 export async function createSellerSession(accessToken: string, organisasiId: number, payload: SellerSessionPayload) {
   return sellerRequest(`/seller/sesi`, accessToken, organisasiId, { method: "POST", body: JSON.stringify(payload) });

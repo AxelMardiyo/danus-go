@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datetime import date
+
 from fastapi import APIRouter, Depends, Query, status
 
 from ..db import fetch_all, fetch_one, transaction
@@ -62,6 +64,8 @@ def _detail_sesi(conn, id_sesi: int) -> dict:
 @router.get("")
 def daftar_sesi(
     status_sesi: str | None = Query(default=None),
+    dari: date | None = Query(default=None),
+    sampai: date | None = Query(default=None),
     page: int = Query(default=1),
     limit: int = Query(default=20),
     ctx: dict = Depends(seller_context),
@@ -69,9 +73,17 @@ def daftar_sesi(
     page, limit = parse_pagination(page, limit)
     if status_sesi is not None and status_sesi not in STATUS_SESI:
         raise validation_error("status_sesi tidak valid")
+    if dari is not None and sampai is not None and dari > sampai:
+        raise validation_error("dari tidak boleh setelah sampai")
 
     where = "WHERE s.id_organisasi = %s"
     params: list = [ctx["id_organisasi"]]
+    if dari is not None:
+        where += " AND s.tanggal_jualan >= %s"
+        params.append(dari)
+    if sampai is not None:
+        where += " AND s.tanggal_jualan <= %s"
+        params.append(sampai)
     if status_sesi:
         where += " AND s.status_sesi = %s"
         params.append(status_sesi)
